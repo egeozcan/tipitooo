@@ -23,12 +23,15 @@ export default async function start(kit) {
 
   await step(1, done => {
     const s = stage.add(dot(90, color.grape.base), { x: 400, y: 400 });
+    // Something finished with, whose invisible circle covers the thing to hold.
+    const old = stage.add(dot(20, color.ink.light), { x: 520, y: 400 });
+    kit.tap(old, () => { throw new Error('this tap is switched off'); }, { hit: 220 }).off();
     let heldFor = 0;
     let hum = null;
     kit.hold(s, {
       start: () => { hum = kit.steady({ type: 'wind', pitch: 300 }); },
       tick: (dt, held) => { heldFor = held; hum.set({ pitch: 300 + held, vol: 0.2 }); s.set({ scale: 1 + Math.min(held, 1500) / 3000 }); },
-      end: held => { hum.stop(); if (held >= 900 && heldFor > 0) { s.remove(); done(); } },
+      end: held => { hum.stop(); if (held >= 900 && heldFor > 0) { s.remove(); old.remove(); done(); } },
     });
     move = () => ({ hold: s, ms: 1100 });
   });

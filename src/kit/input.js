@@ -2,6 +2,7 @@
 // and nothing is lost when a finger lifts.
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const live = s => !!s && !s.removed && !!s.handlers && Object.values(s.handlers).some(h => h.enabled);
 export const near = (a, b, r) => dist(a, b) <= r;
 
 export class Input {
@@ -42,12 +43,16 @@ export class Input {
     sprite.el.__sprite = sprite;
   }
 
-  spriteAt(target) {
-    for (let el = target; el && el !== this.stage.root; el = el.parentNode) {
-      const s = el.__sprite;
-      if (s && !s.removed && s.handlers && Object.values(s.handlers).some(h => h.enabled)) return s;
-    }
-    return null;
+  spriteAt(e) {
+    const owner = el => {
+      for (; el && el !== this.stage.root; el = el.parentNode) if (live(el.__sprite)) return el.__sprite;
+      return null;
+    };
+    // The invisible circle around a sprite that takes no touches any more must not cover what lies behind it.
+    const leftover = el => { const s = el.parentNode?.__sprite; return !!s && s.hitEl === el && !live(s); };
+    const found = owner(e.target);
+    if (found || !leftover(e.target)) return found;
+    return owner(document.elementsFromPoint(e.clientX, e.clientY).find(el => !leftover(el)));
   }
 
   down(e) {
@@ -60,7 +65,7 @@ export class Input {
     try { e.target.releasePointerCapture?.(e.pointerId); } catch { /* not captured */ }
 
     const pt = this.point(e);
-    const sprite = this.spriteAt(e.target);
+    const sprite = this.spriteAt(e);
     // A palm resting on the glass must not lock out the finger that pulls, paints or steers.
     // A new touch that can't do anything by itself takes nothing over.
     const useful = sprite || this.raw.size || [...this.traces].some(tr => tr.enabled && tr.canStart(pt));

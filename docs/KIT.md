@@ -115,6 +115,10 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
   A finger that rests still for 0.7 s gives way to a new one, so a palm can't block painting: expect an `up` followed by a `down`.
   The same goes for a drag that hasn't moved yet.
   It only hears touches that don't land on a sprite with an enabled tap, hold or drag.
+- What you see still blocks what lies behind it, also when it takes no touches itself: put `pointer-events="none"` on decoration that
+  covers something to touch. Only the invisible circle of a sprite whose handlers are all off is looked through.
+- A drag goes on, and `onDrop` is still called, when its sprite is removed or its drag switched off while it is held. Switch the drag off
+  before a sprite starts to leave, so that nobody grabs it on its way out.
 - `kit.near(a, b, r)`: distance test between two things with x and y.
 
 ## `kit.nextMove(fn)`: required

@@ -9,6 +9,7 @@ import { store } from '../store.js';
 
 const PRAISE = ['You did it!', 'Hooray!', 'That was fun!', 'Look at that!', 'Wonderful!', 'Yes! You helped!', 'Tipi-too! Great work!'];
 const IDLE_MS = 7000;
+const THINK_MS = 3500; // the least time a child gets with a new task before the hint hand shows up
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -21,9 +22,9 @@ function rng(seed) {
 }
 
 // One kit per play. ui: { progress(done, total), won() }
-export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 ** 32) >>> 0 }) {
+export function createKit({ root, id, ui, speed = 1, lean = false, seed = (Math.random() * 2 ** 32) >>> 0 }) {
   audio.openBus();
-  const clock = new Clock(speed);
+  const clock = new Clock(speed, lean);
   const stage = new Stage(root, clock);
   const fx = new Fx(stage, clock);
   const random = rng(seed);
@@ -115,7 +116,11 @@ export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 *
     touched: () => { lastTouch = clock.t; hideHint(); },
   });
   clock.every(400, () => {
-    if (!won && !hint && clock.t - lastTouch > IDLE_MS) showHint();
+    if (won || hint) return;
+    // A resting finger is not an idle child, and nobody can be idle while there is nothing to do.
+    if (input.active) lastTouch = clock.t;
+    else if (!currentMove()) lastTouch = Math.max(lastTouch, clock.t - IDLE_MS + THINK_MS);
+    else if (clock.t - lastTouch > IDLE_MS) showHint();
   });
 
   const pick = arr => arr[Math.floor(random() * arr.length)];
@@ -152,6 +157,7 @@ export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 *
     showHint: () => { hideHint(); showHint(); },
 
     // time and chance
+    now: () => clock.t,
     wait: ms => clock.wait(ms),
     after: (ms, fn) => clock.after(ms, fn),
     every: (ms, fn) => clock.every(ms, fn),
@@ -174,7 +180,7 @@ export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 *
 
     // sound
     say,
-    instruction: text => { instruction = text; return say(text); },
+    instruction: (text, o) => { instruction = text; return say(text, o); },
     sfx: audio.sfx,
     note: audio.note,
     synth: audio.synth,

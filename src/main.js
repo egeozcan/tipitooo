@@ -7,8 +7,9 @@ import { store } from './store.js';
 
 const params = new URLSearchParams(location.search);
 const speed = Number(params.get('speed')) || 1;
-// Blinking repaints every frame, which only costs time in sped-up test runs.
-document.documentElement.classList.toggle('fast', speed > 1);
+// Test pages save work wherever a child would notice, so that many of them can run side by side.
+const dev = params.has('dev');
+document.documentElement.classList.toggle('lean', dev);
 const seed = params.has('seed') ? Number(params.get('seed')) : undefined;
 
 const app = document.getElementById('app');
@@ -41,7 +42,7 @@ let current = null;
 function route() {
   const id = /^#\/play\/([\w-]+)/.exec(location.hash)?.[1];
   // ?dev opens games that are not in the menu yet, such as games/_template.
-  const game = games.find(g => g.id === id) || (id && params.has('dev') ? withIcon({ id, title: id, say: id }) : null);
+  const game = games.find(g => g.id === id) || (id && dev ? withIcon({ id, title: id, say: id }) : null);
   if (game && game.id === current?.id) return;
   close?.();
   close = null;
@@ -52,7 +53,7 @@ function route() {
     menu.refresh();
     return;
   }
-  close = openGame(app, game, { speed, seed, onExit: () => { location.hash = '#/'; } });
+  close = openGame(app, game, { speed, seed, lean: dev, onExit: () => { location.hash = '#/'; } });
 }
 addEventListener('hashchange', route);
 route();

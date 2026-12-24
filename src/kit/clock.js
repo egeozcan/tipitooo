@@ -18,8 +18,9 @@ export const ease = {
 };
 
 export class Clock {
-  constructor(speed = 1) {
+  constructor(speed = 1, lean = false) {
     this.speed = speed;
+    this.lean = lean || speed !== 1;
     this.t = 0;
     this.stopped = false;
     this.jobs = new Set();
@@ -33,12 +34,13 @@ export class Clock {
     this.raf = requestAnimationFrame(this.loop);
     // A hidden tab stops the loop; the clamp keeps the first frame back from jumping ahead.
     const real = this.last === null ? 16 : now - this.last;
-    if (this.speed === 1) {
+    if (real <= 0) return;
+    if (!this.lean) {
       this.last = now;
       this.step(Math.min(real, 50));
       return;
     }
-    // Sped-up test runs paint less often and catch up in small steps, so many can share a machine.
+    // Test runs paint less often and catch up in small steps, so many can share a machine.
     if (real < 45 && this.last !== null) return;
     this.last = now;
     for (let left = Math.min(real, 200); left > 0 && !this.stopped; left -= 50) this.step(Math.min(left, 50));

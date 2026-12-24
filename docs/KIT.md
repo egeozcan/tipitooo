@@ -74,7 +74,8 @@ Everything that matters stays inside the safe box. The screen shows more around 
 
 ### Sprite
 
-Fields: `x, y, scale, rot (degrees), opacity, el (its <g>), dragging, removed`.
+Fields: `x, y, scale, rot (degrees), opacity, el (its <g>), dragging, removed`. The sprite uses these names itself, so don't store your
+own data under them: `fx idle idles owner goal reaction handlers stage clock loop rides cleanups artEl hitEl`.
 
 | | |
 |---|---|
@@ -100,7 +101,9 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
   - `targets: () => [{x, y, r, ...anything}]`: drop zones; the nearest one whose radius contains the finger **or** the sprite's centre wins
   - `onDrop(target)`: return `true` to accept (the game then places the sprite and the drag switches itself off, unless `keep: true`).
     Any other value makes the sprite glide back home. Not called when dropped outside all targets: it glides home with a soft sound.
-  - `onGrab()`, `onMove({x,y}, nearTarget)`, `onMiss()` (optional)
+  - `onGrab()`, `onMove({x,y}, nearTarget)`, `onMiss()` (optional). `onEnd()`: whenever the finger lets go, before `onDrop`/`onMiss`,
+    also after a tap without a drag or an interrupted drag
+  - `quiet: true`: no drop or boing sound from the kit, for games with their own
   - `home: {x,y}`: defaults to where it was when grabbed. Update `ctl.home` in `onLayout`
   - `hit`: enlarged grab radius, `lift`: scale while held (1.12)
   - Only one thing can be dragged at a time, so resting palms are harmless. A tap without a drag shows the hint hand.
@@ -108,6 +111,7 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
   `{t, length, pointAt(t), move(), enabled, off()}`. Lifting keeps progress; the child resumes near where they stopped. It draws nothing:
   you draw the trail from `t`. `d` is SVG path data in stage units. `move()` is ready to return from `nextMove`.
 - `kit.pointer({down(pt), move(pt), up(pt)})`: raw single-finger input anywhere on the stage, in stage units (painting, steering). `{enabled, off()}`.
+  A finger that rests still for 0.7 s gives way to a new one (so a palm can't block painting): expect an `up` followed by a `down`.
 - `kit.near(a, b, r)`: distance test between two things with x and y.
 
 ## `kit.nextMove(fn)`: required
@@ -116,6 +120,8 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
 It is called often and must have no side effects. It powers two things:
 
 1. **The hint hand.** After about 7 s without a touch, or after `kit.miss()` is called twice, a ghost hand demonstrates the move.
+   Time with nothing to do (`null`) or with a finger on the glass doesn't count as idle, and a new move always gets at least 3.5 s first.
+   `kit.showHint()` shows it right away.
 2. **The test robot**, which plays the whole game by performing these moves with real touches. If the robot can't win, the game isn't finished.
 
 Return one of: `{ tap: thing }`, `{ drag: [thing, thing, …] }`, `{ path: [pt, pt, …] }`, `{ hold: thing, ms }`,
@@ -126,7 +132,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 | | |
 |---|---|
 | `kit.say(text, {queue})` | speaks as Tipi; interrupts the previous line unless `queue`. Returns a promise for when it ends (it also resolves when there is no voice or it is muted). Don't make the child wait for it. Keep all lines in one `const LINES` object at the top of the file |
-| `kit.instruction(text)` | says it **and** makes it what the voice button repeats. Call it whenever the task changes |
+| `kit.instruction(text, {queue})` | says it **and** makes it what the voice button repeats. Call it whenever the task changes |
 | `kit.sfx(name, {pitch=1, vol=1})` | `pop tap grab drop boing whoosh ding sparkle splash chomp giggle snore sneeze squeak thud slide click bubble yay toot munch pluck shaker drum hum rustle` |
 | `kit.note(pitch, {ms=300, type='bell', vol=.5, delay=0})` | `'C4'`, `'F#5'` or Hz. Types: `bell marimba flute bass pluck organ choir brass` |
 | `kit.steady({type, pitch, vol})` | a sound that goes on until stopped, for things that follow a finger or grow while held: `const s = kit.steady({ type: 'sine', pitch: 400, vol: .2 }); s.set({ pitch, vol }); s.stop()`. Types: `sine triangle square sawtooth wind`. Always stop it in `up`/`end`; leaving the game also silences it |
@@ -142,7 +148,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 Use the kit's clock, never `setTimeout`, `setInterval`, `requestAnimationFrame` or `Date`: it pauses with the tab, stops when the child leaves,
 and can be sped up by the tests.
 
-`await kit.wait(ms)` · `kit.after(ms, fn)` · `kit.every(ms, fn)` · `kit.frame((dt, t) => …)`: the last three return a cancel function. `dt` and `t` are in ms.
+`await kit.wait(ms)` · `kit.after(ms, fn)` · `kit.every(ms, fn)` · `kit.frame((dt, t) => …)`: the last three return a cancel function. `dt` and `t` are in ms; `kit.now()` is the current `t`.
 `kit.tween(ms, k => …, ease)` runs `k` from 0 to 1, returns a promise.
 
 `kit.rand(a, b)` · `kit.int(a, b)` (inclusive) · `kit.pick(arr)` · `kit.shuffle(arr)` (copy) · `kit.chance(p)`: seeded in tests, so never use `Math.random`.
@@ -164,9 +170,12 @@ and can be sped up by the tests.
 node tools/check.mjs <id>                       # static rules: files, json, forbidden calls, emoji, id prefixes
 node tools/play.mjs <id>                        # robot plays to the end on a tablet, reports, saves screenshots
 node tools/play.mjs <id> --view phone           # also: phone-land, portrait, desktop
-node tools/play.mjs <id> --full                 # check + every view + monkey (random mashing) + turning the screen mid-game + leaving mid-game
+node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops and taps) + turning the screen + leaving mid-game
      options: --shots <dir>  --seed <n>  --speed <n> (default 3)  --every <ms> extra screenshots at an interval
 ```
+
+Test pages (`?dev`) skip blinking and paint about 20 times a second at any speed, so that many can run side by side; children get the full
+frame rate. Runs queue for a machine-wide test slot, so start one run at a time and let it finish.
 
 `play.mjs` prints what was said, every progress step, console errors and the paths of screenshots. **Look at the screenshots**: the robot
 can't tell whether a bear looks like a bear.

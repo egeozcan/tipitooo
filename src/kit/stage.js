@@ -25,6 +25,7 @@ export class Sprite {
     this.fx = { x: 0, y: 0, rot: 0, sx: 1, sy: 1 };
     this.idle = { y: 0, rot: 0, sx: 1, sy: 1 };
     this.owner = {}; // property -> id of the tween that currently controls it
+    this.goal = {}; // where those tweens are heading
     this.cleanups = [];
     this.el = make('g', { class: 'sprite' });
     this.hitEl = null;
@@ -79,11 +80,13 @@ export class Sprite {
     for (const k of keys) {
       from[k] = this[k];
       this.owner[k] = id;
+      this.goal[k] = props[k];
     }
-    return this.clock.tween(ms, k => {
+    return this.clock.tween(ms, (k, plain) => {
       for (const p of keys) {
         if (this.owner[p] !== id) continue; // a newer move took over
         this[p] = from[p] + (props[p] - from[p]) * k;
+        if (plain === 1) this.owner[p] = null;
       }
       this.render();
     }, easing);

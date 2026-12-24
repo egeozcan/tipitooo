@@ -69,6 +69,8 @@ export class Input {
       if (h.hold?.enabled) return this.startHold(sprite, h.hold, e);
       if (h.tap?.enabled) return;
     }
+    // A palm resting on the glass must not lock out the finger that paints or steers.
+    if (this.active?.raw && this.clock.t - this.active.movedAt > 700) this.release();
     if (this.active) return;
     for (const tr of this.traces) {
       if (tr.enabled && tr.canStart(pt)) {
@@ -77,9 +79,21 @@ export class Input {
         return;
       }
     }
+    this.startRaw(e, pt);
+  }
+
+  startRaw(e, pt) {
     for (const r of this.raw) {
       if (!r.enabled) continue;
-      this.active = { id: e.pointerId, last: pt, move: p => r.enabled && r.move?.(p), up: p => r.up?.(p) };
+      const action = {
+        id: e.pointerId, last: pt, raw: true, movedAt: this.clock.t, from: pt,
+        move: p => {
+          if (dist(p, action.from) > 8) { action.from = p; action.movedAt = this.clock.t; }
+          if (r.enabled) r.move?.(p);
+        },
+        up: p => r.up?.(p),
+      };
+      this.active = action;
       r.down?.(pt);
       return;
     }
@@ -176,7 +190,8 @@ export class Input {
     if (!h.home) h.home = { x: sprite.x, y: sprite.y };
     const offset = { x: sprite.x - pt.x, y: sprite.y - pt.y };
     const start = pt;
-    const baseScale = sprite.scale;
+    // Grabbed while still growing or shrinking: use the size it was heading for.
+    const baseScale = sprite.owner.scale ? sprite.goal.scale : sprite.scale;
     let moved = 0;
     sprite.dragging = true;
     sprite.set({ x: sprite.x, y: sprite.y }); // cancels a glide home that is still running
@@ -205,6 +220,7 @@ export class Input {
         sprite.dragging = false;
         const t = cancelled ? null : target(p);
         sprite.to({ scale: baseScale }, 140);
+        opts.onEnd?.();
         if (moved < 14 && !cancelled) {
           sprite.wiggle();
           this.hooks.showHint();
@@ -212,12 +228,12 @@ export class Input {
         if (t && moved >= 14) {
           const result = opts.onDrop?.(t);
           if ((result?.then ? await result : result) === true) {
-            this.hooks.sfx('drop');
+            if (!opts.quiet) this.hooks.sfx('drop');
             if (!opts.keep) h.enabled = false;
             return;
           }
         } else if (moved >= 14) {
-          this.hooks.sfx('boing', { vol: 0.4 });
+          if (!opts.quiet) this.hooks.sfx('boing', { vol: 0.4 });
           opts.onMiss?.();
         }
         if (sprite.removed || sprite.dragging) return;

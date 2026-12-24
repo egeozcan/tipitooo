@@ -21,7 +21,7 @@ const badge = src => {
 };
 
 // Runs one game inside `host` until the child leaves.
-export function openGame(host, game, { onExit, speed, seed }) {
+export function openGame(host, game, { onExit, speed, seed, lean }) {
   const view = document.createElement('section');
   view.className = 'play';
   view.setAttribute('aria-label', game.title);
@@ -45,7 +45,7 @@ export function openGame(host, game, { onExit, speed, seed }) {
     const dots = hud.querySelector('.dots');
 
     session = createKit({
-      root, id: game.id, speed, seed,
+      root, id: game.id, speed, seed, lean,
       ui: {
         progress(done, total) {
           dots.setAttribute('aria-label', `${done} of ${total}`);

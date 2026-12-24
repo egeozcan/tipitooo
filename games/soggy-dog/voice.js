@@ -34,6 +34,17 @@ export function createVoice(kit, { roaring, stepLine }) {
   let waiting = [];
   let stepDue = false;
 
+  // The task has changed. A cheer is the one line that is always heard to the end, and the voice button
+  // knows the new task from now on, also while the cheer or a guest still has the word.
+  function change(first) {
+    waiting = first ? [first] : [];
+    stepDue = true;
+    cutSmallTalk();
+    const text = stepLine();
+    if (text) kit.instruction(text, { silent: true });
+  }
+  function cutSmallTalk() { if (line?.kind !== 'cheer') line = null; }
+
   // Cuts off the line before; the late promise of a cut line then changes nothing.
   function speak(kind, text) {
     const me = (line = { kind });
@@ -49,15 +60,15 @@ export function createVoice(kit, { roaring, stepLine }) {
     speak,
     get quiet() { return !roaring() && !line && !waiting.length && !stepDue; },
     // A new round: the guest's line first, then what to do.
-    round(arrival) { waiting = arrival ? [arrival] : []; stepDue = true; },
+    round(arrival) { change(arrival); },
     // A new step, or help: said in the next quiet frame.
-    step() { waiting = []; line = null; stepDue = true; },
+    step() { change(); },
     queue(text) { waiting.push(text); },
     // The child is already playing: drop the small talk, say what matters.
     hurry() {
       if (!stepDue) return;
       waiting = [];
-      if (line?.kind !== 'cheer') line = null;
+      cutSmallTalk();
     },
     hush() { waiting = []; stepDue = false; line = null; },
     update() {

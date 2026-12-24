@@ -37,7 +37,7 @@ export function createDog(kit) {
       dog.held = dog.touched = true;
       dog.lifted = false;
       dog.moved = 0;
-      from = { x: sprite.x, y: sprite.y };
+      from = stood = { x: sprite.x, y: sprite.y };
       dog.finger = null;
       idleFor = 0;
       if (!dog.shake) rig.squish.v += 2.4;
@@ -52,6 +52,7 @@ export function createDog(kit) {
   }));
 
   let from = { x: 0, y: 0 }, last = { x: 0, y: 0 };
+  let stood = from;   // where his own legs have taken him, also while a finger rests on him
   let journey = null; // { x, y, ms, height, then, trip }: where he is hopping to, so a tap can't make him forget it
   let run = 0;        // a new move makes every older one give up
   let aloft = 0;      // how high above his shadow he is
@@ -70,6 +71,7 @@ export function createDog(kit) {
       aloft = Math.sin(Math.PI * k) * height;
       sprite.set({ x: lerp(a.x, x, k), y: lerp(a.y, y, k) - aloft });
       if (!height) aloft = y - sprite.y; // his shadow waits below
+      stood = { x: sprite.x, y: sprite.y };
     }, 'linear').then(() => {
       if (id !== run) return false;
       land();
@@ -161,8 +163,10 @@ export function createDog(kit) {
   function release() {
     dog.held = false;
     const tap = dog.moved < TAP;
-    // The kit has just started its own wiggle and glide; he has better things to do.
+    // The kit has just started its own wiggle and a glide back to where he was touched. He has better things
+    // to do, and after a tap he does them where he stands: his own hop may have ended under the finger.
     sprite.react(1, () => ({}));
+    sprite.set(tap ? stood : { x: sprite.x, y: sprite.y });
     if (dog.lifted) {
       rig.hangs = false;
       rig.spinTail = 0;

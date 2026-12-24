@@ -101,7 +101,7 @@ export default async function start(kit) {
       const landed = play.expect(load, STEPS[round].slice(i + 1));
       const signed = [['water'], ['seeds'], ['sun']][round].includes(load);
       await stageFree(round, load, slot);
-      play.open({ sign: signed, line: round > 0 });
+      play.open({ sign: signed, line: i > 0 }); // the first step of a round is announced by its guest
       if (i === 0 && round > 0) voice.round(LINES.arrives[kind]);
       await landed;
       if (load === 'seeds') garden.seedsIn(slot);
@@ -138,7 +138,6 @@ export default async function start(kit) {
 
   // --- round 4: five mounds, three bees, no hints ---
   async function growMany() {
-    farm.green(2);
     garden.openStrip(play.flowers);
     bees.arrive();
     wim.arrive(3);

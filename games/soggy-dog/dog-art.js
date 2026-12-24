@@ -136,12 +136,13 @@ export function dogMarkup(kit) {
       </g>
       <g class="d-head">
         <g class="d-ear" data-side="left">${earArt(kit, false)}</g>
-        <g class="d-ear" data-side="right"><g class="d-flower" transform="translate(-14 -8)"></g><g class="d-inside">${earArt(kit, true)}</g><g class="d-outside" display="none">${earArt(kit, false)}</g></g>
+        <g class="d-ear" data-side="right"><g class="d-inside">${earArt(kit, true)}</g><g class="d-outside" display="none">${earArt(kit, false)}</g></g>
         <path d="M-76-34C-80-82-44-106 0-106C44-106 80-82 76-34C76 12 48 34 0 34C-48 34-76 12-76-34Z" ${fur('fur-edge')}/>
         <path d="M-71-36C-74-80-42-101-1-101C40-101 72-80 69-38C68 6 44 27-2 27C-46 27-70 4-71-36Z" ${fur('fur-a')}/>
         <g class="d-face">${dogFace(kit)}</g>
         <g class="d-front"></g>
         <g class="d-offer" display="none" transform="translate(62 -64) rotate(196) scale(1.06)">${earArt(kit, true)}</g>
+        <g class="d-flower"></g>
         <g class="d-crown" transform="translate(0 -100)"></g>
       </g>
     </g>

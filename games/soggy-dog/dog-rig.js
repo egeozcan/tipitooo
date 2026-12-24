@@ -114,10 +114,8 @@ export function createRig(kit, sprite) {
     el.tongue = $(`.d-head .d-mouth[data-is="${rig.mouthName}"] .d-tongue`);
   }
 
-  // A flower behind the inside-out ear.
-  function wear(flower) {
-    el.flower.innerHTML = `<g transform="translate(-8 12) rotate(-20) scale(.72)">${flower}</g>`;
-  }
+  // A flower at the root of the inside-out ear, tucked into the fringe: in front of both, so that all of it shows.
+  function wear(flower) { el.flower.innerHTML = `<g transform="scale(.82)">${flower}</g>`; }
   // Waking up: 0 opens one eye, 1 the other.
   function eyelids(which) {
     face('peek', 'sleep');
@@ -271,7 +269,9 @@ export function createRig(kit, sprite) {
     const down = -128 + clamp(flap[0].value, -60, 90) + wave(1, 0.9) * 2.2 - rig.flare * -34;
     ears[0].setAttribute('transform', `translate(-60 -76) rotate(${n(down)}) scale(-1 1)`);
     const up = rig.earOut ? 128 : 20 - rig.flare * -20;
-    ears[1].setAttribute('transform', `translate(58 -80) rotate(${n(up + clamp(flap[1].value, -70, 70) + wave(1, 0.9) * 2.2)})`);
+    const lift = clamp(flap[1].value, -70, 70) + wave(1, 0.9) * 2.2;
+    ears[1].setAttribute('transform', `translate(58 -80) rotate(${n(up + lift)})`);
+    el.flower.setAttribute('transform', `translate(70 -80) rotate(${n(12 + lift * 0.4)})`);
     tongue.v += -m.x * 1.4 * dt;
     el.tongue?.setAttribute('transform', `rotate(${n(clamp(tongue.value, -50, 50) + wave(1, 1.4) * 2.6)} 0 0) scale(1 ${n(1 + Math.abs(tongue.value) * 0.004)})`);
   }

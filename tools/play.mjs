@@ -1,7 +1,8 @@
 // A robot child: plays games with real touches by following each game's own nextMove().
-// Usage: node tools/play.mjs <id>... | --all  [--full] [--view tablet] [--seed 1] [--speed 3] [--shots dir] [--every ms] [--jobs 4] [--quiet]
+// Usage: node tools/play.mjs <id>... | --all  [--full] [--view tablet] [--seed 1] [--speed 3] [--shots dir] [--every ms] [--jobs 8] [--quiet]
 import { createRequire } from 'node:module';
-import { mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
@@ -107,9 +108,10 @@ async function play(run, { label, shots, turn = false, id }) {
   let repeats = 0, lastKey = '';
   for (;;) {
     if (errors.length > 5) break;
-    const state = await page.evaluate(() => ({ ...window.__tipi.probe(), move: window.__tipi.move() })).catch(e => { errors.push(e.message); return null; });
+    const state = await page.evaluate(() => ({ ...window.__tipi.probe(), move: window.__tipi.move(), nodes: document.querySelectorAll('.stage *').length })).catch(e => { errors.push(e.message); return null; });
     if (!state) break;
     began ??= state.t;
+    if (state.nodes > 2500) warnings.add('over 2500 SVG elements on stage: too heavy for an old tablet');
     if (state.progress[0] !== lastDone) {
       if (lastDone >= 0) rounds.push(((state.t - doneAt) / 1000).toFixed(0));
       doneAt = state.t;
@@ -189,12 +191,39 @@ function report(id, label, run, r) {
   return { ok, lines };
 }
 
+// Several people or agents may test at once on one machine. Every open page takes one of a fixed
+// number of machine-wide slots, so timings stay honest however many runs are going.
+const SLOTS = 10;
+const slotDir = join(tmpdir(), 'tipitooo-slots');
+mkdirSync(slotDir, { recursive: true });
+const mySlots = new Set();
+process.on('exit', () => mySlots.forEach(f => rmSync(f, { force: true })));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
+
+async function withSlot(fn) {
+  for (;;) {
+    for (let i = 0; i < SLOTS; i++) {
+      const file = join(slotDir, String(i));
+      try {
+        writeFileSync(file, String(process.pid), { flag: 'wx' });
+      } catch {
+        // Taken. Free it if its owner is gone.
+        try { process.kill(Number(readFileSync(file, 'utf8')) || 0, 0); } catch (e) { if (e.code === 'ESRCH') rmSync(file, { force: true }); }
+        continue;
+      }
+      mySlots.add(file);
+      try { return await fn(); } finally { mySlots.delete(file); rmSync(file, { force: true }); }
+    }
+    await sleep(200 + Math.random() * 300);
+  }
+}
+
 // Scenarios don't depend on each other, so they run side by side.
 async function pool(jobs, width) {
   const results = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(width, jobs.length) }, async () => {
-    while (next < jobs.length) { const i = next++; results[i] = await jobs[i](); }
+    while (next < jobs.length) { const i = next++; results[i] = await withSlot(jobs[i]); }
   }));
   return results;
 }
@@ -235,7 +264,7 @@ for (const id of ids) {
     jobs.push(async () => ({ id, ...await leaving(id) }));
   }
 }
-const results = await pool(jobs, Number(flag('jobs', 4)));
+const results = await pool(jobs, Number(flag('jobs', 8)));
 let failed = 0;
 for (const id of ids) {
   const mine = results.filter(r => r.id === id);

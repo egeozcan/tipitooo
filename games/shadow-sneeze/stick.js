@@ -24,7 +24,8 @@ function along(p, a, b) {
 export function createStick(forest) {
   const { kit, layout, talk, sounds } = forest;
   let round = null;
-  // The kit shows the hint hand after every press without a pull. That would give the answer away.
+  // The kit shows the hint hand after every press without a pull. That would give the answer away, so there is
+  // no next move for a moment. Only for a moment: every pause sets back the hint for a child who is stuck.
   let poked = null, quietUntil = 0;
 
   // --- finding the partner ---
@@ -110,6 +111,7 @@ export function createStick(forest) {
     function tear() {
       torn = true;
       poked = null;
+      quietUntil = 0;
       cut(thing);
       if (isGoo(thing)) untie(thing);
       else if (thing.tie) untie(thing.tie);
@@ -124,7 +126,7 @@ export function createStick(forest) {
         torn = false;
         further = 0;
         poked = round?.number > 1 ? thing : null;
-        quietUntil = forest.now + 600;
+        quietUntil = poked ? forest.now + 600 : 0;
       },
       onMove(pt, target) {
         finger = pt;
@@ -460,7 +462,7 @@ export function createStick(forest) {
 
     // What should the child do right now?
     suggest() {
-      if (!round || (poked && (poked.held || poked.show || forest.now < quietUntil))) return null;
+      if (!round || forest.now < quietUntil) return null;
       const open = forest.loose().filter(g => g.owner.status === 'air' && (!g.wearer || !g.joke));
       const goo = open.find(g => g === round.lastMissed) || open.find(g => g.wearer) || open[0];
       if (!goo) return null;

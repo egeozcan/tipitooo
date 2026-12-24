@@ -129,11 +129,11 @@ export class Critter extends Actor {
 
   // Where it belongs right now.
   home() {
-    const { layout } = this.forest;
+    const { layout, roomy } = this.forest;
     if (this.carry) return this.carry();
     if (this.status === 'log') {
-      const size = layout.seatScale();
-      const seat = layout.seat(this.seat);
+      const size = layout.seatScale(roomy);
+      const seat = layout.seat(this.seat, roomy);
       return { x: seat.x, y: seat.y - this.feet * size, scale: size };
     }
     if (this.status !== 'air') return { ...layout.spot(this.spot), scale: 1 };

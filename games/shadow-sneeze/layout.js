@@ -34,17 +34,20 @@ export function createLayout(kit) {
   return {
     spot: from(SPOTS),
     slot: from(SLOTS),
-    seat: i => pos({ x: 400 + 122 * i, y: 462 }, { x: 352 + 68 * i, y: 676 }), // feet, not centre
-    seatScale: () => pos(0.56, 0.5),
+    // Feet, not centre. On an upright screen seven on the log sit shoulder to shoulder. When each of them is to be
+    // tickled (roomy), every other one stands on the grass in front of it instead.
+    seat: (i, roomy) => pos({ x: 400 + 122 * i, y: 462 }, roomy ? { x: 372 + 60 * i, y: i % 2 ? 800 : 676 } : { x: 352 + 68 * i, y: 676 }),
+    seatScale: roomy => pos(0.56, roomy ? 0.6 : 0.5),
     horizon: () => pos(440, 600),
     sun: round => pos({ x: 360, y: 110 + 80 * round }, { x: 250, y: 120 + 115 * round }),
     log: () => pos({ x: 765, y: 486, length: 850 }, { x: 555, y: 700, length: 480 }),
     logTouch: () => pos({ x: 340, y: 340, w: 850, h: 180 }, { x: 315, y: 550, w: 480, h: 180 }),
+    overSitters: y => pos(y > 296 && y < 676, y > 510 && y < 970), // so close that the hand covers them
     trunks: () => pos([{ x: -110, y: 500 }, { x: 1310, y: 520 }], [{ x: -50, y: 660 }, { x: 860, y: 680 }]),
     zone: () => pos(150, 180),
     lastShadow: () => pos({ x: 700, y: 620 }, { x: 440, y: 1010 }),
     plant: () => pos({ x: 500, y: 600 }, { x: 320, y: 1000 }),
-    handBox: () => pos({ x1: 210, x2: 940, y1: 340, y2: 720 }, { x1: 210, x2: 560, y1: 340, y2: 1120 }), // the whole hand fits, with everybody on it
+    handBox: () => pos({ x1: 235, x2: 940, y1: 385, y2: 720 }, { x1: 235, x2: 560, y1: 385, y2: 1120 }), // the whole hand fits, with everybody on it
     aside: () => pos({ x: 383, y: 600 }, { x: 185, y: 1050 }), // out of the way of the heap
     goodbye: () => pos({ x: 400, y: 620 }, { x: 150, y: 1055 }),
     heap: () => pos({ x: 760, y: 600 }, { x: 510, y: 960 }),

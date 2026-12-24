@@ -57,8 +57,10 @@ export function createRounds(forest, stick, cast) {
 
   async function sneeze(opts) {
     nosy = true;
-    await magnus.windUp(opts);
+    const byChild = await magnus.windUp(opts);
     nosy = false;
+    // With nothing to show this only takes away a hint hand that is still pointing at the nose.
+    if (!byChild) kit.showHint();
   }
 
   function blowOff(critters, { long = 0 } = {}) {

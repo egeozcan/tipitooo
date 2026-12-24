@@ -22,7 +22,7 @@ export function createForest(kit) {
   let shows = [];
 
   const forest = {
-    kit, layout, now: 0, actors: [], arriving: false, critters: [], goos: [],
+    kit, layout, now: 0, actors: [], arriving: false, roomy: false, critters: [], goos: [],
     talk: createTalk(kit),
     sounds: createSounds(kit),
     scene: createScene(kit, layout),
@@ -106,11 +106,12 @@ export function createForest(kit) {
   });
 
   // --- who is in front of whom ---
-  const RANK = { log: 0, magnus: 1, strands: 2, homing: 3, critter: 4, goo: 5 };
+  const RANK = { log: 0, front: 0.5, magnus: 1, strands: 2, homing: 3, critter: 4, goo: 5 };
   const rankOf = a => {
     if (a === forest.magnus) return RANK.magnus;
     if (forest.goos.includes(a)) return a.status === 'homing' ? RANK.homing : RANK.goo;
-    return a.status === 'log' ? RANK.log : RANK.critter;
+    if (a.status !== 'log') return RANK.critter;
+    return forest.roomy && a.seat % 2 ? RANK.front : RANK.log;
   };
   let wasHeld = null;
   forest.restack = () => {

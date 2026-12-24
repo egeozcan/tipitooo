@@ -8,7 +8,7 @@ const NEAR = 200; // of the waiting shadow
 const TICKLE = 110;
 const JUMP_GAP = 450;
 const PERCHES = [2, 1, 3, 0, 4]; // the order in which fingertips fill up
-const RIDING = 0.4;
+const RIDING = 0.5;
 const OPENING = ['C5', 'D5', 'E5', 'G5', 'A5'];
 const FULL_HOUSE = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'E6'];
 
@@ -22,7 +22,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
   // The first finger down is the only one the kit follows. Later ones are only heard as they land.
   const finger = { down: false, pt: null, steers: false, from: null, joined: false };
   let landings = [];
-  let landing = 0;
+  let landing = 0, landedAt = 0;
   let flat = false; // a whole hand lies on the glass
 
   let openedAt = 0, foldAt = 0, liftedOnce = false;
@@ -111,9 +111,13 @@ export function createLastRound(forest, { answer, puppet, sit }) {
     kit.after(600, () => { if (mine === landing && !finger.steers && !flat) lifted(); });
   }
 
+  // Only a hand that follows the finger settles when the finger goes. Before that the shadow is hopping about
+  // on its own, and in the finale it has a place to be: a tap must not stop it on the way there.
   function lifted() {
-    hand.glide(inBox(hand.point));
-    if (phase !== 'tickling') return;
+    if (phase !== 'opening' && phase !== 'tickling') return;
+    // Its goal, not where it has got to: a quick tap is over before the hand has arrived.
+    hand.glide(inBox(hand.goal));
+    if (phase === 'opening') return;
     hand.wave();
     for (const c of riders) {
       c.squish.kick(3);
@@ -139,7 +143,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
 
   // --- one landing of one finger, whichever it is ---
   function touchAt(pt, later) {
-    const now = forest.now;
+    const now = (landedAt = forest.now);
     landings = [...landings.filter(l => now - l.at < 250), { ...pt, at: now }];
     const middle = { x: landings.reduce((s, l) => s + l.x, 0) / landings.length, y: landings.reduce((s, l) => s + l.y, 0) / landings.length };
     const whole = landings.length >= 3;
@@ -213,7 +217,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
     hand.take('spread');
     c.carry = () => {
       const i = PERCHES[n % 5];
-      const p = hand.tip(i, 46 + (n >= 5 ? 62 : 0));
+      const p = hand.tip(i, 50 + (n >= 5 ? 72 : 0));
       return { x: p.x, y: p.y, scale: RIDING, rot: hand.lean(i) * 0.75 };
     };
     forest.restack();
@@ -275,12 +279,23 @@ export function createLastRound(forest, { answer, puppet, sit }) {
     }
     const close = byDistance(untickled(), hand.point)[0];
     hand.wiggling = !!close && dist(close.sprite, hand.point) < 250 && hand.form !== puppet;
-    hand.seeThrough(hand.form !== puppet && Math.abs(hand.point.y - layout.log().y) < 190);
+    hand.seeThrough(hand.form !== puppet && layout.overSitters(hand.point.y));
 
     if (!firstTickle && now > openedAt + 14000) byDistance(untickled(), hand.point).slice(0, 3).forEach(tickle);
     if (queue.length || !riders.length) return;
     const since = now - lastJump;
     if ((!untickled().length && since > 1000) || (riders.length >= 3 && since > 3500) || now - firstTickle > 20000) startFinale();
+  }
+
+  // Everybody gets an elbow's room, so that each can be tickled on its own.
+  function makeRoom() {
+    forest.roomy = true;
+    for (const c of forest.critters) if (c.status === 'grass') sit(c);
+    forest.restack();
+    // Whoever came last is still on the way to the old seat.
+    for (const c of forest.sitters()) kit.after(650 + 60 * c.seat, () => {
+      if (c.status === 'log' && dist(c.sprite, c.home()) > 5) c.leap(c.home(), 480, c.seat % 2 ? 90 : 40);
+    });
   }
 
   // --- wiring ---
@@ -296,6 +311,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
       },
       move(pt) {
         finger.pt = pt;
+        if (phase === 'waiting' && dist(pt, hand.point) < NEAR) { sendHand(pt, false); wake(); }
         if (phase !== 'opening' && phase !== 'tickling') return;
         // A trembling thumb must not pull the hand away from another finger.
         if (!finger.steers && dist(finger.from, pt) > 40 && !flat) { finger.steers = true; landing++; }
@@ -312,7 +328,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
 
   return {
     async play() {
-      for (const c of forest.critters) if (c.status === 'grass') sit(c);
+      makeRoom();
       forest.setHour(4);
       listen();
       kit.frame((dt, t) => {
@@ -324,7 +340,7 @@ export function createLastRound(forest, { answer, puppet, sit }) {
       kit.onLayout(() => {
         if (!hand || phase === 'before') return;
         if (phase === 'coming' || phase === 'waiting') hand.glide(layout.lastShadow());
-        else if (phase !== 'finale') hand.glide(inBox(hand.point));
+        else if (phase !== 'finale') hand.glide(inBox(hand.goal));
         else finale.place();
       });
       arrive();
@@ -334,7 +350,10 @@ export function createLastRound(forest, { answer, puppet, sit }) {
       hand.wiggling = false;
       hand.seeThrough(false);
       finale = createFinale(forest, { hand, finger, puppet, riders });
-      await finale.play();
+      const played = finale.play();
+      // Nobody is touching anything: show the press at once, and take away a hint that still points at the log.
+      if (!finger.down && forest.now - landedAt > 3000) kit.showHint();
+      await played;
     },
 
     suggest() {

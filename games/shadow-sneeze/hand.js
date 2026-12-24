@@ -31,6 +31,8 @@ export class Hand {
   }
 
   get point() { return { x: this.at.x.x, y: this.at.y.x }; }
+  // Where it is on its way to.
+  get goal() { return { x: this.at.x.to, y: this.at.y.to }; }
 
   // --- shape ---
   finger(i, name) { POSES[name][i].forEach((v, j) => { this.fingers[i][j].to = v; }); }
@@ -51,8 +53,11 @@ export class Hand {
     if (this.puppet === 'dog') {
       this.forest.sounds.woof();
       kit.after(260, () => this.forest.sounds.woof());
+    } else if (this.puppet === 'bird') {
+      kit.sfx('whoosh', { pitch: 1.5, vol: 0.4 });
+      for (const [i, pitch] of ['A6', 'D7'].entries()) kit.note(pitch, { type: 'flute', ms: 90, vol: 0.25, delay: i * 170 });
     } else {
-      kit.sfx(this.puppet === 'bird' ? 'whoosh' : 'boing', { pitch: 1.5, vol: 0.4 });
+      kit.sfx('boing', { pitch: 1.5, vol: 0.4 });
     }
     this.hop(this.puppet === 'dog' ? 24 : 55);
     if (this.puppet === 'rabbit') kit.after(330, () => this.hop(40));
@@ -81,7 +86,8 @@ export class Hand {
       const k = (waving - i * 110) / 300;
       let extra = k > 0 && k < 1 ? -20 * sin(PI * k) : 0;
       if (this.wiggling) extra += 8 * sin(now / 95 + i * 1.3);
-      if (flap && ((this.puppet === 'dog' && i === 4) || (this.puppet === 'bird' && i > 0))) extra += flap;
+      if (flap && this.puppet === 'dog' && i === 4) extra += flap;
+      if (flap && this.puppet === 'bird') extra += i > 1 ? flap : Math.max(0, flap) * (i ? 1 : -1); // the wing beats, the beak opens
       if (flap && this.puppet === 'rabbit' && (i === 1 || i === 2)) extra += flap * 0.5;
       return [x, y, a + extra, l, w];
     });

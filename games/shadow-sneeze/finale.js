@@ -110,7 +110,7 @@ export function createFinale(forest, { hand, finger, puppet, riders }) {
       c.castShows = 0;
       return {
         i, trail: forest.strands.add(),
-        shade: stage.add(`<g opacity=".35" transform="${attr(laid(FEET, -flip, slant))}">${drawSilhouette(kit, c.kind, shadowColour(kit))}</g>`, { parent: forest.strands.host }),
+        shade: stage.add(`<g opacity=".35" transform="${attr(laid(FEET, -flip, slant))}">${drawSilhouette(kit, c.kind, shadowColour(kit))}</g>`, { parent: forest.strands.host, ...standing(i) }),
       };
     });
   }
@@ -220,6 +220,7 @@ export function createFinale(forest, { hand, finger, puppet, riders }) {
     }
     if (phase === 'over') return;
     hand.follow(overHisHead());
+    hand.take('pat');
     hand.turn.to = -82;
     kit.after(130, () => {
       hand.dip.kick(900);
@@ -322,7 +323,7 @@ export function createFinale(forest, { hand, finger, puppet, riders }) {
     },
 
     suggest() {
-      if (phase === 'gather' || phase === 'hold') return held < NEEDED ? { hold: hand.point, ms: NEEDED - held + 300 } : null;
+      if (phase === 'gather' || phase === 'hold') return held < NEEDED ? { hold: layout.plant(), ms: NEEDED - held + 300 } : null;
       if (phase === 'pat' && !pats) return { tap: magnus.sprite };
       return null;
     },

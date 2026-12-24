@@ -24,6 +24,7 @@ export function makeLayout(kit) {
     get bodyY() { return staff().body - layout.up; },
     get rootY() { return staff().root - layout.up; },
     get groundY() { return staff().ground; },
+    get top() { return kit.stage.view.y; }, // the upper edge of the screen: on an upright phone there is a lot of sky above the safe box
     get longest() { return staff().root - (staff().low - staff().step * 4); },
     headY: note => staff().low - staff().step * note - layout.up,
     noteAt: y => (staff().low - layout.up - y) / staff().step,

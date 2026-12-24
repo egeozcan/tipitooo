@@ -11,7 +11,7 @@ const SCALE = [...NOTES, 'E5', 'G5'];
 const GONE_MS = 2200;
 const CHORD_MS = 2000, BREATHS = 4;
 
-export async function playFinale(world, { tune, coat, souvenir }) {
+export async function playFinale(world, { tune, coat, souvenir, alone }) {
   const { kit, choir, egg, talk, layout, stomp } = world;
   const { stage } = kit;
   const { mabel, llamas } = choir;
@@ -50,6 +50,8 @@ export async function playFinale(world, { tune, coat, souvenir }) {
 
   // --- 2. the child pulls ---
   world.scene.move = () => (baby.phase === 'short' ? { drag: [baby.handle, { x: baby.handle.x, y: baby.handle.y - 300 }] } : null);
+  // Nobody touched Mabel, so this child needs the hand, and now it has to point at the baby.
+  if (alone) kit.after(1200, () => { if (baby.phase === 'short' && !baby.handle.dragging && !choir.held) kit.showHint(); });
   await new Promise(resolve => { baby.onRun = resolve; });
 
   // --- 3. it won't stop ---
@@ -83,6 +85,7 @@ export async function playFinale(world, { tune, coat, souvenir }) {
 
   // --- 5. back again ---
   world.scene.move = null;
+  world.dropHint();
   choir.look = () => baby.headAt();
   kit.sfx('pop', { pitch: 0.7 });
   kit.sfx('slide', { pitch: 0.8, vol: 0.5 });
@@ -101,8 +104,10 @@ export async function playFinale(world, { tune, coat, souvenir }) {
   await licking;
   licked = true;
   stopWaiting();
+  world.dropHint();
 
   // --- 6. the lick, and what comes of it ---
+  await baby.sidle();
   slurp(kit);
   await baby.lick();
   baby.swallow();
@@ -168,10 +173,12 @@ async function bowThrough(world, mabel) {
   const head = world.quiet(kit.stage.add(headSvg(kit, 'mabel'), { layer: 'front', rot: 180, scale: s * 0.95 }));
   const face = makeFace(head, 'mabel');
   let k = 0;
-  kit.frame(dt => {
+  const draw = dt => {
     head.set({ x: mabel.x() + 4, y: layout.bodyY + lerp(0, 78, k) * s });
     face.show({ lid: 0, lookX: -1, lookY: 0.3, open: 0 }, dt);
-  });
+  };
+  draw(0); // in its place before it is painted for the first time
+  kit.frame(draw);
   kit.sfx('pop', { pitch: 0.8 });
   kit.tween(320, q => { k = q; }, 'back');
 }

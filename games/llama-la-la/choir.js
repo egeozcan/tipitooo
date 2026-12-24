@@ -20,15 +20,17 @@ export function makeChoir(world) {
       return llamas;
     },
     // A newcomer drops from the sky. The row makes room first, or is shoved aside when it lands.
-    async squeezeIn(name, i, { note = 0, ms = 420, from = 900, shove = false } = {}) {
+    async squeezeIn(name, i, { note = 0, ms = 420, shove = false } = {}) {
       const n = llamas.length + 1;
       const l = makeLlama(world, name, { n, i });
       llamas.splice(i, 0, l);
       const makeRoom = ms => llamas.forEach((other, at) => { if (other !== l) other.moveTo({ n, i: at }, ms); });
       if (!shove) makeRoom(520);
+      const high = () => Math.max(900, world.layout.bodyY + 110 * l.scale() - world.layout.top); // its feet are out of the picture, too
       l.jumpTo(note);
-      l.aloft = from;
-      await kit.tween(ms, k => { l.aloft = from * (1 - k); }, 'in');
+      l.aloft = high();
+      l.step(0, world.t); // stands in its place before it is painted for the first time
+      await kit.tween(ms, k => { l.aloft = high() * (1 - k); }, 'in');
       if (shove) makeRoom(260);
       l.press(34);
       l.body.squash();

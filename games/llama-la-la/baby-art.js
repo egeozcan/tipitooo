@@ -3,7 +3,7 @@
 const coats = ({ color, mix }) => ({
   spotty: { fur: '#ffffff', shade: mix(color.ocean.light, '#ffffff', 0.42), mark: mix(color.tangerine.light, color.tangerine.base, 0.35), inner: mix(color.tangerine.light, '#ffffff', 0.3), nose: color.tangerine.shade },
   stripy: { fur: '#ffffff', shade: mix(color.grape.light, '#ffffff', 0.42), mark: mix(color.grape.light, color.grape.base, 0.3), inner: mix(color.grape.light, '#ffffff', 0.4), nose: color.grape.shade },
-  tiny: { fur: mix(color.cocoa.light, '#ffffff', 0.18), shade: color.cocoa.light, mark: mix(color.cocoa.light, '#ffffff', 0.5), inner: mix(color.cocoa.light, '#ffffff', 0.62), nose: color.cocoa.shade },
+  tiny: { fur: mix(color.sand.light, color.sun.light, 0.35), shade: color.sand.shade, mark: mix(color.coral.light, color.coral.base, 0.45), inner: mix(color.coral.light, '#ffffff', 0.45), nose: color.cocoa.base },
 });
 export const babyCoat = (kit, name) => coats(kit)[name];
 
@@ -30,15 +30,16 @@ export function babyBodySvg(kit, name) {
   const c = babyCoat(kit, name);
   const { color } = kit;
   const wool = 'M-52 26C-74 24-74-6-54-10C-58-34-28-44-14-34C0-48 32-42 36-24C60-26 70 6 50 18C48 34 24 38 12 30C-4 40-40 40-52 26Z';
-  const marks = name === 'stripy'
-    ? '<path d="M-44-20C-34-6-34 12-44 26M-12-34C-2-12-2 12-12 32M22-34C32-12 32 10 22 30" fill="none" stroke-width="9" stroke-linecap="round" stroke="currentColor"/>'
-    : name === 'spotty' ? SPOTS.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="currentColor"/>`).join('') : '';
+  const marks = {
+    stripy: '<path d="M-44-20C-34-6-34 12-44 26M-12-34C-2-12-2 12-12 32M22-34C32-12 32 10 22 30" fill="none" stroke-width="9" stroke-linecap="round" stroke="currentColor"/>',
+    spotty: SPOTS.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="currentColor"/>`).join(''),
+    tiny: '<path d="M-54 14L-36-4L-18 14L0-4L18 14L36-4L50 8" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>',
+  }[name];
   return `${boot(kit, -34, 26)}${boot(kit, 20, 26)}
     <g class="tail" transform="translate(78 -10)">${pompom(c)}</g>
     <path d="${wool}" fill="${c.shade}" transform="translate(4 5)"/><path d="${wool}" fill="${c.fur}"/>
     <g style="color:${c.mark}">${marks}</g>
-    <path d="M-48-2C-52-20-34-30-22-24C-32-20-40-12-48-2Z" fill="${kit.mix(c.fur, '#ffffff', 0.6)}"/>
-    ${name === 'tiny' ? `<path d="M-30 8C-22 18-10 16-10 6M10 12C18 20 28 16 26 6" fill="none" stroke="${color.cocoa.light}" stroke-width="5" stroke-linecap="round"/>` : ''}`;
+    <path d="M-48-2C-52-20-34-30-22-24C-32-20-40-12-48-2Z" fill="${kit.mix(c.fur, '#ffffff', 0.6)}"/>`;
 }
 
 export function babyHeadSvg(kit, name) {
@@ -46,7 +47,8 @@ export function babyHeadSvg(kit, name) {
   const { color, art } = kit;
   const skull = 'M0-48C30-48 47-30 48-4C49 26 32 44 0 44C-32 44-49 26-48-4C-47-30-30-48 0-48Z';
   const mark = name === 'spotty' ? `<path d="M10-42C30-44 46-26 45-6C40 6 20 6 14-8C10-20 4-34 10-42Z" fill="${c.mark}"/>`
-    : name === 'stripy' ? `<path d="M-20-44C-14-36-14-30-18-24M0-47V-27M20-44C14-36 14-30 18-24" stroke="${c.mark}" stroke-width="8" stroke-linecap="round" fill="none"/>` : '';
+    : name === 'stripy' ? `<path d="M-20-44C-14-36-14-30-18-24M0-47V-27M20-44C14-36 14-30 18-24" stroke="${c.mark}" stroke-width="8" stroke-linecap="round" fill="none"/>`
+      : `<path d="M-13-45C-4-48 6-48 13-45C8-30 9-12 22 8H-24C-11-12-8-30-13-45Z" fill="#fff"/>`;
   const tuft = 'M-18-40C-30-46-24-62-14-58C-14-74 6-74 6-62C16-72 30-60 20-50C24-42 14-36 6-40C0-34-12-34-18-40Z';
   return `<g transform="translate(-32 -30)"><g class="ear-l">${babyEar(c)}</g></g>
     <g transform="translate(32 -30)"><g class="ear-r"><g transform="scale(-1 1)">${babyEar(c)}</g></g></g>

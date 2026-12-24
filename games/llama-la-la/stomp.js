@@ -124,12 +124,13 @@ export function makeStomp(world) {
   // Where the Egg lands on its head: a shell is shorter on that side.
   const upsideDown = () => { const h = layout.eggHome(); return { ...h, y: h.y + 13 * h.scale, rot: 180 }; };
 
-  // Throw 3: straight up out of the picture, and back somewhere else.
+  // Throw 3: straight up out of the picture, and back somewhere else. In between, not even its boots may show.
+  const wayOut = y => Math.max(1100, y - (layout.top - 170));
   function gone(ms) {
-    if (ms < GONE.up) return { ...lap.thrown, y: lap.thrown.y - 1100 * (ms / GONE.up) ** 1.4 };
+    if (ms < GONE.up) return { ...lap.thrown, y: lap.thrown.y - wayOut(lap.thrown.y) * (ms / GONE.up) ** 1.4 };
     const to = onCloud(choir.llamas[0]);
     const k = clamp((ms - GONE.falls) / (GONE.lands - GONE.falls), 0, 1);
-    return { ...to, y: to.y - 1100 * (1 - k * k), rot: 0 };
+    return { ...to, y: to.y - wayOut(to.y) * (1 - k * k), rot: 0 };
   }
 
   function place() {

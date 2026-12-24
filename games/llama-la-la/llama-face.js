@@ -25,7 +25,7 @@ const MOUTH_Y = 26;
 function drawMouth(find, open, wobble, tooth) {
   const mouth = find('.mouth'), jaw = find('.jaw');
   if (open < 0.08) {
-    const q = wobble;
+    const q = clamp(wobble, -4, 4); // a gust that blows her topknot sideways only makes her lips curl
     mouth.setAttribute('d', `M-15 ${f(MOUTH_Y + 1 - q)}Q-8 ${f(MOUTH_Y + 7 + q)} 0 ${f(MOUTH_Y + 2)}Q8 ${f(MOUTH_Y + 7 - q)} 15 ${f(MOUTH_Y + 1 + q)}`);
     mouth.setAttribute('fill', 'none');
     mouth.setAttribute('stroke', '#2B2350');

@@ -132,6 +132,7 @@ export function makeCurtain(world, l, note) {
     voice(hzAt(note), c.loud);
   }
   const stop = kit.frame(step);
+  step(0, world.t); // out of sight before it is painted for the first time
   kit.tap(sprite, pt => {
     if (world.egg.poke(pt)) return;
     c.onPoke?.();

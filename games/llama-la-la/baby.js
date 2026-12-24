@@ -6,6 +6,7 @@ const SHORT = 20; // the neck it is born with
 const TAIL = { x: 78, y: -10 };
 const RISE = 88; // the head's place above the middle of the cloud
 const LICK_NEAR = 120, LICK_DROP = 150;
+const LICK_FROM = { x: 118, y: 0 }; // measured from the tail: only from the side the tongue can be seen to sweep over it
 const LONG = { away: 130, tug: 40 }; // when the neck goes on by itself
 
 const MIP = {
@@ -26,7 +27,7 @@ export function makeBaby(world, { coat, souvenir }) {
   // --- pictures, from back to front ---
   const picture = world.quiet(stage.add('', { layer: 'front' }));
   const add = (svg, o = {}) => stage.add(svg, { parent: picture, ...o });
-  const neckSvg = `<path class="fur" fill="${c.fur}"/><path class="dark" fill="${c.shade}"/><path class="marks" fill="${coat === 'tiny' ? 'none' : c.mark}" ${coat === 'tiny' ? `stroke="${c.shade}" stroke-width="5" stroke-linecap="round"` : ''}/>`;
+  const neckSvg = `<path class="fur" fill="${c.fur}"/><path class="dark" fill="${c.shade}"/><path class="marks" fill="${c.mark}"/>`;
   const upNeck = add(neckSvg);
   const cloud = add(kit.art.cloud(230));
   const body = add(babyBodySvg(kit, coat), { scale: size });
@@ -57,6 +58,7 @@ export function makeBaby(world, { coat, souvenir }) {
 
   const b = {
     phase: 'born', // short, running, gone, back, licking, done
+    grown: 0, // 0…1: how much of the way out of the picture the running neck has done
     touches: 0,
     onRun: null, onLick: null,
     x: () => layout.baby().x,
@@ -76,6 +78,7 @@ export function makeBaby(world, { coat, souvenir }) {
       whole.set(to);
       let k = 0;
       flying = { from, k: () => k };
+      step(0, world.t); // on its way before it is painted for the first time
       await kit.tween(700, q => { k = q; }, 'linear');
       flying = null;
       hop.v = 260;
@@ -86,8 +89,7 @@ export function makeBaby(world, { coat, souvenir }) {
     },
     // One jump of the neck, up towards (and past) the top of the picture.
     stretchTo(k) {
-      const p = layout.baby();
-      height.goal = lerp(b.runFrom, p.y - RISE - (stage.view.y - 200), k);
+      b.grown = k;
       hop.v += 90;
     },
     // A squeeze travels along the neck: up and out, or home from the other side.
@@ -97,12 +99,13 @@ export function makeBaby(world, { coat, souvenir }) {
       switchOff(whole);
       const stop = layout.babyStops(), t = b.tail();
       Object.assign(place, { x: stop.x - t.x, y: stop.y - t.y });
-      const v = stage.view;
-      const away = v.x + v.w + 160 - stop.x;
+      const away = () => stage.view.x + stage.view.w + 160 - layout.babyStops().x;
+      sliding = away();
+      drawBack(0, world.t); // beyond the edge before it is painted for the first time
       backHead.set({ opacity: 1 });
       backNeck.set({ opacity: 1 });
       backFace.say(400);
-      await kit.tween(500, k => { sliding = away * (1 - k); }, 'back');
+      await kit.tween(500, k => { sliding = away() * (1 - k); }, 'back');
       sliding = 0;
       far.el.removeAttribute('pointer-events');
       tailSpot.el.removeAttribute('pointer-events');
@@ -111,7 +114,7 @@ export function makeBaby(world, { coat, souvenir }) {
     },
     get ready() { return ready; },
     faraway() { kit.sfx(FAR_SOUNDS[souvenir][farCount++ % 2], { vol: 0.25, pitch: 1.15 }); },
-    lick, swallow, gulpDown, cheer,
+    sidle, lick, swallow, gulpDown, cheer,
     step,
   };
   let flying = null, sliding = 0, ready = false, farCount = 0, lickAt = null, wakeChick = false;
@@ -175,11 +178,19 @@ export function makeBaby(world, { coat, souvenir }) {
   }
 
   // --- the great lick ---
+  // Brought from above or below, the head would cover the tail: first it swings round to the right of it.
+  function sidle() {
+    const was = { ...place };
+    const way = dist(was, LICK_FROM);
+    if (way < 40) return null;
+    backFace.hold({ open: 0.5, lookX: -1 });
+    return kit.tween(clamp(way * 1.8, 120, 300), k => {
+      place.x = lerp(was.x, LICK_FROM.x, k);
+      place.y = lerp(was.y, LICK_FROM.y, k);
+    }, 'inOut');
+  }
   async function lick() {
-    const from = farAt();
-    const t = b.tail();
-    const a = Math.atan2(from.y - t.y, from.x - t.x);
-    const stop = { x: Math.cos(a) * 118, y: Math.sin(a) * 40 };
+    const stop = LICK_FROM;
     const was = { ...place };
     backFace.hold({ open: 0.9, lookX: -1 });
     await kit.tween(380, k => {
@@ -241,9 +252,18 @@ export function makeBaby(world, { coat, souvenir }) {
     b.onRun?.();
   }
 
+  // How long the neck has to be to leave this screen. Children turn tablets, so it is asked all the time.
+  const outside = () => layout.baby().y - RISE - (layout.top - 200);
+  const headIsOut = () => !['born', 'short', 'running'].includes(b.phase);
+
   function step(dt, t) {
     const p = layout.baby();
     if (b.phase === 'short') pullShort(dt);
+    if (b.phase === 'running') height.goal = lerp(b.runFrom, outside(), b.grown);
+    if (headIsOut()) {
+      height.goal = outside();
+      if (Math.abs(height.value - height.goal) > 150) height.jump(height.goal); // the screen was turned
+    }
     slices(dt, s => { height.step(s); wag.step(s); hop.step(s); });
     if (hop.value > 14) { hop.value = 14; hop.v *= -0.4; }
     bulges.forEach(q => { q.s += q.dir * q.speed * dt; });
@@ -261,8 +281,8 @@ export function makeBaby(world, { coat, souvenir }) {
     body.set({ x: at.x, y: at.y, rot: at.rot + (air > 20 ? 6 * Math.sin(t / 40) : 0) });
     tailArt.setAttribute('transform', `translate(${TAIL.x} ${TAIL.y}) rotate(${f(wag.value + 4 * Math.sin(t / 420))})`);
     const top = { x: at.x + 5 * Math.sin(t / 500), y: at.y - RISE * size - height.value + SHORT };
-    const out = top.y < stage.view.y - 120;
-    head.set({ x: top.x, y: top.y, rot: at.rot + 3 * Math.sin(t / 700), opacity: out && b.phase !== 'short' ? 0 : 1 });
+    const out = headIsOut() || (b.phase === 'running' && top.y < layout.top - 120);
+    head.set({ x: top.x, y: top.y, rot: at.rot + 3 * Math.sin(t / 700), opacity: out ? 0 : 1 });
     face.show({ lookY: b.phase === 'short' ? -1 : -0.6, open: b.phase === 'running' ? 0.7 : 0 }, dt);
     if (!flying) drawUp(at, top, t);
     placeAreas(p);
@@ -318,7 +338,7 @@ export function makeBaby(world, { coat, souvenir }) {
     if (wakeChick) backHead.find('.chick')?.setAttribute('transform', `translate(0 ${f(-6 * Math.abs(Math.sin(t / 90)))})`);
   }
 
-  // Spots, stripes or curls are counted from the head, so they run along with it.
+  // Spots, stripes or zigzags are counted from the head, so they run along with it.
   function drawNeck(sprite, curve, len, list, base) {
     const n = clamp(Math.round(len / 34), 3, 34);
     const pts = sample(curve, n);
@@ -334,7 +354,7 @@ export function makeBaby(world, { coat, souvenir }) {
       const w = half(q);
       if (coat === 'stripy') d += band(p, w, 9);
       else if (coat === 'spotty') d += spot(p.x + p.nx * w * (i % 2 ? 0.42 : -0.38), p.y + p.ny * w * (i % 2 ? 0.42 : -0.38), 12);
-      else d += `M${f(p.x - 7)} ${f(p.y - 2)}q7 8 14 0`;
+      else d += zag(p, w, 6, 7);
     }
     sprite.find('.marks').setAttribute('d', d);
   }
@@ -372,6 +392,10 @@ const spot = (x, y, r) => `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} 
 const band = (p, w, h) => { // across the neck; (ny, -nx) runs along it
   const at = (a, along) => `${f(p.x + p.nx * a + p.ny * along)} ${f(p.y + p.ny * a - p.nx * along)}`;
   return `M${at(-w, -h)}Q${at(0, -h - 7)} ${at(w, -h)}L${at(w, h)}Q${at(0, h - 7)} ${at(-w, h)}Z`;
+};
+const zag = (p, w, h, rise) => { // across the neck too, but pointing towards the head
+  const at = (a, along) => `${f(p.x + p.nx * a + p.ny * along)} ${f(p.y + p.ny * a - p.nx * along)}`;
+  return `M${at(-w, -h - rise)}L${at(0, rise - h)}L${at(w, -h - rise)}L${at(w, h - rise)}L${at(0, h + rise)}L${at(-w, h - rise)}Z`;
 };
 
 // A simpler face than the grown-ups': dot eyes, two milk teeth.

@@ -75,9 +75,12 @@ export function makeTalk(kit) {
     },
     // Waits for the line being spoken, and is dropped if its task is done by then.
     instruct(text, still = () => true) {
+      if (!still()) return;
       if (speaking) waiting = { text, still };
       else begin(kit.instruction(text));
     },
+    // What the voice button says from now on, without saying it now.
+    remind: text => { kit.instruction(text, { silent: true }); },
     chat: text => { if (!speaking) begin(kit.say(text)); },
   };
 }

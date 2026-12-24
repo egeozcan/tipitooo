@@ -75,6 +75,7 @@ export function makeBubble(world, l, note) {
     if (egg.poke(pt)) return;
     b.onPoke?.();
   }, { hit: TOUCH });
+  b.step(0, world.t); // a marble in the crack before it is painted for the first time
   b.covers = pt => b.state === 'hanging' && !b.hidden && dist(pt, b.target()) < TOUCH;
   return b;
 }

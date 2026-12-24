@@ -9,6 +9,7 @@ const EGG_BREATH = 396; // from landing to the first note
 const ROOM = 10; // a strain stops this far from the bubble
 const SOLO = 350, GAP = 80, PAUSE = 470; // llama sings, the curtain answers
 const NEAR = 0.5, NEAR_HELPED = 0.9, HOLD_MS = 300;
+const ALREADY_MS = 2400; // held on the note since before it was hidden: Tipi says what is going on first
 
 // Every head starts two or more notes away from its bubble, some above and some below.
 const startFor = (kit, tune) => tune.map(t => [3, 4, kit.pick([0, 4]), 0, 1][t]);
@@ -17,14 +18,17 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
   const { kit, choir, egg, layout } = world;
   const { llamas } = choir;
   const starts = startFor(kit, tune);
-  const jobs = []; // one per llama: { l, target, bubble, curtain, solved }
+  const jobs = []; // one per llama: { l, start, target, bubble, curtain, solved }
+  let tuneOut = false; // the Egg has hummed all of it
   let needy = null;
   let misses = 0;
   let finish = null;
   const guide = makeGuide(world);
 
   const jobOf = l => jobs.find(j => j.l === l);
-  const stuck = j => j && !j.solved && j.bubble;
+  const stuck = j => j && !j.solved;
+  // A note can't be found before it is hidden.
+  const ready = j => !j.curtain || (tuneOut && j.curtain.state === 'shut');
   const reached = j => Math.abs(j.l.note - j.target) < (misses >= 2 ? NEAR_HELPED : NEAR);
 
   function solve(j) {
@@ -123,24 +127,37 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
     if (p.t > SOLO * 2 + GAP + PAUSE) j.pair = l.pulling ? { t: 0 } : null;
   }
 
+  // By chance a head can rest where its bubble is going to be, because it was let go there before the bubble came,
+  // or lay under a still finger. The bubble would hang unseen behind it, with nothing left to pull.
+  function makeWay(j) {
+    const { l } = j;
+    const room = j.curtain && ready(j) ? 1 : 2;
+    if (!l.pulling && !j.coming && Math.abs(l.home - j.target) < room) l.settle(j.start);
+  }
+
   function watch(j, dt, t) {
-    j.bubble?.step(dt, t);
-    if (j.solved || !j.bubble) return;
+    const { l } = j;
+    j.bubble.step(dt, t);
+    if (j.solved) return;
+    makeWay(j);
     if (j.curtain) {
-      if (j.curtain.state !== 'shut') return;
+      if (!ready(j)) return;
       listen(j, dt, t);
-      j.near = reached(j) && (j.l.pulling || j.coming) ? (j.near || 0) + dt : 0;
-      if (j.near > HOLD_MS || (j.coming && j.near)) solve(j);
+      const there = reached(j) && (l.pulling || j.coming);
+      j.needs ??= there ? ALREADY_MS : HOLD_MS;
+      if (!there) j.needs = HOLD_MS;
+      j.near = there ? (j.near || 0) + dt : 0;
+      if (j.near > j.needs || (j.coming && there)) solve(j);
       return;
     }
-    if (j.l.pulling) j.bubble.hum(60);
-    if ((j.l.pulling || j.coming) && j.bubble.touches()) solve(j);
+    if (l.pulling) j.bubble.hum(60);
+    if ((l.pulling || j.coming) && j.bubble.touches()) solve(j);
   }
 
   const match = {
     move() {
-      const open = jobs.filter(stuck);
-      const j = (needy && !needy.solved && needy) || open.find(o => !o.curtain) || open[0];
+      const open = jobs.filter(j => stuck(j) && ready(j) && !j.coming);
+      const j = open.find(o => o === needy) || open.find(o => !o.curtain) || open[0];
       return j ? { drag: [j.l.handle, j.l.target(j.target)] } : null;
     },
     // While nobody is pulled, everybody gazes at its own bubble.
@@ -153,7 +170,7 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
       const j = jobOf(l);
       if (!j) return nearest;
       if (j.solved) return j.target;
-      const near = j.curtain ? reached(j) || nearest === j.target : Math.abs(nearest - j.target) <= 1;
+      const near = ready(j) && (j.curtain ? reached(j) || nearest === j.target : Math.abs(nearest - j.target) <= 1);
       j.coming = near;
       return near ? j.target : nearest;
     },
@@ -167,7 +184,7 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
     onLetGo(l) {
       const j = jobOf(l);
       l.volume = 1;
-      if (stuck(j) && !j.coming && (!j.curtain || j.curtain.state === 'shut')) missed(j);
+      if (stuck(j) && !j.coming && ready(j)) missed(j);
     },
     poke(l, pt) {
       const j = jobOf(l);
@@ -192,9 +209,10 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
       const j = needy && misses >= 2 && !needy.curtain ? needy : null;
       guide.show(j && !j.l.pulling ? { from: j.l.at(), to: j.bubble.target() } : null, t);
     },
-    // Heads spring to where they have to start. One that is in the child's hand stays there.
-    setUp() { llamas.forEach((l, i) => { if (!l.held) l.settle(starts[i]); }); },
-    startOf: i => starts[i],
+    unsolved: () => !tuneOut || jobs.some(stuck),
+    hidden: () => jobs.filter(j => stuck(j) && j.curtain).length,
+    // Heads spring to where they have to start. One that is being pulled stays with the child.
+    setUp() { llamas.forEach((l, i) => { if (!l.pulling) l.settle(starts[i]); }); },
 
     // The Egg hums its tune in silence, note by note.
     async sing() {
@@ -207,12 +225,10 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
       });
       await kit.wait(EGG_BREATH);
       for (let i = 0; i < tune.length; i++) {
-        const j = { l: llamas[i], target: tune[i], bubble: makeBubble(world, llamas[i], tune[i]), solved: false, curtain: null };
+        const j = { l: llamas[i], start: starts[i], target: tune[i], bubble: makeBubble(world, llamas[i], tune[i]), solved: false, curtain: null };
         jobs.push(j);
         j.bubble.onPoke = () => { if (stuck(j) && !j.curtain) pokeBubble(j); };
         if (curtains[i]) hide(j, curtains[i]);
-        // Let go just now, and by chance where its bubble is going to be: then there would be nothing to pull.
-        if (!j.l.held && Math.abs(j.l.home - j.target) < 2) j.l.settle(starts[i]);
         egg.hum = tune[i];
         egg.flat = 1.1 - 0.05 * (i % 2) + tune[i] * 0.015;
         egg.lean = i % 2 ? 5 : -5;
@@ -222,6 +238,7 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
       }
       egg.flat = 1;
       egg.lean = 0;
+      tuneOut = true;
       onOut?.();
     },
     async solved() {
@@ -247,7 +264,7 @@ export function makeMatch(world, { tune, hiding = [], onOut, onFound }) {
     if (!j.l.pulling) strain(j);
   }
   function pokeCurtain(j) {
-    if (j.curtain.state !== 'shut') return;
+    if (!ready(j)) return;
     needy = j;
     j.curtain.ripple();
     if (!j.l.pulling) sayPair(j);

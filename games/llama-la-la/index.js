@@ -38,7 +38,7 @@ export default async function start(kit) {
     exit: 'arc',
     onCrack: tune => talk.cheer(LINES.shapes[shapeOf(tune)]),
     reset() {
-      match = makeMatch(world, { tune: digits(kit.pick(TUNES.short)), onOut: () => talk.instruct(LINES.bubbles) });
+      match = makeMatch(world, { tune: digits(kit.pick(TUNES.short)), onOut: () => talk.instruct(LINES.bubbles, match.unsolved) });
       match.setUp();
       world.scene = match;
     },
@@ -61,8 +61,11 @@ export default async function start(kit) {
       choir.squeezeIn(singers[2], 2);
       match = makeMatch(world, {
         tune: digits(kit.pick(kit.pick([TUNES.hills, TUNES.valleys]))), hiding: both ? [1, 2] : [at],
-        onOut: () => talk.instruct(both ? LINES.hidingTwo : LINES.hiding),
-        onFound: left => talk.event(left ? LINES.foundOne : LINES.found),
+        onOut: () => talk.instruct(both ? LINES.hidingTwo : LINES.hiding, () => match.hidden() === (both ? 2 : 1)),
+        onFound(left) {
+          talk.event(left ? LINES.foundOne : LINES.found);
+          talk.remind(left ? LINES.hiding : LINES.bubbles);
+        },
       });
       match.setUp();
       world.scene = match;
@@ -89,10 +92,10 @@ export default async function start(kit) {
   kit.progress(3, STEPS);
   scenery.raiseSun(1);
   talk.event(LINES.song, { instruction: true });
-  const tune = await singAlong(world, last.start + last.end * BEAT);
+  const { tune, alone } = await singAlong(world, last.start + last.end * BEAT);
 
   kit.progress(4, STEPS);
-  await playFinale(world, { tune, coat, souvenir });
+  await playFinale(world, { tune, coat, souvenir, alone });
 }
 
 // Something else on every visit.
@@ -118,8 +121,8 @@ async function throwAcross(world, name) {
   kit.tween(GONE.plop - 250 - GONE.up, q => { k = q; }, 'inOut');
   await kit.wait(GONE.plop - 250 - GONE.up);
   kit.sfx('slide', { pitch: 0.5, vol: 0.4 });
-  const l = await choir.squeezeIn(name, 0, { note: 2, ms: 250, from: 1000, shove: true });
-  choir.llamas.forEach(o => { if (!o.held) o.settle(2); });
+  const l = await choir.squeezeIn(name, 0, { note: 2, ms: 250, shove: true });
+  choir.llamas.forEach(o => { if (!o.pulling) o.settle(2); });
   choir.look = null;
   l.mood = { lid: 0, pop: 0.6, open: 0.25 };
   kit.after(900, () => { l.mood = {}; });

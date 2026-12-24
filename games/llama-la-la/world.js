@@ -22,6 +22,14 @@ export function makeWorld(kit, { pattern, coat }) {
       return sprite;
     },
   };
+  // The kit lets a hint hand finish its show even when the task has changed meanwhile. Asked for a new one
+  // while there is nothing to do, it only takes the old one away.
+  world.dropHint = () => {
+    const { scene } = world;
+    world.scene = null;
+    kit.showHint();
+    world.scene = scene;
+  };
   world.layout = makeLayout(kit);
   world.talk = makeTalk(kit);
   world.scenery = makeScenery(world);

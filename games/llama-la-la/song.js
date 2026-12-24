@@ -7,7 +7,8 @@ import { clamp, lerp } from './shapes.js';
 const BEATS = [440, 400, 360, 330]; // every crack makes the song faster
 const CRACKS = 4;
 const NOD_OFF = 250;
-const TOP = 3.95;
+const TOP = 3.95, HIGHEST = 4.35; // the second one is as far as a neck comes with a short arm
+const HOLD_MIN = 1400; // the shell gets time to shake, however quick the child is
 
 const bumps = notes => notes.filter((n, i) => i && n !== notes[i - 1]).length;
 const isLevel = (notes, i) => notes[i - 1] === notes[i] || notes[i + 1] === notes[i];
@@ -26,6 +27,7 @@ export async function singAlong(world, start) {
   let dry = 0; // laps in a row without a crack
   let lastTune = '';
   let holding = null;
+  let alone = false; // the child left the hold to Mabel
 
   const now = () => llamas.map(l => (l.pulling ? clamp(Math.round(l.note), 0, 4) : l.home));
 
@@ -111,21 +113,23 @@ export async function singAlong(world, start) {
   holding = makeHold(world);
   llamas.forEach(l => { l.dull = null; });
   talk.event(LINES.nearly, { instruction: true });
-  await holding.burst;
+  alone = await holding.burst;
   holding = null;
   world.scene = null;
+  world.dropHint();
   choir.look = null;
   llamas.forEach(l => { l.mood = {}; l.hush(); l.volume = 1; });
-  return lap.tune;
+  return { tune: lap.tune, alone };
 }
 
 // The last note belongs to the child: Mabel does not stop, and begs to be pulled higher.
 function makeHold(world) {
   const { kit, choir, egg } = world;
   const { mabel, llamas } = choir;
-  const from = mabel.home;
-  const goal = from >= 4 ? 4.2 : TOP;
-  let won = 0, idle = 0, shown = 0, chord = 0, done = null;
+  // From where she really is: a child who already holds her at the top has to lift her a little more.
+  const from = mabel.pulling ? mabel.note : mabel.home;
+  const goal = from > 3.5 ? clamp(from + 0.2, 4.2, HIGHEST) : TOP;
+  let won = 0, age = 0, idle = 0, shown = 0, chord = 0, lifted = false, done = null;
   mabel.crown = 150 * mabel.scale();
   mabel.hush();
   choir.look = l => (l === mabel ? null : mabel.at());
@@ -133,14 +137,14 @@ function makeHold(world) {
 
   // She shows the move herself: up on tiptoe, trembling, and back down with a look at the child.
   function show() {
-    mabel.strain(1, { size: from >= 4 ? 0.15 : 0.8 });
+    mabel.strain(1, { size: mabel.home >= 4 ? 0.15 : 0.8 });
     shown++;
   }
   return {
     burst,
     move: () => {
       const to = mabel.target(4);
-      return { drag: [mabel.handle, from >= 4 || mabel.home >= 4 ? { x: to.x, y: to.y - 130 } : to] };
+      return lifted ? null : { drag: [mabel.handle, goal > 4 || mabel.home >= 4 ? { x: to.x, y: to.y - 130 } : to] };
     },
     step(dt, t) {
       if (!done) return;
@@ -159,16 +163,19 @@ function makeHold(world) {
         kit.sfx('drum', { pitch: 1.4 + won, vol: 0.35 });
         kit.sfx('shaker', { vol: 0.3 });
       }
-      if (!mabel.held) idle += dt;
+      age += dt;
+      if (!mabel.pulling) idle += dt;
+      else if (mabel.note > 3.5) idle += dt * 2; // held on the top note: that will do, too
       if (shown < 1 && idle > 1000 && !mabel.held) show();
       if (shown < 2 && idle > 3000 && !mabel.held) show();
-      if ((mabel.pulling && mabel.note >= goal) || idle > 6000) {
+      lifted ||= mabel.pulling && mabel.note >= goal;
+      if ((lifted && age > HOLD_MIN) || idle > 6000) {
         mabel.crown = 0;
         egg.shake = 0;
         mabel.voice.style.vib = mabel.voice.calm;
         const finish = done;
         done = null;
-        finish();
+        finish(!lifted && !mabel.held);
       }
     },
   };

@@ -50,6 +50,7 @@ export function makeLlama(world, name, seat) {
     act: null, // a strain, sneeze or yawn: { ms, t, offset(k), done }
     mood: {}, // what the story wants its face to do
     dull: null, // { lean } while a neighbour is just as high, which is boring
+    slip: 0, // notes between the finger and the head, when it had to move under a finger that rests on it
     crown: 0, // how far above its head it can be grabbed, too
     bulges: [],
     bowed: 0, // 0…1, taking a bow
@@ -83,7 +84,9 @@ export function makeLlama(world, name, seat) {
   l.hush = () => { l.singLeft = 0; };
   l.press = units => { dip.v += units * 42; };
   l.nudge = v => { bow.v += v; };
+  // Whoever is being pulled stays with its finger, so ask `pulling` first. A finger that only rests on it does not hold it.
   l.settle = note => {
+    if (l.held) l.slip += note - l.home;
     l.home = note;
     l.act = null;
   };
@@ -175,7 +178,7 @@ export function makeLlama(world, name, seat) {
     if (!down && !l.held) return;
     if (!l.held) {
       l.held = true;
-      l.reach = 0;
+      l.reach = l.slip = 0;
       track.length = 0;
     }
     l.reach = Math.max(l.reach, Math.abs(l.fingerY - l.grabY));
@@ -185,7 +188,7 @@ export function makeLlama(world, name, seat) {
       l.pulledFrom = l.note;
       world.scene?.onPull?.(l);
     }
-    l.raw = layout.noteAt(l.fingerY);
+    l.raw = layout.noteAt(l.fingerY) + l.slip;
     if (!down) lift();
   }
   function lift() {

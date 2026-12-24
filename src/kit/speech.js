@@ -4,6 +4,7 @@
 let muted = false;
 let voice = null;
 let current = 0;
+let talkingUntil = 0;
 const synth = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
 
 const PREFERRED = [/samantha/i, /google uk english female/i, /google us english/i, /aria|jenny|libby|sonia/i, /karen|moira|tessa/i, /natural|enhanced|premium/i];
@@ -24,8 +25,12 @@ export function setMuted(v) {
   if (v) hush();
 }
 
+// ms until the line being spoken is probably over
+export const remaining = () => Math.max(0, talkingUntil - performance.now());
+
 export function hush() {
   current++;
+  talkingUntil = 0;
   try { synth?.cancel(); } catch { /* some browsers throw when idle */ }
 }
 
@@ -34,6 +39,7 @@ export function speak(text, { queue, onEnd, onCut }) {
   if (!synth || muted || !voice) return false;
   if (!queue) hush();
   const mine = current;
+  talkingUntil = performance.now() + remaining() + estimate(text);
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
   u.lang = voice.lang;

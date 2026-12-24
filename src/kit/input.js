@@ -59,11 +59,13 @@ export class Input {
     // A touch pointer is captured by whatever it lands on, which would retarget later events.
     try { e.target.releasePointerCapture?.(e.pointerId); } catch { /* not captured */ }
 
-    // A palm resting on the glass must not lock out the finger that pulls, paints or steers.
-    if (this.active?.idleSince !== undefined && this.clock.t - this.active.idleSince > 700) this.release();
-
     const pt = this.point(e);
     const sprite = this.spriteAt(e.target);
+    // A palm resting on the glass must not lock out the finger that pulls, paints or steers.
+    // A new touch that can't do anything by itself takes nothing over.
+    const useful = sprite || this.raw.size || [...this.traces].some(tr => tr.enabled && tr.canStart(pt));
+    if (useful && this.active?.idleSince !== undefined && this.clock.t - this.active.idleSince > 700) this.release();
+
     if (sprite) {
       const h = sprite.handlers;
       if (h.tap?.enabled) this.runTap(sprite, h.tap, pt);

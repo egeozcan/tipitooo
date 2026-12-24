@@ -44,6 +44,12 @@ export function unlock() {
   if (c && c.state !== 'running') c.resume().catch(() => {});
 }
 
+// Games stand still while the page is hidden, so nothing would end a sound that goes on.
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend().catch(() => {}); else unlock();
+});
+
 export function setMuted(v) {
   muted = v;
   if (master) master.gain.setTargetAtTime(v ? 0 : 0.8, ctx.currentTime, 0.02);

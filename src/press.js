@@ -1,33 +1,57 @@
 // Buttons for small hands. Browsers send "click" only when a single finger touches the screen, so a thumb
 // or palm resting on the glass would switch every button off. This sends the missing click.
+// It listens to touch events, because pointer events stop for all fingers as soon as something scrolls.
 const SLIP = 24; // px a finger may slide and still mean the button
 const REST = 1200; // ms after which a finger on a button is resting there, not pressing it
+const BUSY = 800; // ms since another finger moved, during which a touch on Home is taken for an accident
 
 const fingers = new Map();
-let sent = { button: null, at: -1e9 };
+let sent = { x: 0, y: 0, at: -1e9 };
+export const lastPress = { x: 0, y: 0 };
 const buttonAt = el => el?.closest?.('button, .deco');
+const far = (t, f, d) => Math.hypot(t.clientX - f.x, t.clientY - f.y) > d;
 
-addEventListener('pointerdown', e => {
+addEventListener('touchstart', e => {
   // Once two fingers have been down together, neither gets a click from the browser, whichever lifts first.
-  const crowded = fingers.size > 0;
+  const crowded = e.touches.length > 1;
   if (crowded) fingers.forEach(f => { f.crowded = true; });
-  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, button: buttonAt(e.target), crowded });
+  for (const t of e.changedTouches) {
+    const x = t.clientX, y = t.clientY;
+    fingers.set(t.identifier, { x, y, at: e.timeStamp, button: buttonAt(t.target), crowded, last: { x, y }, movedAt: -1e9 });
+  }
 }, { capture: true, passive: true });
 
-addEventListener('pointerup', e => {
-  const start = fingers.get(e.pointerId);
-  fingers.delete(e.pointerId);
-  if (!start?.button || !start.crowded || e.timeStamp - start.at > REST) return;
-  if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > SLIP) return;
-  if (buttonAt(document.elementFromPoint(e.clientX, e.clientY)) !== start.button) return;
-  sent = { button: start.button, at: e.timeStamp };
-  start.button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    const f = fingers.get(t.identifier);
+    if (!f || !far(t, f.last, SLIP)) continue;
+    f.last = { x: t.clientX, y: t.clientY };
+    f.movedAt = e.timeStamp;
+  }
+}, { capture: true, passive: true });
+
+addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    const f = fingers.get(t.identifier);
+    fingers.delete(t.identifier);
+    if (!f?.button || e.timeStamp - f.at > REST || far(t, f, SLIP)) continue;
+    // A lone finger gets its click from the browser, unless it slid a little on a button that can't scroll.
+    if (!f.crowded && (!far(t, f, 8) || f.button.closest('.scroller, .info'))) continue;
+    if (buttonAt(document.elementFromPoint(t.clientX, t.clientY)) !== f.button) continue;
+    // Brushing Home with one hand while the other one plays must not end the game.
+    if (f.button.matches('.home') && [...fingers.values()].some(o => e.timeStamp - o.movedAt < BUSY)) continue;
+    if (e.timeStamp - sent.at < 300) continue; // two buttons under one hand: the first one counts
+    sent = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    f.button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
+  }
 }, { capture: true });
 
-addEventListener('pointercancel', e => fingers.delete(e.pointerId), { capture: true, passive: true });
+addEventListener('touchcancel', e => { for (const t of e.changedTouches) fingers.delete(t.identifier); }, { capture: true, passive: true });
 addEventListener('blur', () => fingers.clear());
 
-// In case a browser does send its own click as well.
 addEventListener('click', e => {
-  if (e.isTrusted && e.timeStamp - sent.at < 500 && buttonAt(e.target) === sent.button) e.stopImmediatePropagation();
+  // In case the browser does send its own click as well. By then something else may be under the finger.
+  if (e.isTrusted && e.detail && e.timeStamp - sent.at < 500 && !far(e, sent, 40)) return e.stopImmediatePropagation();
+  lastPress.x = e.clientX;
+  lastPress.y = e.clientY;
 }, { capture: true });

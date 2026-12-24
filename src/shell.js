@@ -13,6 +13,8 @@ export const icon = {
 // The button that repeats the task is Tipi himself; the speaker picture only ever means sound on or off.
 const tipiFace = () => `<svg class="face" viewBox="-86 -152 250 250">${art.tipi()}</svg>${store.muted ? `<i class="hush">${icon.mute}</i>` : ''}`;
 
+const wiggle = el => el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-9deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], { duration: 420, easing: 'ease-out' });
+
 const HOME = `<button class="round home" aria-label="Back to all games">${icon.home}</button>`;
 const SLOW = 10e3; // ms before a game that won't load offers another try
 
@@ -46,6 +48,7 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
 
   view.innerHTML = `<div class="hud">${HOME}</div><div class="loading"><svg viewBox="-172 -150 330 280">${art.tipi({ pose: 'fly' })}</svg></div>`;
   view.querySelector('.home').addEventListener('click', onExit);
+  view.querySelector('.loading').addEventListener('click', e => { sfx('toot'); wiggle(e.currentTarget.firstChild); });
   const slow = setTimeout(offerRetry, SLOW);
 
   function begin(module) {
@@ -106,7 +109,11 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
   function offerRetry() {
     view.innerHTML = `<div class="won"><div class="won-tipi"><svg viewBox="-130 -160 300 290">${art.tipi()}</svg></div>
       <div class="won-buttons"><button class="again" aria-label="Try again">${icon.again}</button><button class="done" aria-label="All games">${icon.home}</button></div></div>`;
-    view.querySelector('.again').addEventListener('click', () => location.reload());
+    view.querySelector('.again').addEventListener('click', e => {
+      const button = e.currentTarget;
+      // Without a network a reload would end on the browser's error page.
+      fetch(new URL('../index.html', import.meta.url), { cache: 'no-store' }).then(() => location.reload(), () => { sfx('boing'); wiggle(button); });
+    });
     view.querySelector('.done').addEventListener('click', onExit);
   }
 

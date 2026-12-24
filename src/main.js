@@ -32,6 +32,7 @@ for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
 const menu = renderMenu(app, games, {
   setMuted,
   open(game) {
+    if (location.hash.startsWith('#/play/')) return; // two tiles under one hand
     // Spoken inside the tap itself: iOS only grants speech from a direct touch.
     speak(game.say, { onEnd() {} });
     fromMenu = true;
@@ -48,7 +49,7 @@ let leaving = false;
 function leave() {
   if (leaving) return;
   leaving = true;
-  if (!fromMenu) return location.replace('#/');
+  if (!fromMenu || parent !== window) return location.replace('#/'); // inside another page, its history isn't ours
   history.back();
   setTimeout(() => { if (leaving) location.replace('#/'); }, 600);
 }

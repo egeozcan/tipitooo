@@ -144,6 +144,11 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
   function say(text, { queue = false } = {}) {
     return new Promise(resolve => {
       if (!alive || !text) return resolve();
+      // The game's first line lets the menu finish the game's name.
+      if (!said.length && speed === 1 && !clock.manual) {
+        queue = true;
+        sayUntil = clock.t + speech.remaining();
+      }
       said.push(text);
       const start = queue ? Math.max(clock.t, sayUntil) : clock.t;
       const due = (sayUntil = start + speech.estimate(text));

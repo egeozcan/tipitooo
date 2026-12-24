@@ -3,6 +3,7 @@ import { sfx, note } from './kit/audio.js';
 import { speak } from './kit/speech.js';
 import { store } from './store.js';
 import { icon } from './shell.js';
+import { lastPress } from './press.js';
 
 const c = color;
 
@@ -157,10 +158,11 @@ export function renderMenu(host, games, { open, setMuted }) {
   // iPadOS 15.0-15.3 has no <dialog>; there it is a plain panel.
   const closeInfo = () => (info.close ? info.open && info.close() : info.removeAttribute('open'));
   const clear = $('.clear');
-  let sure = 0;
+  let sure = 0, askedAt = 0;
   const askClear = armed => {
     clearTimeout(sure);
-    sure = armed ? setTimeout(askClear, 5000) : 0;
+    sure = armed ? setTimeout(askClear, 6000) : 0;
+    askedAt = performance.now();
     clear.textContent = armed ? 'Really take them all off? Tap again' : 'Take off all stickers';
     clear.classList.toggle('sure', !!armed);
   };
@@ -173,6 +175,7 @@ export function renderMenu(host, games, { open, setMuted }) {
   $('.close').addEventListener('click', closeInfo);
   clear.addEventListener('click', () => {
     if (!sure) return askClear(true);
+    if (performance.now() - askedAt < 1000) return; // a double tap or a second finger is not a yes
     store.clearWins();
     refresh();
     closeInfo();
@@ -204,11 +207,12 @@ export function renderMenu(host, games, { open, setMuted }) {
     }
     const tile = e.target.closest('.tile');
     if (!tile) return;
-    if (e.timeStamp < calmUntil) {
-      calmUntil = Math.max(calmUntil, performance.now() + 400); // still tapping
+    sfx('pop');
+    if (calm && e.timeStamp < calm.until && Math.hypot(e.clientX - calm.x, e.clientY - calm.y) < 60) {
+      calm.until = Math.min(calm.end, performance.now() + 400); // still tapping
+      reply(tile);
       return;
     }
-    sfx('pop');
     note('G5', { delay: 90, ms: 200 });
     open(games.find(g => g.id === tile.dataset.id));
   });
@@ -243,10 +247,11 @@ export function renderMenu(host, games, { open, setMuted }) {
   }).observe(scroller);
 
   // Coming back from a game: `from` is the game that was left.
-  let calmUntil = 0;
+  let calm = null;
   function refresh(from) {
     // The second half of a double tap on Home would otherwise start whichever game is underneath.
-    calmUntil = performance.now() + (from ? 700 : 0);
+    const t = performance.now();
+    calm = from ? { ...lastPress, until: t + 700, end: t + 1600 } : null;
     if (from) root.querySelector(`.tile[data-id="${from}"]`)?.focus({ preventScroll: true });
     for (const tile of root.querySelectorAll('.tile')) {
       const wins = store.wins(tile.dataset.id);

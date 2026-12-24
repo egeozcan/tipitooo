@@ -110,6 +110,73 @@ const tests = [
     t.ok(await t.playing() === null, 'to be back at the menu');
   }),
 
+  ...['tablet', 'phone'].map(view => () => test('tiles still open after scrolling with a thumb on the glass', view, async t => {
+    const [w, h] = VIEWS[view], thumb = [8, h * 0.6, 1];
+    await t.touch('touchStart', thumb);
+    await sleep(80);
+    await t.touch('touchStart', thumb, [w / 2, h * 0.8, 2]);
+    for (let i = 1; i <= 12; i++) { await t.touch('touchMove', thumb, [w / 2, h * (0.8 - i * 0.05), 2]); await sleep(16); }
+    await t.touch('touchEnd', [w / 2, h * 0.2, 2]);
+    await sleep(900);
+    for (let n = 0; n < 3 && !await t.playing(); n++) {
+      const [x, y] = await t.page.evaluate(() => {
+        const at = [...document.querySelectorAll('.tile')].map(el => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+        return at.find(([x, y]) => y > 60 && y < innerHeight - 160 && document.elementFromPoint(x, y)?.closest('.tile'));
+      });
+      await t.touch('touchStart', thumb, [x, y, 3]);
+      await sleep(60);
+      await t.touch('touchEnd', [x, y, 3]);
+      await sleep(700);
+    }
+    t.ok(await t.playing(), 'a game to open');
+    await t.touch('touchEnd');
+  })),
+
+  () => test('two tiles touched together open one game', 'tablet', async t => {
+    const [a, b] = [await t.centre(tile(GAMES[0].id)), await t.centre(tile(GAMES[1].id))];
+    await t.touch('touchStart', [...a, 1], [...b, 2]);
+    await sleep(60);
+    await t.touch('touchEnd');
+    await t.started();
+    await sleep(400);
+    await t.tap('.hud .home');
+    await t.atMenu();
+    await sleep(900);
+    t.ok(await t.playing() === null, 'one tap on Home to reach the menu');
+  }),
+
+  () => test('brushing Home while the other hand plays does not leave', 'tablet', async t => {
+    await t.tap(tile('honk-line'));
+    await t.started();
+    await sleep(500);
+    const [hx, hy] = await t.centre('.hud .home');
+    await t.touch('touchStart', [300, 500, 1]);
+    for (let i = 1; i <= 10; i++) { await t.touch('touchMove', [300 + i * 30, 500, 1]); await sleep(16); }
+    await t.touch('touchStart', [600, 500, 1], [hx, hy, 2]);
+    for (let i = 1; i <= 6; i++) { await t.touch('touchMove', [600, 500 - i * 30, 1], [hx, hy, 2]); await sleep(16); }
+    await t.touch('touchEnd', [hx, hy, 2]);
+    await sleep(500);
+    t.ok(await t.playing() === 'honk-line', 'to go on playing');
+    await t.touch('touchEnd');
+    await sleep(1000);
+    await t.touch('touchStart', [hx, hy, 3]);
+    await t.touch('touchMove', [hx + 18, hy, 3]);
+    await t.touch('touchEnd');
+    await t.atMenu();
+  }),
+
+  () => test('another tile answers right after coming home', 'phone', async t => {
+    await t.tap(tile(GAMES[0].id));
+    await t.started();
+    await sleep(300);
+    await t.tap('.hud .home');
+    await t.atMenu();
+    const [x, y] = await t.centre(tile(GAMES[1].id));
+    await t.page.touchscreen.tap(x, y);
+    await t.started();
+    t.ok(await t.playing() === GAMES[1].id, `${GAMES[1].id} to open`);
+  }),
+
   () => test('a double tap on Home does not start another game', 'phone', async t => {
     for (const id of GAMES.slice(0, 4).map(g => g.id)) {
       // Puts the tile exactly under the Home button.
@@ -168,8 +235,15 @@ const tests = [
     t.ok(top.open && top.scroll === 0 && top.focus === 'close', `to open at the top with Close focused, not ${JSON.stringify(top)}`);
     await t.page.locator('.clear').tap();
     t.ok(await t.page.evaluate(id => JSON.parse(localStorage['tipitooo.v1']).won[id] > 0, won), 'one tap to keep the stickers');
+    const [cx, cy] = await t.centre('.clear');
+    await t.page.touchscreen.tap(cx, cy);
+    await t.touch('touchStart', [cx - 30, cy, 1], [cx + 30, cy, 2]);
+    await t.touch('touchEnd');
+    await sleep(100);
+    t.ok(await t.page.locator('.won-it').count() === 1, 'a double tap or two fingers to keep the stickers');
+    await sleep(1200);
     await t.page.locator('.clear').tap();
-    t.ok(await t.page.locator('.won-it').count() === 0, 'a second tap to take them off');
+    t.ok(await t.page.locator('.won-it').count() === 0, 'a second, separate tap to take them off');
     await t.tap('.adults');
     await t.page.evaluate(id => { location.hash = `#/play/${id}`; }, won);
     await t.started();
@@ -199,6 +273,38 @@ const tests = [
     await t.shoot('try-again');
     await t.tap('.won .done');
     await t.atMenu();
+  }),
+
+  () => test('without a network, another try stays in the app', 'phone', async t => {
+    await t.context.setOffline(true);
+    await t.tap('.tile');
+    await t.page.waitForSelector('.won .again');
+    await sleep(2500);
+    await t.tap('.won .again');
+    await sleep(1500);
+    t.ok(await t.page.locator('.won .done').count() === 1, 'the card to stay');
+    await t.context.setOffline(false);
+    await t.tap('.won .done');
+    await t.atMenu();
+    t.ok(await t.page.locator('.tile').count() === GAMES.length, 'the menu to be there');
+    t.errors.splice(0, t.errors.length, ...t.errors.filter(e => !/fetch|import/i.test(e)));
+  }),
+
+  () => test('the grown-ups page works in browsers without <dialog>', 'tablet', async t => {
+    await t.page.route('**/src/menu.js', async route => {
+      const body = (await (await route.fetch()).text()).replace('<dialog', '<x-dialog').replace('</dialog>', '</x-dialog>');
+      await route.fulfill({ contentType: 'text/javascript', body });
+    });
+    await t.page.reload();
+    await t.page.waitForSelector('.tile');
+    await t.tap('.adults');
+    await sleep(300);
+    await t.shoot('no-dialog');
+    const top = await t.page.evaluate(() => { const b = document.querySelector('.info h2').getBoundingClientRect(); return document.elementFromPoint(b.x + 5, b.y + 5)?.closest('.info') !== null && b.y > 0 && b.y < 200; });
+    t.ok(top, 'the page to lie on top of the menu');
+    await t.tap('.info .close');
+    await t.tap('.tile');
+    await t.started();
   }),
 
   () => test('sound off survives a reload and shows in a game', 'phone', async t => {

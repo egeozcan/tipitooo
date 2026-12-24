@@ -1,0 +1,10 @@
+{
+  "name": "Tipitooo",
+  "short_name": "Tipitooo",
+  "description": "Twenty gentle minigames for children aged four and up.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#6EC5F5",
+  "theme_color": "#6EC5F5",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

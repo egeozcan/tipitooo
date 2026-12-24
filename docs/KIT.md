@@ -1,0 +1,171 @@
+# Tipitooo game kit
+
+No build step and no dependencies: plain ES modules, SVG and WebAudio. A game is one folder:
+
+```
+games/<id>/
+  game.json    menu entry
+  icon.svg     menu picture, viewBox="0 0 240 240"
+  index.js     export default async function start(kit) { ... }
+  art.js       (optional) functions returning SVG markup; add more modules if useful
+  PLAN.md      the approved design
+```
+
+`game.json`: `{ "id": "bear-lunch", "title": "Bear Lunch", "land": "forest", "lane": "count", "say": "Bear Lunch!", "skill": "Counting to five" }`
+- `title` is one to three words. `say` is what the menu speaks when tapped. `skill` is for the grown-ups' page.
+
+`icon.svg`: a full-bleed square picture (the menu rounds the corners) with a filled background, the hero character or object huge
+and centred, no text. Prefix every `id` in it with the game id.
+
+A game touches **only its own folder**. `src/` is shared and read-only for games.
+
+## Shape of a game
+
+`start(kit)` reads like a story. When the child leaves, the kit cancels everything: pending `await`s simply never resume,
+so there is no cleanup to write.
+
+```js
+export default async function start(kit) {
+  const { stage, art, color } = kit;
+  stage.background(`<rect x="-1500" y="-1500" width="4200" height="4200" fill="${color.leaf.light}"/>`);
+  const bear = stage.add(bearSvg(), { x: 600, y: 400 });
+
+  let berry = null;
+  kit.onLayout(() => bear.set(kit.pos({ x: 850, y: 420 }, { x: 400, y: 380 })));    // now, and whenever the screen turns
+  kit.nextMove(() => berry && { drag: [berry, bear] });                             // what should the child do right now?
+
+  kit.say('The bear is hungry. Feed him!');
+  for (let round = 0; round < 4; round++) {
+    kit.progress(round, 4);
+    await playRound(round);
+    await kit.cheer();
+  }
+  kit.progress(4, 4);
+  await finale();
+  kit.win();
+}
+```
+
+## Stage
+
+The stage is an SVG that fills the screen. You work in **stage units**, never pixels. The **safe box** is always fully visible and
+never covered by the home/voice buttons or progress dots:
+
+- landscape: `x 0…1200, y 0…800`
+- portrait: `x 0…800, y 0…1200`
+
+Everything that matters stays inside the safe box. The screen shows more around it, so scenery must bleed: cover at least
+`x -1500…2700, y -1500…2700` with background. On a phone 100 units is about 49 px.
+
+| | |
+|---|---|
+| `stage.portrait` | boolean |
+| `stage.w`, `stage.h` | safe box size: 1200×800 or 800×1200 |
+| `stage.view` | `{x,y,w,h}` everything visible, in stage units |
+| `stage.background(markup)` | replaces the background layer (static scenery). Returns its `<g>` |
+| `stage.add(markup, {x,y,scale,rot,opacity,layer,parent})` | creates a **Sprite**. `layer`: `'back' \| 'main' \| 'front'` (default main). Draw artwork centred on 0,0 |
+| `stage.defs(markup)` | adds gradients, clipPaths, patterns. Prefix ids with the game id |
+| `stage.paper({w,h,x,y,scale})` | a real `<canvas>` between background and sprites, for painting: `{ctx, el, place({x,y,scale}), local(pt), remove()}`; x,y is its centre, the bitmap survives screen turns, and `local(pt)` converts a stage point to canvas pixels |
+| `stage.toClient(x,y)` | stage units to screen px |
+
+`kit.pos(landscape, portrait)` returns whichever fits the current orientation.
+`kit.onLayout(fn)` runs `fn` now and after every change of orientation or size. It must **reposition without resetting progress**
+(keep the state in variables, let the layout read it). Don't move a sprite that is being dragged (`sprite.dragging`).
+
+### Sprite
+
+Fields: `x, y, scale, rot (degrees), opacity, el (its <g>), dragging, removed`.
+
+| | |
+|---|---|
+| `set({x,y,scale,rot,opacity})` | jump there |
+| `to({x,y,scale,rot,opacity}, ms=400, ease='out')` | tween, returns a promise. Eases: `linear in out inOut back bounce elastic` |
+| `hop(x, y, ms=500, height=120)` | jump there in an arc, with squash. Promise |
+| `pop()` `wiggle()` `squash()` `nod()` `shake()` | short reactions layered on top of any movement; safe to spam. Promises |
+| `breathe(amount=.03, ms=2400)` `float(dy=10, ms=2600)` `sway(deg=4, ms=2800)` | endless idle motion; `sprite.still()` stops it |
+| `center()` | its position in stage units, also when it was added with a `parent` (then `x`,`y` are the parent's units). Don't make children draggable |
+| `find(sel)` `findAll(sel)` | elements inside the art, e.g. to change `fill` or toggle a part |
+| `art(markup)` | swap the artwork, keeping position and handlers |
+| `front()` `back()` | z-order in its layer |
+| `remove()` | gone, handlers included. `await s.to({scale:0},200); s.remove()` |
+
+## Input
+
+All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use during cutscenes; keep those under 2 s or let taps do something fun).
+
+- `kit.tap(sprite, fn, {hit})`: fires on touch down. `hit` = radius of an invisible enlarged touch area (use at least 65). While an async `fn` is running,
+  more taps on that sprite only make it wiggle. Returns `{enabled, off()}`.
+- `kit.hold(sprite, {start, tick(dt, heldMs), end(heldMs)}, {hit})`: press and hold.
+- `kit.drag(sprite, opts)` returns `{enabled, home, off()}`
+  - `targets: () => [{x, y, r, ...anything}]`: drop zones; the nearest one whose radius contains the finger **or** the sprite's centre wins
+  - `onDrop(target)`: return `true` to accept (the game then places the sprite and the drag switches itself off, unless `keep: true`).
+    Any other value makes the sprite glide back home. Not called when dropped outside all targets: it glides home with a soft sound.
+  - `onGrab()`, `onMove({x,y}, nearTarget)`, `onMiss()` (optional)
+  - `home: {x,y}`: defaults to where it was when grabbed. Update `ctl.home` in `onLayout`
+  - `hit`: enlarged grab radius, `lift`: scale while held (1.12)
+  - Only one thing can be dragged at a time, so resting palms are harmless. A tap without a drag shows the hint hand.
+- `kit.trace({points | d, tolerance=70, onStart, onProgress(t, pt), onDone})`: follow a line with a finger. Gives
+  `{t, length, pointAt(t), move(), enabled, off()}`. Lifting keeps progress; the child resumes near where they stopped. It draws nothing:
+  you draw the trail from `t`. `d` is SVG path data in stage units. `move()` is ready to return from `nextMove`.
+- `kit.pointer({down(pt), move(pt), up(pt)})`: raw single-finger input anywhere on the stage, in stage units (painting, steering). `{enabled, off()}`.
+- `kit.near(a, b, r)`: distance test between two things with x and y.
+
+## `kit.nextMove(fn)`: required
+
+`fn` returns the best thing the child could do **right now**, or `null` when there is nothing to do (cutscene, animation).
+It is called often and must have no side effects. It powers two things:
+
+1. **The hint hand.** After about 7 s without a touch, or after `kit.miss()` is called twice, a ghost hand demonstrates the move.
+2. **The test robot**, which plays the whole game by performing these moves with real touches. If the robot can't win, the game isn't finished.
+
+Return one of: `{ tap: thing }`, `{ drag: [thing, thing, …] }`, `{ path: [pt, pt, …] }`, `{ hold: thing, ms }`,
+where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow and forgiving enough for the robot's (and a child's) delay.
+
+## Telling and rewarding
+
+| | |
+|---|---|
+| `kit.say(text, {queue})` | speaks as Tipi; interrupts the previous line unless `queue`. Returns a promise for when it ends (it also resolves when there is no voice or it is muted). Don't make the child wait for it. Keep all lines in one `const LINES` object at the top of the file |
+| `kit.instruction(text)` | says it **and** makes it what the voice button repeats. Call it whenever the task changes |
+| `kit.sfx(name, {pitch=1, vol=1})` | `pop tap grab drop boing whoosh ding sparkle splash chomp giggle snore sneeze squeak thud slide click bubble yay toot munch pluck shaker drum hum rustle` |
+| `kit.note(pitch, {ms=300, type='bell', vol=.5, delay=0})` | `'C4'`, `'F#5'` or Hz. Types: `bell marimba flute bass pluck organ choir brass` |
+| `kit.synth(({ctx, out, t, noise}) => {…})` | escape hatch: build your own WebAudio sound into `out` starting at time `t`; `noise()` gives a white-noise source node |
+| `kit.progress(done, total)` | the dots at the top |
+| `kit.cheer(text?)` | end of a round: sparkles, jingle, short varied praise. About 1.2 s. Promise |
+| `kit.miss(sprite?)` | a wrong try: soft sound, shakes the sprite gently, counts towards the hint. You add the funny reaction |
+| `kit.win()` | the end: Tipi toots, confetti, sticker, play-again and home buttons. Call it once, after your finale |
+| `kit.sparkle(x, y, {color, n})` `kit.confetti()` `kit.ring(x,y,{color})` `kit.puff(x,y,{color,n})` | effects |
+
+## Time and chance
+
+Use the kit's clock, never `setTimeout`, `setInterval`, `requestAnimationFrame` or `Date`: it pauses with the tab, stops when the child leaves,
+and can be sped up by the tests.
+
+`await kit.wait(ms)` · `kit.after(ms, fn)` · `kit.every(ms, fn)` · `kit.frame((dt, t) => …)`: the last three return a cancel function. `dt` and `t` are in ms.
+`kit.tween(ms, k => …, ease)` runs `k` from 0 to 1, returns a promise.
+
+`kit.rand(a, b)` · `kit.int(a, b)` (inclusive) · `kit.pick(arr)` · `kit.shuffle(arr)` (copy) · `kit.chance(p)`: seeded in tests, so never use `Math.random`.
+
+`kit.save(key, value)` / `kit.load(key, fallback)`: small per-game memory between visits (e.g. which character came last time).
+
+## Art helpers
+
+- `kit.color.<name>.base | .shade | .light`, `kit.mix('#a', '#b', .5)`
+- `kit.art.eyes(x, y, gap, r, {look:[dx,dy], lid:0…1, happy, asleep})`: a pair of house-style eyes that blink by themselves
+- `kit.art.cheeks(x, y, gap, r)` · `kit.art.smile(x, y, w, {open, sad})` · `kit.art.shadow(rx, ry, y)`
+- `kit.art.tipi({pose})`: Tipi the toucan, about 200 units tall, centred. Poses: `idle toot fly point`
+- `kit.art.cloud(w)` · `kit.art.star(r)` · `kit.art.tree({w,h,color})` · `kit.art.heart(r)`: markup.
+  `kit.art.blob(r, bumps, seed)` · `kit.art.leafy(r, lobes)` · `kit.art.starPath(r)`: outlines as path data, for `<path d="…">`
+
+## Checking a game
+
+```
+node tools/check.mjs <id>                       # static rules: files, json, forbidden calls, emoji, id prefixes
+node tools/play.mjs <id>                        # robot plays to the end on a tablet, reports, saves screenshots
+node tools/play.mjs <id> --view phone           # also: phone-land, portrait, desktop
+node tools/play.mjs <id> --full                 # check + every view + monkey (random mashing) + turning the screen mid-game + leaving mid-game
+     options: --shots <dir>  --seed <n>  --speed <n> (default 3)  --every <ms> extra screenshots at an interval
+```
+
+`play.mjs` prints what was said, every progress step, console errors and the paths of screenshots. **Look at the screenshots**: the robot
+can't tell whether a bear looks like a bear.

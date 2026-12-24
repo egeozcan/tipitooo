@@ -85,8 +85,12 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     const stopWatching = clock.frame(dt => {
       if (gone()) return stopWatching();
       const live = currentMove();
-      missing = live?.kind === move.kind ? 0 : missing + dt;
-      if (missing > 300) return hideHint();
+      const same = live?.kind === move.kind && (move.kind !== 'drag' || near(live.points[0], first, 90));
+      missing = same ? 0 : missing + dt;
+      if (missing > 300) {
+        lastTouch = Math.max(lastTouch, clock.t - IDLE_MS + THINK_MS);
+        return hideHint();
+      }
       if (missing || move.kind === 'drag') return;
       Object.assign(first, live.points[0]);
       if (landed) sprite.set(first);

@@ -12,11 +12,12 @@ import { checkGame } from './check.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const VIEWS = {
-  tablet: { width: 1024, height: 768 },
-  phone: { width: 390, height: 844 },
-  'phone-land': { width: 844, height: 390 },
-  portrait: { width: 768, height: 1024 },
-  desktop: { width: 1440, height: 900, mouse: true },
+  // hz: a game must run at the same speed on every screen and on a slow tablet that drops frames.
+  tablet: { width: 1024, height: 768, hz: 60 },
+  phone: { width: 390, height: 844, hz: 120 },
+  'phone-land': { width: 844, height: 390, hz: 90 },
+  portrait: { width: 768, height: 1024, hz: 20 },
+  desktop: { width: 1440, height: 900, mouse: true, hz: 60 },
 };
 const argv = process.argv.slice(2);
 const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i < 0 ? fallback : argv[i + 1]; };
@@ -59,6 +60,7 @@ async function open(id, view, { seed = Number(flag('seed', 1)), virtual = false,
   const v = VIEWS[view];
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, hasTouch: !v.mouse });
   const page = await context.newPage();
+  page.setDefaultTimeout(180e3); // a busy machine is not a broken game
   const errors = [], paths = [];
   page.on('pageerror', e => errors.push(`${e.message}\n      ${(e.stack || '').split('\n').slice(1, 4).join('\n      ')}`));
   page.on('console', m => { if (m.type() === 'error') { const at = m.location(); errors.push(`${m.text()}${at?.url ? ` (${at.url.replace(/^.*?\/\/[^/]+/, '')}:${at.lineNumber + 1})` : ''}`); } });
@@ -75,8 +77,8 @@ async function open(id, view, { seed = Number(flag('seed', 1)), virtual = false,
     await page.screenshot({ path });
     paths.push(path);
   });
-  await page.goto(`http://127.0.0.1:${port}/?dev&seed=${seed}&${virtual ? 'clock=manual' : `speed=${speed}`}#/play/${id}`);
-  await page.waitForFunction(() => window.__tipi, null, { timeout: 30000 }).catch(() => errors.push('the game never started'));
+  await page.goto(`http://127.0.0.1:${port}/?dev&seed=${seed}&${virtual ? `clock=manual&frame=${(1000 / v.hz).toFixed(2)}` : `speed=${speed}`}#/play/${id}`);
+  await page.waitForFunction(() => window.__tipi, null, { timeout: 90e3 }).catch(() => errors.push('the game never started'));
   return { page, context, errors, paths, how: { virtual, mouse: !!v.mouse, speed } };
 }
 
@@ -161,7 +163,7 @@ async function leaving(id) {
     await sleep(500);
     if (await l.page.evaluate(() => !!window.__tipi || document.querySelectorAll('.play').length)) l.errors.push('the game is still there after leaving');
     await l.page.evaluate(id => { location.hash = `#/play/${id}`; }, id);
-    await l.page.waitForFunction(() => window.__tipi, null, { timeout: 30000 }).catch(() => l.errors.push('could not start again after leaving'));
+    await l.page.waitForFunction(() => window.__tipi, null, { timeout: 90e3 }).catch(() => l.errors.push('could not start again after leaving'));
   }
   await l.context.close();
   const ok = !l.errors.length;

@@ -18,10 +18,11 @@ export const ease = {
 };
 
 export class Clock {
-  constructor(speed = 1, { lean = false, manual = false } = {}) {
+  constructor(speed = 1, { lean = false, manual = false, frame = 33 } = {}) {
     this.speed = speed;
     this.lean = lean || speed !== 1;
     this.manual = manual;
+    this.frameMs = frame; // how long one frame of the manual clock is
     this.t = 0;
     this.stopped = false;
     this.jobs = new Set();
@@ -31,7 +32,7 @@ export class Clock {
   }
 
   // Only for tests with a manual clock: runs the game for `ms` as fast as the machine can.
-  advance(ms) { return this.steps(ms, 33); }
+  advance(ms) { return this.steps(ms, this.frameMs); }
 
   async steps(ms, size) {
     this.busy = true;

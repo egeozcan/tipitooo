@@ -192,6 +192,10 @@ await page.screenshot({ path });                               // so this shows 
 const move = await page.evaluate(() => window.__tipi.move());  // { kind, points (screen px), raw (stage units), ms }
 ```
 
+The manual clock ticks 30 times a second; `&frame=8.33` makes it a 120 Hz screen. A game has to feel the same on both, so scale every
+movement by `dt` and carry the remainder if you step physics in fixed portions. (`--full` plays the views at 20 to 120 Hz and prints the
+game time of each: they should be close.)
+
 `tools/robot.js` shows how to touch from inside such a page (`hands`), and exports `play` and `mash`.
 
 `play.mjs` prints what was said, every progress step, console errors and the paths of screenshots. **Look at the screenshots**: the robot

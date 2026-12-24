@@ -17,10 +17,10 @@ const sleep = ms => new Promise(done => setTimeout(done, ms));
 let failed = 0;
 const VIEWS = { tablet: [1024, 768], portrait: [768, 1024], phone: [390, 844], 'phone-land': [844, 390], desktop: [1440, 900] };
 
-async function test(name, view, fn, { init, query = '' } = {}) {
+async function test(name, view, fn, { init, query = '', touchscreen = view !== 'desktop' } = {}) {
   if (!`${name} [${view}]`.includes(only)) return;
   const [width, height] = VIEWS[view];
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: view !== 'desktop' });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touchscreen });
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   page.setDefaultTimeout(120e3);
@@ -145,25 +145,34 @@ const tests = [
     t.ok(await t.playing() === null, 'one tap on Home to reach the menu');
   }),
 
-  () => test('brushing Home while the other hand plays does not leave', 'tablet', async t => {
-    await t.tap(tile('honk-line'));
+  ...['honk-line', 'prickly-hug'].map(id => () => test(`brushing Home while the other hand plays ${id} does not leave`, 'tablet', async t => {
+    await bring(t.page, id);
+    await t.tap(tile(id));
     await t.started();
     await sleep(500);
     const [hx, hy] = await t.centre('.hud .home');
-    await t.touch('touchStart', [300, 500, 1]);
-    for (let i = 1; i <= 10; i++) { await t.touch('touchMove', [300 + i * 30, 500, 1]); await sleep(16); }
-    await t.touch('touchStart', [600, 500, 1], [hx, hy, 2]);
-    for (let i = 1; i <= 6; i++) { await t.touch('touchMove', [600, 500 - i * 30, 1], [hx, hy, 2]); await sleep(16); }
-    await t.touch('touchEnd', [hx, hy, 2]);
-    await sleep(500);
-    t.ok(await t.playing() === 'honk-line', 'to go on playing');
-    await t.touch('touchEnd');
+    await t.page.waitForFunction(() => window.__tipi.move());
+    const from = await t.page.evaluate(() => window.__tipi.move().points[0]);
+    for (const first of ['Home', 'the piece']) {
+      let { x, y } = from;
+      const finger = () => [x, y, 1];
+      const go = async (n, ...others) => { for (let i = 0; i < n; i++) { x += x < 700 ? 30 : -30; await t.touch('touchMove', finger(), ...others); await sleep(16); } };
+      await t.touch('touchStart', finger());
+      await go(8);
+      await t.touch('touchStart', finger(), [hx, hy, 2]);
+      await go(6, [hx, hy, 2]);
+      await t.touch('touchEnd', first === 'Home' ? [hx, hy, 2] : finger());
+      await sleep(100);
+      await t.touch('touchEnd');
+      await sleep(500);
+      t.ok(await t.playing() === id, `to go on playing when ${first} is let go first`);
+    }
     await sleep(1000);
     await t.touch('touchStart', [hx, hy, 3]);
     await t.touch('touchMove', [hx + 18, hy, 3]);
     await t.touch('touchEnd');
     await t.atMenu();
-  }),
+  })),
 
   () => test('another tile answers right after coming home', 'phone', async t => {
     await t.tap(tile(GAMES[0].id));
@@ -188,7 +197,7 @@ const tests = [
       const [hx, hy] = await t.centre('.hud .home');
       // Not awaited: a busy machine would turn quick taps into slow ones.
       const sent = [];
-      for (let n = 0; n < 4; n++) { sent.push(t.touch('touchStart', [hx, hy, 1]), t.touch('touchEnd')); await sleep(120); }
+      for (let n = 0; n < 12; n++) { sent.push(t.touch('touchStart', [hx, hy, 1]), t.touch('touchEnd')); await sleep(120); }
       await Promise.all(sent);
       await sleep(900);
       t.ok(await t.playing() === null, 'to stay at the menu');
@@ -217,6 +226,45 @@ const tests = [
     await t.atMenu();
   }),
 
+  () => test('an old link to a game that is gone leaves a working menu', 'phone', async t => {
+    await t.page.goto(`${url}#/play/no-such-game`);
+    await t.page.reload();
+    await t.page.waitForSelector('.tile');
+    await t.tap('.tile');
+    await t.started();
+    await sleep(300);
+    await t.tap('.hud .home');
+    await t.atMenu();
+  }),
+
+  () => test('scrolling a little, or up and down again, with a thumb on the glass opens nothing', 'tablet', async t => {
+    const thumb = [8, 700, 1], [x, y] = await t.centre('.tile');
+    await t.touch('touchStart', thumb);
+    for (const way of [[30, 60, 90, 120, 90, 60, 30, 0], [5, 10, 15, 20]]) {
+      await t.touch('touchStart', thumb, [x, y, 2]);
+      for (const d of way) { await t.touch('touchMove', thumb, [x, y - d, 2]); await sleep(16); }
+      await t.touch('touchEnd', [x, y - way.at(-1), 2]);
+      await sleep(700);
+      t.ok(await t.playing() === null, 'to stay at the menu');
+    }
+    await t.touch('touchEnd');
+  }),
+
+  () => test('two fingers cannot zoom the menu or a game', 'desktop', async t => {
+    const spread = async () => {
+      await t.touch('touchStart', [700, 450, 1], [740, 450, 2]);
+      for (let i = 1; i <= 12; i++) { await t.touch('touchMove', [700 - i * 25, 450, 1], [740 + i * 25, 450, 2]); await sleep(16); }
+      await t.touch('touchEnd');
+      await sleep(400);
+      t.ok(await t.page.evaluate(() => visualViewport.scale) === 1, 'the page to keep its size');
+    };
+    await spread();
+    await t.page.evaluate(() => { document.querySelector('.scroller').scrollTop = 0; });
+    await t.page.click('.tile');
+    await t.started();
+    await spread();
+  }, { touchscreen: true }),
+
   () => test('a link straight to a game leads back to the menu', 'phone', async t => {
     await t.page.goto(`${url}#/play/${GAMES[5].id}`);
     await t.started();
@@ -239,8 +287,8 @@ const tests = [
     await t.page.touchscreen.tap(cx, cy);
     await t.touch('touchStart', [cx - 30, cy, 1], [cx + 30, cy, 2]);
     await t.touch('touchEnd');
-    await sleep(100);
-    t.ok(await t.page.locator('.won-it').count() === 1, 'a double tap or two fingers to keep the stickers');
+    for (let n = 0; n < 9; n++) { await sleep(250); await t.page.touchscreen.tap(cx, cy); }
+    t.ok(await t.page.locator('.won-it').count() === 1, 'a double tap, two fingers and drumming to keep the stickers');
     await sleep(1200);
     await t.page.locator('.clear').tap();
     t.ok(await t.page.locator('.won-it').count() === 0, 'a second, separate tap to take them off');

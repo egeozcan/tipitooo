@@ -145,9 +145,11 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     return new Promise(resolve => {
       if (!alive || !text) return resolve();
       // The game's first line lets the menu finish the game's name.
+      let patience;
       if (!said.length && speed === 1 && !clock.manual) {
         queue = true;
         sayUntil = clock.t + speech.remaining();
+        patience = speech.remaining() + 1500;
       }
       said.push(text);
       const start = queue ? Math.max(clock.t, sayUntil) : clock.t;
@@ -155,6 +157,7 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
       let cut = false;
       const spoken = speed === 1 && !clock.manual && speech.speak(text, {
         queue,
+        patience,
         onEnd: resolve,
         onCut: () => { cut = true; if (alive && clock.t >= due) resolve(); },
       });

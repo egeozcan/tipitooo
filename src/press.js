@@ -3,9 +3,11 @@
 // It listens to touch events, because pointer events stop for all fingers as soon as something scrolls.
 const SLIP = 24; // px a finger may slide and still mean the button
 const REST = 1200; // ms after which a finger on a button is resting there, not pressing it
-const BUSY = 800; // ms since another finger moved, during which a touch on Home is taken for an accident
+const BUSY = 800; // ms after a finger last dragged something, during which a second one on Home is an accident
 
 const fingers = new Map();
+const drags = new Map(); // where each pointer was last seen to have moved
+let draggedAt = -1e9;
 let sent = { x: 0, y: 0, at: -1e9 };
 export const lastPress = { x: 0, y: 0 };
 const buttonAt = el => el?.closest?.('button, .deco');
@@ -17,29 +19,39 @@ addEventListener('touchstart', e => {
   if (crowded) fingers.forEach(f => { f.crowded = true; });
   for (const t of e.changedTouches) {
     const x = t.clientX, y = t.clientY;
-    fingers.set(t.identifier, { x, y, at: e.timeStamp, button: buttonAt(t.target), crowded, last: { x, y }, movedAt: -1e9 });
+    fingers.set(t.identifier, { x, y, at: e.timeStamp, button: buttonAt(t.target), crowded, moved: 0 });
   }
 }, { capture: true, passive: true });
 
 addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     const f = fingers.get(t.identifier);
-    if (!f || !far(t, f.last, SLIP)) continue;
-    f.last = { x: t.clientX, y: t.clientY };
-    f.movedAt = e.timeStamp;
+    if (f) f.moved = Math.max(f.moved, Math.hypot(t.clientX - f.x, t.clientY - f.y));
   }
 }, { capture: true, passive: true });
+
+// Pointer events see drags that touch events miss: those end when a game redraws the thing under the finger.
+addEventListener('pointerdown', e => drags.set(e.pointerId, { x: e.clientX, y: e.clientY }), { capture: true, passive: true });
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' || !drags.has(e.pointerId) || !far(e, drags.get(e.pointerId), SLIP)) return;
+  drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  draggedAt = e.timeStamp;
+}, { capture: true, passive: true });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => drags.delete(e.pointerId), { capture: true, passive: true });
 
 addEventListener('touchend', e => {
   for (const t of e.changedTouches) {
     const f = fingers.get(t.identifier);
     fingers.delete(t.identifier);
-    if (!f?.button || e.timeStamp - f.at > REST || far(t, f, SLIP)) continue;
+    if (!f?.button || e.timeStamp - f.at > REST) continue;
+    const scrolls = f.button.closest('.scroller, .info');
+    // Up and back down again is scrolling, not a press.
+    if (f.moved > (scrolls ? 10 : SLIP) || far(t, f, SLIP)) continue;
     // A lone finger gets its click from the browser, unless it slid a little on a button that can't scroll.
-    if (!f.crowded && (!far(t, f, 8) || f.button.closest('.scroller, .info'))) continue;
+    if (!f.crowded && (scrolls || !far(t, f, 8))) continue;
     if (buttonAt(document.elementFromPoint(t.clientX, t.clientY)) !== f.button) continue;
     // Brushing Home with one hand while the other one plays must not end the game.
-    if (f.button.matches('.home') && [...fingers.values()].some(o => e.timeStamp - o.movedAt < BUSY)) continue;
+    if (f.crowded && f.button.matches('.home') && e.timeStamp - draggedAt < BUSY) continue;
     if (e.timeStamp - sent.at < 300) continue; // two buttons under one hand: the first one counts
     sent = { x: t.clientX, y: t.clientY, at: e.timeStamp };
     f.button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
@@ -47,7 +59,7 @@ addEventListener('touchend', e => {
 }, { capture: true });
 
 addEventListener('touchcancel', e => { for (const t of e.changedTouches) fingers.delete(t.identifier); }, { capture: true, passive: true });
-addEventListener('blur', () => fingers.clear());
+addEventListener('blur', () => { fingers.clear(); drags.clear(); });
 
 addEventListener('click', e => {
   // In case the browser does send its own click as well. By then something else may be under the finger.

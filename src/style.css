@@ -38,6 +38,9 @@ svg { display: block; }
 .menu, .scroller { position: absolute; inset: 0; }
 .scroller { overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .playing .menu { visibility: hidden; }
+/* Computers with touch screens ignore the page's no-zoom setting, and a zoomed-in game is a trap. */
+.menu, .menu .scroller, .menu .info, .menu button { touch-action: pan-y; }
+.play, .play button { touch-action: none; }
 
 .menu .land { position: relative; }
 .menu .edge { width: 100%; position: relative; margin-bottom: -1px; pointer-events: none; }

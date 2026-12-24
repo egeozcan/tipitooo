@@ -32,7 +32,8 @@ for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
 const menu = renderMenu(app, games, {
   setMuted,
   open(game) {
-    if (location.hash.startsWith('#/play/')) return; // two tiles under one hand
+    if (opening || current) return; // two tiles under one hand
+    opening = true;
     // Spoken inside the tap itself: iOS only grants speech from a direct touch.
     speak(game.say, { onEnd() {} });
     fromMenu = true;
@@ -44,6 +45,7 @@ let close = null;
 let current = null;
 let fromMenu = false; // is the menu the page before this one?
 let leaving = false;
+let opening = false;
 
 // Goes back rather than on, so that the browser's back button doesn't replay every game of the afternoon.
 function leave() {
@@ -64,10 +66,12 @@ function route() {
   close?.();
   close = null;
   leaving = false;
+  opening = false;
   current = game || null;
   document.body.classList.toggle('playing', !!game);
   menu.root.inert = !!game;
   if (!game) {
+    if (id) history.replaceState(null, '', '#/'); // an old link to a game that is gone
     fromMenu = false;
     menu.refresh(left?.id);
     return;

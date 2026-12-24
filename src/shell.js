@@ -111,8 +111,12 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
       <div class="won-buttons"><button class="again" aria-label="Try again">${icon.again}</button><button class="done" aria-label="All games">${icon.home}</button></div></div>`;
     view.querySelector('.again').addEventListener('click', e => {
       const button = e.currentTarget;
+      sfx('tap');
+      wiggle(button);
       // Without a network a reload would end on the browser's error page.
-      fetch(new URL('../index.html', import.meta.url), { cache: 'no-store' }).then(() => location.reload(), () => { sfx('boing'); wiggle(button); });
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(), 5000);
+      fetch(new URL('../index.html', import.meta.url), { cache: 'no-store', signal: stop.signal }).then(() => location.reload(), () => { sfx('boing'); wiggle(button); });
     });
     view.querySelector('.done').addEventListener('click', onExit);
   }

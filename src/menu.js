@@ -175,7 +175,10 @@ export function renderMenu(host, games, { open, setMuted }) {
   $('.close').addEventListener('click', closeInfo);
   clear.addEventListener('click', () => {
     if (!sure) return askClear(true);
-    if (performance.now() - askedAt < 1000) return; // a double tap or a second finger is not a yes
+    // A double tap, a second finger or drumming on it is not a yes: that takes a pause first.
+    const t = performance.now(), pause = t - askedAt;
+    askedAt = t;
+    if (pause < 1000) return;
     store.clearWins();
     refresh();
     closeInfo();
@@ -209,7 +212,7 @@ export function renderMenu(host, games, { open, setMuted }) {
     if (!tile) return;
     sfx('pop');
     if (calm && e.timeStamp < calm.until && Math.hypot(e.clientX - calm.x, e.clientY - calm.y) < 60) {
-      calm.until = Math.min(calm.end, performance.now() + 400); // still tapping
+      calm.until = Math.max(calm.until, performance.now() + 400); // still tapping
       reply(tile);
       return;
     }
@@ -251,7 +254,7 @@ export function renderMenu(host, games, { open, setMuted }) {
   function refresh(from) {
     // The second half of a double tap on Home would otherwise start whichever game is underneath.
     const t = performance.now();
-    calm = from ? { ...lastPress, until: t + 700, end: t + 1600 } : null;
+    calm = from ? { ...lastPress, until: t + 700 } : null;
     if (from) root.querySelector(`.tile[data-id="${from}"]`)?.focus({ preventScroll: true });
     for (const tile of root.querySelectorAll('.tile')) {
       const wins = store.wins(tile.dataset.id);

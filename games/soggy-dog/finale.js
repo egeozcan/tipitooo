@@ -28,11 +28,13 @@ export async function playFinale(kit, world) {
   };
   play.finaleMove = () => {
     if (state === 'bloom') { const b = nextBud(); return b ? { tap: crown.point(b) } : null; }
-    if (state === 'garden') return dog.held ? null : { drag: [sprite, { x: stage.w / 2, y: stage.h / 2 }] };
+    if (state === 'garden') return dog.held ? null : { drag: [sprite, upAndAway()] };
     if (state === 'shake') return ms > 700 && ms < 3300 ? { tap: sprite } : null;
     if (state === 'fluff') return { tap: { x: stage.w / 2 - 150, y: stage.h / 2 } };
     return null;
   };
+  // Far enough that the hint hand really lifts him: up, and over to the roomier side.
+  const upAndAway = () => ({ x: sprite.x + (sprite.x > stage.w / 2 ? -230 : 230), y: Math.max(200, sprite.y - 190) });
   const bloomed = () => crown.buds.filter(b => b.stage === 'flower').length;
   const nextBud = () => crown.buds.find(b => b.stage === 'bud');
 
@@ -165,7 +167,8 @@ export async function playFinale(kit, world) {
         if (nextBud()) return;
         stop();
         blanket.remove();
-        touch.down = touch.move = null;
+        touch.down = p => { if (onDog(p)) tickle(); else farm.onTouch(p); };
+        touch.move = null;
         kit.wait(500).then(done);
       });
       let last = null;
@@ -199,6 +202,19 @@ export async function playFinale(kit, world) {
     });
   }
 
+  // Touched before he can be picked up again: his nose twitches and a petal comes off.
+  function tickle() {
+    pip();
+    rig.squish.v += 2;
+    petal();
+  }
+  function pip() {
+    rig.sniff = 9;
+    rig.drawNose();
+    kit.sfx('squeak', { pitch: 1.5, vol: 0.4 });
+    kit.after(70, () => { rig.sniff = 0; rig.drawNose(); });
+  }
+
   // --- 3. one eye, then the other ---
   async function wakeUp() {
     enter('wake');
@@ -227,6 +243,7 @@ export async function playFinale(kit, world) {
     dog.ruff();
     await kit.tween(520, k => sprite.set({ y: sprite.y, rot: Math.sin(k * Math.PI) * -8 + Math.sin(k * 40) * 1.5 }), 'linear');
     farm.quiet(false);
+    touch.down = null;
     dog.ctl.enabled = true;
     dog.mode = 'sit';
     dog.stareAt = () => null;
@@ -267,7 +284,6 @@ export async function playFinale(kit, world) {
   }
   // Total silence. Then the nose alone: pip. pip. pip.
   async function holdBreath() {
-    const pip = () => { rig.sniff = 9; kit.sfx('squeak', { pitch: 1.5, vol: 0.4 }); kit.after(70, () => { rig.sniff = 0; }); };
     rig.strike('brace');
     rig.face('open', 'shut');
     await sprite.to(layout.clampNap(sprite), 180, 'in');
@@ -304,7 +320,7 @@ export async function playFinale(kit, world) {
       rig.size.goal = 1 + k * 0.12;
     }, 'linear');
     sound.stop();
-    touch.down = null;
+    touch.down = pip;
   }
   // Each call throws one flower, in a spiral: first to everyone who should get one, then over the ground.
   function createFling() {
@@ -403,7 +419,7 @@ export async function playFinale(kit, world) {
     garden.bloomStrip();
     garden.place();
     wim.hide(false);
-    bees.rest(garden.holes.filter((_, i) => i % 2 === 0).map(h => () => ({ x: h.at().x + 20, y: h.at().y - 130 })));
+    bees.rest([[0, -10], [3, 40], [4, 40]].map(([i, dx]) => () => { const p = garden.holes[i].at(); return { x: p.x + dx, y: p.y - 130 }; })); // clear of Wim's face
     rig.wear(flowerArt(kit, kinds[0]));
     kit.save('flower', kinds[0]);
   }

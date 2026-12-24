@@ -13,7 +13,7 @@ export const POSES = {
   sit: { head: [0, 0, 0], body: [0, 0, 1, 1], paws: STAND, roll: 0, foot: 104, eyes: 'open', mouth: 'grin' },
   dangle: { head: [0, -4, 0], body: [0, 4, 0.94, 1.06], paws: [[-52, 104, 14], [52, 104, -14], [-30, 112, 8], [30, 112, -8]], roll: 0, foot: -20, paddle: 1, eyes: 'open', mouth: 'grin' },
   hop: { head: [0, -6, 0], body: [0, 0, 0.98, 1.04], paws: [[-80, 78, 34], [80, 78, -34], [-44, 82, 24], [44, 82, -24]], roll: 0, foot: 100, eyes: 'happy', mouth: 'grin' },
-  soak: { head: [0, 0, 0], body: [0, 0, 1.05, 1], paws: STAND, roll: 0, foot: 40, eyes: 'happy', mouth: 'blow', puff: 1 },
+  soak: { head: [0, 0, 0], body: [0, 0, 0.77, 1], paws: STAND, roll: 0, foot: 40, eyes: 'happy', mouth: 'blow', puff: 1 },
   wriggle: { head: [0, 16, 0], body: [0, 0, 1.06, 0.96], paws: [[-62, 96, 20], [62, 96, -20], [-34, 104, 10], [34, 104, -10]], roll: 180, foot: -70, paddle: 1.5, eyes: 'happy', mouth: 'grin' },
   bask: { head: [0, 18, 6], body: [0, 0, 1.12, 0.92], paws: [[-66, 92, 30], [66, 92, -30], [-36, 96, 16], [36, 96, -16]], roll: 168, foot: -70, twitch: 1, eyes: 'asleep', mouth: 'lick' },
   trip: { head: [-20, 62, -14], body: [22, -34, 0.94, 1.02], paws: [[-46, 40, 30], [88, 22, -60], [-84, 96, -20], [40, 100, 24]], roll: -8, foot: 104, eyes: 'squeeze', mouth: 'shut' },
@@ -146,11 +146,13 @@ export function createRig(kit, sprite) {
     const w = clamp(wet.value, 0, 1), g = clamp(glow.value, 0, 1);
     if (Math.abs(w - shownWet) + Math.abs(g - shownGlow) < 0.012) return;
     shownWet = w; shownGlow = g;
-    const tint = (dry, k = 1) => mix(mix(dry, color.cocoa.light, w * 0.42 * k), color.sun.light, g * 0.62);
+    // Wet fur turns darker and cooler, so that he never melts into the dusty ground behind him.
+    const soggy = mix(color.cocoa.light, color.stone.shade, 0.4);
+    const tint = (dry, k = 1) => mix(mix(dry, soggy, w * 0.42 * k), color.sun.light, g * 0.62);
     const paint = {
       'fur-a': tint(color.sand.light),
       'fur-b': tint(mix(color.sand.light, color.sand.base, 0.62)),
-      'fur-edge': mix(mix(color.sand.shade, color.cocoa.base, w * 0.42), color.sun.shade, g * 0.55),
+      'fur-edge': mix(mix(color.sand.shade, color.cocoa.base, w * 0.72), color.sun.shade, g * 0.55),
       'fur-shine': mix(mix('#ffffff', color.lagoon.light, w * 0.45), '#ffffff', g * 0.5),
       'fur-paw': tint(mix(color.sand.light, '#ffffff', 0.5), 0.6),
     };

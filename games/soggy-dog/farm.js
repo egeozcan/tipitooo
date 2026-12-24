@@ -3,6 +3,7 @@
 import * as art from './farm-art.js';
 import { seedArt, LOST, LOST_SOUND, sproutArt } from './bits-art.js';
 import { moo, wind } from './sounds.js';
+import { spring } from './spring.js';
 
 const POSTS = 15;
 const SCALE = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
@@ -201,6 +202,17 @@ export function createFarm(kit, layout) {
   });
   let lapping = false;
   farm.lip = on => { if (on === lapping) return; lapping = on; lip.to({ opacity: on ? 1 : 0 }, 160); };
+  // full: 0..1, how far the dog in it has swollen. Returns how much wider and longer the water is now.
+  const brim = spring(0, { k: 90, c: 11 });
+  const basins = [pond, lip].map(s => s.find('.basin'));
+  farm.swell = (full, dt) => {
+    brim.goal = full;
+    if (Math.abs(brim.step(Math.min(dt, 50) / 1000) - full) + Math.abs(brim.v) < 0.002) brim.set(full);
+    const size = { w: 1 + brim.value * 0.36, h: 1 + brim.value * 0.14 };
+    if (size.w !== farm.pondWidth) basins.forEach(b => b.setAttribute('transform', `scale(${size.w.toFixed(3)} ${size.h.toFixed(3)})`));
+    farm.pondWidth = size.w;
+    return size;
+  };
 
   const heap = stage.add('', { parent: near });
   const sack = stage.add(art.sackArt(kit, false), { parent: near });

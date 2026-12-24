@@ -15,11 +15,11 @@ export function createDog(kit) {
   const shadow = stage.add(kit.art.shadow(104, 20), { layer: 'back' });
   const sprite = stage.add('', { layer: 'main' });
   const rig = createRig(kit, sprite);
-  stage.defs(`<clipPath id="soggy-dog-waterline"><path d="M-500-600H500V44H140Q70 84 0 84Q-70 84-140 44H-500Z"/></clipPath>`);
+  stage.defs('<clipPath id="soggy-dog-waterline"><path/></clipPath>');
 
   const dog = {
     sprite, rig, shadow,
-    mode: 'sit', // sit | hold | held | travel | bath | shake | antic | dizzy | asleep | script
+    mode: 'sit', // sit | hold | held | fall | travel | bath | shake | antic | dizzy | asleep | script
     loads: { water: 0, seeds: false, sun: false },
     leftovers: { seeds: 0, water: false },
     shake: null, held: false, lifted: false, moved: 0, finger: null, spot: null, bathed: 0,
@@ -69,6 +69,7 @@ export function createDog(kit) {
       if (id !== run) return;
       aloft = Math.sin(Math.PI * k) * height;
       sprite.set({ x: lerp(a.x, x, k), y: lerp(a.y, y, k) - aloft });
+      if (!height) aloft = y - sprite.y; // his shadow waits below
     }, 'linear').then(() => {
       if (id !== run) return false;
       land();
@@ -76,7 +77,12 @@ export function createDog(kit) {
     });
   }
   // Falls out of a hand; the shake that follows makes its own landing.
-  dog.drop = (p, ms) => hop(p.x, p.y, ms, 0, 'brace', () => {});
+  dog.drop = (p, ms) => {
+    dog.mode = 'fall';
+    return hop(p.x, p.y, ms, 0, 'brace', () => {});
+  };
+  // Where he stands, or would stand if a touch hadn't caught him in the air.
+  dog.ground = () => ({ x: sprite.x, y: sprite.y + (dog.mode === 'held' ? 0 : aloft) });
   function thump(force = 1) {
     rig.squish.value = 0.1 * force;
     rig.squish.v = 2.6 * force;
@@ -232,6 +238,11 @@ export function createDog(kit) {
     });
   }
   function dry() { sprite.artEl.removeAttribute('clip-path'); }
+  // What the water hides: all of him below the near edge of the pond. Only his tail hangs out over the side.
+  dog.waterline = ({ w, h }) => {
+    const x = Math.round(128 * w), y = Math.round(26 + 62 * h);
+    stage.defsEl.querySelector('#soggy-dog-waterline path').setAttribute('d', `M-500-600H500V150H${x + 26}L${x} 26C${x} ${y - 28} ${x >> 1} ${y} 0 ${y}C${-x >> 1} ${y} ${-x} ${y - 28} ${-x} 26H-500Z`);
+  };
 
   function bathing(dt, t) {
     const { spot } = dog;
@@ -363,7 +374,7 @@ export function createDog(kit) {
     rig.spinTail = 1;
     if (style === 'chase') {
       rig.face('happy', 'grin');
-      await kit.tween(900, k => still() && sprite.set({ x: x + Math.sin(k * Math.PI * 4) * 46, y: y - Math.abs(Math.sin(k * Math.PI * 4)) * 26, rot: Math.sin(k * Math.PI * 4 + 0.6) * 16 }), 'linear');
+      await kit.tween(900, k => still() && leap(x + Math.sin(k * Math.PI * 4) * 46, y, Math.abs(Math.sin(k * Math.PI * 4)) * 26, Math.sin(k * Math.PI * 4 + 0.6) * 16), 'linear');
       if (still()) { rig.strike('trip'); thump(1.3); kit.sfx('giggle'); await kit.wait(650); }
     } else if (style === 'bow') {
       rig.strike('bow');
@@ -378,8 +389,12 @@ export function createDog(kit) {
     if (dog.mode === 'antic' && !sprite.dragging) { sprite.set({ rot: 0 }); sit(); }
   }
   async function bounce(still, x, y, high) {
-    await kit.tween(270, k => still() && sprite.set({ x, y: y - Math.sin(Math.PI * k) * high }), 'linear');
+    await kit.tween(270, k => still() && leap(x, y, Math.sin(Math.PI * k) * high), 'linear');
     if (still()) thump(0.7);
+  }
+  function leap(x, y, high, rot = sprite.rot) {
+    aloft = high;
+    sprite.set({ x, y: y - high, rot });
   }
 
   function stopAll(mode = 'script') {
@@ -427,7 +442,7 @@ export function createDog(kit) {
   }
 
   function groundShadow() {
-    if (dog.mode !== 'travel' && dog.mode !== 'bath') aloft *= 0.6;
+    if (!['travel', 'fall', 'bath', 'antic'].includes(dog.mode)) aloft *= 0.6;
     const base = FEET + aloft;
     const up = dog.held && dog.lifted ? 46 : 0;
     const wide = rig.size.value * (up ? 0.72 : 1) * (dog.mode === 'asleep' ? 1.35 : 1);
@@ -493,7 +508,7 @@ export function createDog(kit) {
   // The screen turned: he keeps what he is doing, somewhere sensible.
   dog.place = layout => {
     if (sprite.dragging) return;
-    if (dog.mode === 'sit' || dog.mode === 'hold' || dog.mode === 'antic') { antics++; sprite.set({ ...layout.home(), rot: 0 }); if (dog.mode === 'antic') sit(); }
+    if (dog.mode === 'sit' || dog.mode === 'hold' || dog.mode === 'antic') { antics++; aloft = 0; sprite.set({ ...layout.home(), rot: 0 }); if (dog.mode === 'antic') sit(); }
     else if (journey) dog.resume();
     else if (dog.mode === 'bath') sprite.set(dog.spot.bath());
     else if (dog.mode === 'asleep' || dog.mode === 'script') sprite.set(layout.clampNap(sprite));

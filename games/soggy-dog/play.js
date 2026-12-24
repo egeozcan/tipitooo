@@ -19,7 +19,7 @@ export function createPlay(kit, world) {
 
   const play = {
     round: 0, need: null, later: [], ready: false, helping: false, signDue: false,
-    flowers: ['daisy'], finale: null,
+    flowers: ['daisy'],
     expect, open, clear, step, nextMove,
   };
   let delivered = () => {};
@@ -82,18 +82,21 @@ export function createPlay(kit, world) {
   }
   const loaded = () => !!play.need && !!dog.loads[play.need];
   const atPatch = p => (loaded() ? layout.inPatchZone(p) : onPlant(p));
-  const napDue = () => strip() && play.need === 'sun' && play.ready && dog.loads.sun;
+  // The five buds never get their sunshine out of a shake: with it in his fur he falls asleep instead.
+  const wantsNap = () => strip() && play.need === 'sun';
+  const napDue = () => wantsNap() && play.ready && dog.loads.sun && !dog.held;
+  const nap = () => arrive('sun'); // that is what the story waits for before the finale
   const radius = s => (play.round === 0 && s.kind === 'water' ? 150 : s.r);
 
   // The shake that finishes a plant is a plain one: the big moment comes after it.
   function goShake(ms = 250) {
-    dog.travelTo(() => layout.shaking(play.round), { ms, height: ms > 300 ? 90 : 46, then: () => dog.shakeHere({ patch: true, plain: loaded() && !play.later.length }) });
+    dog.travelTo(() => layout.shaking(play.round), { ms, height: ms > 300 ? 90 : 46, then: () => (napDue() ? nap() : dog.shakeHere({ patch: true, plain: loaded() && !play.later.length })) });
   }
   function goHome() {
     dog.travelTo(layout.home, { ms: 300, height: 120, trip: !dog.carrying && dog.homeward() });
   }
   function shakeNow() {
-    if (napDue()) return play.finale();
+    if (napDue()) return nap();
     if (play.round === 0 && loaded() && play.ready) return goShake(400);
     if (atPatch(dog.sprite)) return goShake();
     if (cloudAsleep() && kit.near(dog.sprite, layout.sun(), 130)) return bounceOnCloud();
@@ -110,7 +113,7 @@ export function createPlay(kit, world) {
   function call() {
     if (!loaded() || !play.ready || dog.held || dog.shake || !['hold', 'bath', 'sit'].includes(dog.mode)) return false;
     dog.ruff();
-    if (napDue()) play.finale(); else goShake(400);
+    if (napDue() && dog.mode !== 'bath') nap(); else goShake(400);
     return true;
   }
 
@@ -120,12 +123,17 @@ export function createPlay(kit, world) {
     if (tap) return tapped();
     if (dog.shake) return landMidShake();
     const spot = spotUnder(finger, moved);
-    if (spot) return dog.bathe(spot, { leave: play.round === 0 ? 1800 : 2500 });
-    const goal = layout.clamp(dog.sprite, dog.loads.water > 1 ? 190 : 120);
+    if (spot) dog.load(spot.kind);
+    if (spot && !(napDue() && spot.kind === 'sun')) return dog.bathe(spot, { leave: play.round === 0 ? 1800 : 2500 });
+    land();
+  };
+  // However high he is, he comes down first, and never under a button. Then he shakes.
+  function land() {
+    const goal = layout.clamp(dog.ground(), dog.loads.water > 1 ? 190 : 120);
     const fall = goal.y - dog.sprite.y;
     if (fall > 40) kit.sfx('slide', { pitch: 0.6, vol: 0.5 });
     dog.drop(goal, fall > 40 ? 200 : 90).then(landed => landed && !dog.held && shakeNow());
-  };
+  }
   // The finger wins over his middle, but only if it has really gone somewhere.
   function spotUnder(finger, moved) {
     const all = Object.values(spots).filter(s => s.open);
@@ -139,25 +147,33 @@ export function createPlay(kit, world) {
   }
   function tapped() {
     if (dog.shake) {
+      if (dog.mode === 'shake') landMidShake(); // the touch may have caught him on his way down
       if (dog.shake.boost()) burst(4, dog.shake.kinds || ['dust']);
       else if (dog.shake.ms > dog.shake.time.stop) again = true;
       return;
     }
-    if (dog.mode === 'bath') return dog.enjoy();
+    if (dog.mode === 'bath' && !(napDue() && dog.spot.kind === 'sun')) return dog.enjoy();
     if (dog.resume()) return;
-    shakeNow();
+    if (kit.near(dog.sprite, layout.clamp(dog.ground()), 3)) shakeNow(); else land();
   }
 
   // --- carrying him through a spot ---
+  let brushed = [];
   dog.hooks.passes = (a, b) => {
-    for (const s of Object.values(spots)) if (s.open && !dog.loads[s.kind] && segmentNear(a, b, s, radius(s))) dog.load(s.kind);
+    const met = Object.values(spots).filter(s => s.open && segmentNear(a, b, s, radius(s)));
+    if (!play.takeOver) return met.forEach(s => dog.load(s.kind));
+    // The garden dog has flowers to shake out and nothing else: the spot answers, his fur stays as it is.
+    met.filter(s => !brushed.includes(s)).forEach(s => { stir(s); kit.sfx(s.kind === 'water' ? 'splash' : 'rustle'); });
+    brushed = met;
   };
-  dog.hooks.loaded = kind => {
-    const s = spots[kind];
-    s.sprite.squash();
+  function stir({ kind, sprite }) {
+    sprite.squash();
     if (kind === 'water') farm.splash({ x: dog.sprite.x, y: dog.sprite.y + 60 });
     if (kind === 'seeds') farm.scatter();
     if (kind === 'sun') kit.sparkle(dog.sprite.x, dog.sprite.y, { n: 10, color: kit.color.sun.light });
+  }
+  dog.hooks.loaded = kind => {
+    stir(spots[kind]);
     pointWim();
   };
   dog.hooks.grabbed = () => { voice.hurry(); quietFor = 0; };
@@ -168,19 +184,22 @@ export function createPlay(kit, world) {
   dog.hooks.bubble = p => farm.bubble(p);
   dog.hooks.scatter = () => farm.scatter();
   dog.hooks.drip = p => spray.drop(p, { x: p.x + kit.rand(-8, 8), y: Math.min(stage.h - 10, dog.sprite.y + 112 + kit.rand(0, 30)) });
-  dog.hooks.bathOver = () => {
-    if (play.round === 0 && loaded() && play.ready) goShake(400); else goHome();
+  dog.hooks.bathOver = spot => {
+    if (napDue() && spot.kind === 'sun') nap();
+    else if (play.round === 0 && loaded() && play.ready) goShake(400);
+    else goHome();
   };
 
   // --- what comes out ---
   dog.hooks.release = s => {
+    if (napDue()) return nap(); // the buds came up while he was taking a deep breath
     const kinds = Object.keys(dog.loads).filter(k => dog.loads[k]);
-    const need = play.need;
-    const fits = loaded() && play.ready;
+    const need = play.need || play.later[0]; // while the plant is drinking, the next step counts
+    const fits = loaded() && play.ready && !wantsNap();
     s.kinds = kinds.length ? kinds : ['dust'];
     s.dry = !kinds.length;
     // Too early: the plant is still busy, so he keeps what it will want next.
-    const early = loaded() && !fits;
+    const early = !fits && !!dog.loads[need];
     s.half = early || (fits && !s.patch && !taught && play.round > 0);
     if (s.half) {
       if (fits) taught = true;
@@ -278,6 +297,7 @@ export function createPlay(kit, world) {
     farm.hen.sprite.pop();
   };
   dog.hooks.goHome = () => {
+    if (napDue()) return; // he stays where he is, and lies down when his fur is
     if (dog.shake.misfit) explain(dog.shake);
     else if (dog.shake.dry && play.round === 0) garden.cough(garden.slots[0]);
     goHome();
@@ -285,10 +305,13 @@ export function createPlay(kit, world) {
   dog.hooks.shaken = s => {
     const more = again;
     again = false;
+    if (napDue()) return nap();
     if (more && dog.mode !== 'travel' && !dog.held) return shakeNow();
-    if (s.half) return play.ready && tooFar();
+    if (s.half && play.round > 0) return play.ready && !wantsNap() && tooFar();
     if (s.dry && !s.patch) lostAndFound();
     if (play.ready && fruitless >= 3 && !play.helping) help();
+    // Dunked while he was still shaking: in round 1 that is enough to win, too.
+    if (play.round === 0 && loaded() && play.ready && !dog.held && dog.mode !== 'travel') return goShake(400);
     if (!s.patch && layout.inPatchZone(dog.sprite) && !dog.held) goHome();
   };
   // Half of it is still in his fur, and the plant is over there.
@@ -383,7 +406,10 @@ export function createPlay(kit, world) {
   // --- every frame ---
   function step(dt) {
     focusFor -= dt;
-    farm.lip(dog.mode === 'bath' && dog.spot?.kind === 'water');
+    const swims = dog.mode === 'bath' && dog.spot?.kind === 'water';
+    farm.lip(swims);
+    const pond = farm.swell(swims ? Math.min(1, Math.max(0, (dog.rig.size.value - 1) / 0.6)) : 0, dt);
+    if (swims) dog.waterline(pond);
     if (dog.held && dog.lifted) {
       dog.hooks.passes(dog.sprite, dog.sprite);
       if (dog.loads.water && kit.near(dog.sprite, spots.water, radius(spots.water))) dog.soak(dt);
@@ -400,7 +426,7 @@ export function createPlay(kit, world) {
     if (play.finaleMove) return play.finaleMove();
     if (dog.held && !dog.sprite.dragging) return null;
     if (!play.need || !play.ready || explaining || dog.shake || dog.mode === 'travel' || dog.mode === 'dizzy') return null;
-    if (dog.mode === 'held' && !dog.held) return null; // still falling
+    if (dog.mode === 'fall') return null;
     if (dog.sprite.x < 0) return null;
     const patch = layout.shaking(play.round);
     return { drag: loaded() ? [dog.sprite, patch] : [dog.sprite, spots[play.need].center(), patch] };

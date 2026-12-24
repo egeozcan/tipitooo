@@ -19,11 +19,13 @@ export function createWim(kit, layout, farm) {
   const pictures = { water: dropArt(kit), seeds: seedArt(kit), sun: sunArt(kit) };
 
   const wim = { head, tail, round: 0, swapped: false, says: null, onTouch: null, sprite: head };
-  let headUp = 0, tailUp = 0, moving = false, busy = 0, bent = 0, gagging = 0;
+  // Head and tail each count their own turns: news for the tail must never stop the head from coming up.
+  let headUp = 0, tailUp = 0, moving = false, headTurn = 0, tailTurn = 0, bent = 0, gagging = 0;
   farm.addHit(head, -34, 75);
   farm.addHit(tail, -50, 62);
-  kit.tap(head, () => duck());
-  kit.tap(tail, () => duck());
+  // No promise for the kit here, so that he can be touched again while he is still giggling.
+  kit.tap(head, () => { duck(); });
+  kit.tap(tail, () => { duck(); });
 
   const rise = (s, k) => s.find('.rise').setAttribute('transform', `translate(0 ${f(k)})`);
   const show = (sel, on) => head.find(sel).setAttribute('display', on ? 'inline' : 'none');
@@ -57,10 +59,10 @@ export function createWim(kit, layout, farm) {
     const before = wim.says;
     wim.says = what;
     if (moving) return; // he says it when he has come up in his new hole
-    const id = ++busy;
+    const id = ++tailTurn;
     if (before?.sign && what === 'come') tossSign(before.sign);
     else if (before) await pop(tail, false, quick ? 80 : 150);
-    if (id === busy) await showTail();
+    if (id === tailTurn) await showTail();
   };
   async function showTail() {
     const what = wim.says;
@@ -101,27 +103,32 @@ export function createWim(kit, layout, farm) {
 
   // Peekaboo: down here, up there, and he shows what he has to say.
   async function duck() {
-    if (moving) return;
-    const id = ++busy;
     kit.sfx('pop');
+    if (moving) return;
+    const turn = goUnder();
     wim.onTouch?.();
     pop(tail, false, 90);
     await pop(head, false, 110);
-    if (id !== busy) return;
+    if (turn !== headTurn) return;
     wim.swapped = !wim.swapped;
     place();
-    dressTail();
     kit.sfx('giggle', { pitch: 1.25 });
-    mood('happy');
-    pop(head, true, 200);
-    if (wim.says) pop(tail, true, 240);
-    await kit.wait(700);
-    if (id === busy && !gagging) mood('open');
+    if (!gagging) mood('happy');
+    moving = false;
+    showTail();
+    await pop(head, true, 200);
+    await kit.wait(500);
+    if (turn === headTurn && !gagging) mood('open');
+  }
+  // Until he is back up, what he has to say only gets noted down.
+  function goUnder() {
+    moving = true;
+    tailTurn++;
+    return ++headTurn;
   }
 
   wim.arrive = async round => {
-    busy++;
-    moving = true;
+    goUnder();
     wim.says = null;
     if (headUp < DOWN) { pop(tail, false, 100); await pop(head, false, 140); }
     wim.round = round;

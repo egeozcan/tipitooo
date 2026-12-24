@@ -322,7 +322,13 @@ export function createBees(kit, layout, farm, dog) {
     farm.props.push({ sprite, spot: () => ({ x: sprite.x, y: sprite.y }), splat: () => shakePail(bee) });
     return bee;
   });
-  const hover = i => kit.pos({ x: 790 + i * 125, y: 566 - (i % 2) * 34 }, { x: 250 + i * 160, y: 590 - (i % 2) * 34 });
+  // One waits to the left of Wim and two to his right: what he holds up is all the help there is.
+  const hover = i => ({ x: kit.pos([655, 1058, 1160], [190, 604, 728])[i], y: kit.pos([572, 582, 568], [584, 590, 582])[i] });
+  // And when a bee does fly past him, a touch there is still meant for him.
+  function overWim(b) {
+    const p = layout.wim(3);
+    return Math.abs(b.sprite.x - p.x - 44) < 155 && Math.abs(b.sprite.y - p.y + 45) < 125;
+  }
   // Waffle is under them: up they go, nobody hovers in front of his face.
   function overHim(p) {
     const { sprite, rig } = dog;
@@ -367,8 +373,8 @@ export function createBees(kit, layout, farm, dog) {
       bee.goal = bee.wait;
     },
     // While he sleeps they hang about over his head, out of the way of small fingers.
-    gather(place) { bees.forEach((b, i) => { b.goal = () => { const p = place(); return { x: p.x + (i - 1) * 165, y: p.y - (i === 1 ? 262 : 205) }; }; b.wait = b.goal; b.busy = true; b.sprite.el.setAttribute('pointer-events', 'none'); }); },
-    rest(places) { bees.forEach((b, i) => { b.goal = places[i]; b.busy = true; b.sprite.el.removeAttribute('pointer-events'); }); },
+    gather(place) { bees.forEach((b, i) => { b.goal = () => { const p = place(); return { x: p.x + (i - 1) * 165, y: p.y - (i === 1 ? 262 : 205) }; }; b.wait = b.goal; b.busy = b.shy = true; }); },
+    rest(places) { bees.forEach((b, i) => { b.goal = places[i]; b.busy = true; b.shy = false; }); },
     step(dt) {
       for (const b of bees) {
         b.t += dt;
@@ -378,6 +384,8 @@ export function createBees(kit, layout, farm, dog) {
         b.wx = Math.sin(b.t / 310) * 12; b.wy = Math.sin(b.t / 190) * 9;
         const near = 1 - Math.exp(-dt / (goal.y < y - 60 ? 170 : 420)); // quick to get out of the way
         b.sprite.set({ x: x + (goal.x - x) * near + b.wx, y: y + (goal.y - y) * near + b.wy });
+        const reachable = !b.shy && !overWim(b);
+        if (b.reachable !== reachable) b.sprite.el.setAttribute('pointer-events', (b.reachable = reachable) ? 'auto' : 'none');
         b.sprite.findAll('.wing').forEach((w, i) => w.setAttribute('ry', f((i ? 19 : 22) * (0.35 + 0.65 * Math.abs(Math.sin(b.t / 24))))));
       }
     },

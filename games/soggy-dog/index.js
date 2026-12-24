@@ -159,8 +159,7 @@ export default async function start(kit) {
     await garden.drink(holes[0]);
     dog.rig.dew = 6;
 
-    const asleep = new Promise(resolve => { play.finale = resolve; });
-    play.expect('sun');
+    const asleep = play.expect('sun'); // it never lands on the buds: he falls asleep with it in his fur
     await play.clear();
     await Promise.all(holes.map((h, i) => garden.budUp(h, i * 80)));
     play.open();

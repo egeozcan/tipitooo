@@ -6,6 +6,7 @@ import { LINES } from './voice.js';
 
 const LAZY = 60;
 const KEEN = 130;
+const ONE_AT_A_TIME = 450; // Gerda takes a proper look at each
 
 // How each one floats along, on top of where it is going.
 const STYLE = {
@@ -19,6 +20,7 @@ export async function drifters(sky) {
   const names = kit.shuffle(['umbrella', 'towel', 'book']);
   let flying = [];
   let joined = 0;
+  let signedAt = -ONE_AT_A_TIME;
   let naming = Promise.resolve();
 
   const waypoint = () => {
@@ -53,8 +55,8 @@ export async function drifters(sky) {
     d.m.facing = gerda.x > d.m.x ? 1 : -1;
     d.m.tip = style.tip;
     d.m.draw(dt, sky.now);
-    const reached = age < 1800 ? distance(gerda, d.m) < 150 : sky.catches(d.m);
-    if (d.m.x < places.at.w - 30 && reached) sign(d);
+    const reached = age < 1800 ? distance(gerda, d.m) < sky.REACH : sky.catches(d.m);
+    if (d.m.x < places.at.w - 30 && reached && sky.now - signedAt > ONE_AT_A_TIME) sign(d);
     return undefined;
   }
 
@@ -62,7 +64,10 @@ export async function drifters(sky) {
     d.m.caught = true;
     d.m.tip = 0;
     joined++;
-    naming = voice.say(joined === 3 ? LINES.short[d.name] : LINES.joining[d.name]);
+    signedAt = sky.now;
+    // No time for a long line when the next one is already on its way to her.
+    const next = free().some(o => distance(o.m, gerda) < 360);
+    naming = voice.name(joined === 3 || next ? LINES.short[d.name] : LINES.joining[d.name]);
     const done = flock.join(d.m);
     await done;
     flying = flying.filter(f => f !== d);

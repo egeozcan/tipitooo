@@ -2,7 +2,7 @@
 import { clamp, distance } from './rig.js';
 
 const EFFORT = 60; // finger movement that counts as much as a new touch
-const RESTING = 60; // a finger that has been replaced by another must move this far to steer again
+const RESTING = 60; // a finger that has been interrupted by another must move this far to steer again
 
 export function createHand(kit, places, layer) {
   const watchers = { touch: new Set(), effort: new Set(), lift: new Set() };
@@ -52,8 +52,8 @@ export function createHand(kit, places, layer) {
 
   kit.pointer({
     down(p) {
-      sheetTap.enabled = true;
       hand.held = true;
+      sheetTap.enabled = true;
       restingAt = null;
       touch(p);
     },
@@ -67,24 +67,24 @@ export function createHand(kit, places, layer) {
     },
     up() {
       hand.held = false;
+      sheetTap.enabled = false;
       restingAt = null;
       tell('lift');
     },
   });
 
-  // kit.pointer follows one finger only. This sheet also hears the others, so a resting palm never
-  // locks the child out: with no finger down it steps aside and lets the touch fall through.
+  // kit.pointer follows one finger only. This sheet hears a second one that lands while the first
+  // is busy steering, and answers it like any touch. A thumb or palm that merely rests on the glass
+  // is let go by the kit (`up`) before the new touch arrives: then the sheet must be out of the way,
+  // so that the new finger falls through to kit.pointer and steers from there on, circles and all.
   const sheet = kit.stage.add('<rect x="-1500" y="-1500" width="4200" height="4200" fill="transparent"/>', { layer });
   const sheetTap = kit.tap(sheet, p => {
-    if (!hand.held) {
-      sheetTap.enabled = false;
-      return;
-    }
     restingAt = last;
     const held = last;
     touch(p);
     last = held;
   });
+  sheetTap.enabled = false;
 
   hand.limit = bounds => {
     hand.bounds = bounds;

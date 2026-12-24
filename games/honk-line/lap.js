@@ -11,7 +11,7 @@ const RING_COLORS = ['sun', 'coral', 'lagoon', 'lime', 'berry', 'grape', 'tanger
 export async function lapOfHonour(sky) {
   const { kit, places, flock, gerda, tricks, sounds, air, scenery, formations, layers, answer } = sky;
   formations.loose();
-  tricks.whipQuietUntil = sky.now + 1500;
+  tricks.whipQuietUntil = sky.now + 3000;
   const rings = [];
   let waving = false;
   let waves = 0;
@@ -94,7 +94,7 @@ export async function lapOfHonour(sky) {
     const far = kit.rand(0.75, 1.08);
     const sprite = kit.stage.add(puffArt(kit, 40), { scale: 0, rot: kit.rand(0, 90), parent: layers.back });
     sprite.to({ scale: 1 }, 400, 'back');
-    return { angle, far, sprite, x: -999, y: -999 };
+    return { angle, far, sprite, x: -9999, y: 0 };
   }
   function pop(r) {
     if (r.popped) return;
@@ -107,7 +107,7 @@ export async function lapOfHonour(sky) {
     kit.puff(r.x, r.y, { n: 9 });
     air.feathers(r, 2);
     r.sprite.remove();
-    if (!over) kit.after(3500, () => { riders[riders.indexOf(r)] = newRider(r.angle + 180); });
+    kit.after(3500, () => { if (!over) riders[riders.indexOf(r)] = newRider(r.angle + 180); });
   }
   const spots = riders.map((_, i) => ({ at: () => (riders[i].popped ? { x: -9999, y: 0 } : riders[i]), poke: () => pop(riders[i]) }));
   spots.forEach(s => tricks.spots.add(s));
@@ -126,6 +126,9 @@ export async function lapOfHonour(sky) {
     if (sky.now > latest) over = true;
   });
 
+  // Rings that are still in the sky turn with the screen.
+  const forgetTurn = places.onTurn(map => rings.forEach(r => { if (!r.removed) r.set(map(r)); }));
+
   sky.nextMove = () => {
     const { middle } = places.at;
     const start = (Math.atan2(gerda.y - middle.y, gerda.x - middle.x) * 180) / Math.PI;
@@ -140,6 +143,7 @@ export async function lapOfHonour(sky) {
   spots.forEach(s => tricks.spots.delete(s));
   riders.forEach(r => { if (!r.popped) r.sprite.to({ scale: 0 }, 300).then(() => r.sprite.remove()); });
   await flyOut(sky, rings);
+  forgetTurn();
   tricks.onLoop = null;
 }
 

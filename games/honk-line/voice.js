@@ -33,15 +33,26 @@ const lengthOf = text => 420 + 62 * text.length + 250;
 
 export function createVoice(kit, now) {
   let talkUntil = 0;
-  const speaking = text => { talkUntil = now() + lengthOf(text); };
-  const silence = () => kit.wait(Math.max(0, talkUntil - now()));
+  let breathAt = 0; // the end of her first sentence, where somebody may cut in
+  const speaking = (text, at = now()) => {
+    talkUntil = at + lengthOf(text);
+    breathAt = at + 420 + 62 * (text.search(/[.!?]/) + 1);
+  };
+  const silence = async () => { while (now() < talkUntil) await kit.wait(talkUntil - now()); };
 
   return {
     get talking() { return now() < talkUntil; },
-    silence,
+    get midSentence() { return now() < breathAt; },
     say(text) {
       speaking(text);
       return kit.say(text);
+    },
+    // Whoever has just joined gets its name at once, or as soon as the sentence before it is out.
+    async name(text) {
+      const at = Math.max(now(), breathAt);
+      speaking(text, at);
+      if (at > now()) await kit.wait(at - now());
+      await kit.say(text);
     },
     cheer(text) {
       speaking(text);

@@ -7,6 +7,8 @@ import { LINES } from './voice.js';
 
 const STANDS = 66; // how high above its cloud it stands
 const LINE_SCARES = 130;
+const FLOP = 280; // ms to fall over
+const PUFFED = 800; // ms on its back, panting, before it can be signed up: that is the joke
 const ESCAPES = {
   sock: [
     { near: 240, ms: 550, height: 190, pitch: 1.3, far: true },
@@ -21,7 +23,7 @@ const ESCAPES = {
 };
 
 export async function cheeky(sky, name) {
-  const { kit, places, gerda, flock, voice, sounds, air, layers } = sky;
+  const { kit, places, gerda, hand, flock, voice, sounds, air, layers } = sky;
   const perches = kit.shuffle([0, 1, 2, 3, 4]).map((n, i) => {
     const sprite = kit.stage.add(pillow(kit), { scale: 0, parent: layers.back });
     kit.after(i * 90, () => { sprite.to({ scale: 0.8 }, 420, 'back'); kit.sfx('pop', { pitch: 0.8 + i * 0.1, vol: 0.4 }); });
@@ -36,7 +38,9 @@ export async function cheeky(sky, name) {
   thing.waggle = true;
   let tries = 0;
   let flying = true;
-  let tired = false;
+  let tiredAt = 0; // 0 = still full of beans
+  let panted = 0;
+  let told = false;
   let caught = false;
   let landedAt = 0;
   let naming;
@@ -54,14 +58,6 @@ export async function cheeky(sky, name) {
   function dance(dt) {
     const at = standing(perch);
     const beat = sky.now / 150;
-    if (tired) {
-      // Flat out, panting.
-      const pant = Math.sin(sky.now / 170);
-      thing.squeeze = name === 'sock' ? -0.12 + pant * 0.06 : -0.42 + pant * 0.05;
-      thing.tip = name === 'sock' ? 74 : 0;
-      thing.moveTo(at.x, at.y + (name === 'sock' ? 18 : 24), dt);
-      return;
-    }
     const pep = 1 - tries * 0.28;
     thing.moveTo(at.x + Math.sin(beat / 2) * 10 * pep, at.y - Math.abs(Math.sin(beat)) * 20 * pep, dt);
     thing.tip = Math.sin(beat / 2) * 13 * pep;
@@ -69,10 +65,32 @@ export async function cheeky(sky, name) {
     thing.facing = gerda.x > thing.x ? 1 : -1;
   }
 
+  // It keels over, and lies there puffing like a steam engine.
+  function pant(dt) {
+    const at = standing(perch);
+    const age = sky.now - tiredAt;
+    const down = kit.ease.back(Math.min(1, age / FLOP));
+    const breath = Math.sin((age - FLOP) / 62) * (age > FLOP ? 1 : 0);
+    thing.squeeze = (name === 'sock' ? -0.1 : -0.4) * down + breath * 0.09;
+    thing.tip = name === 'sock' ? 74 * down : 0;
+    thing.moveTo(at.x, at.y + (name === 'sock' ? 18 : 24) * down, dt);
+    if (age < FLOP + panted * 390) return;
+    if (!panted++) {
+      perch.sprite.squash();
+      fluff();
+      sounds.event(() => kit.sfx('thud', { vol: 0.5 }));
+    }
+    sounds.event(sounds.pant);
+    kit.puff(thing.x + thing.facing * 60, thing.y - 85, { n: 2 });
+  }
+
+  // To both sides, so that its face stays clear.
+  const fluff = () => [-1, 1].forEach(side => kit.puff(perch.x + side * 95, perch.y, { n: 4 }));
+
   function landOn(next) {
     perch = next;
     perch.sprite.squash();
-    kit.puff(perch.x, perch.y - 20, { n: 6 });
+    fluff();
     thing.sprite.squash();
     flying = false;
     landedAt = sky.now;
@@ -136,12 +154,22 @@ export async function cheeky(sky, name) {
       kit.after(160, blowRaspberry);
       return;
     }
-    tired = true;
+    tiredAt = sky.now;
     thing.waggle = false;
     drowsy(thing, 0.45);
-    sounds.event(() => kit.sfx('thud', { vol: 0.5 }));
-    kit.puff(thing.x, thing.y + 20, { n: 8 });
-    voice.say(LINES.tired[name]);
+    // In front of Gerda, who is usually right on top of it by now.
+    layers.air.artEl.append(thing.sprite.el);
+    gerda.lookAt(() => thing, PUFFED + 400);
+  }
+
+  // Flat on its back. Whoever is there may pick it up; if nobody comes, Tipi says so.
+  function lieThere() {
+    if (sky.now - tiredAt < PUFFED) return;
+    if (sky.catches(thing)) sign();
+    else if (!told && distance(hand.goal, thing) > sky.REACH && !voice.midSentence) {
+      told = true;
+      voice.say(LINES.tired[name]);
+    }
   }
 
   // Nobody chasing? It comes and dares her.
@@ -160,11 +188,11 @@ export async function cheeky(sky, name) {
       return;
     }
     if (!flying) {
-      dance(dt);
-      const close = tries < 3 ? distance(gerda, thing) < ESCAPES[name][tries].near || sky.lineNear(thing, LINE_SCARES) : sky.catches(thing);
-      if (tired && close) sign();
-      else if (!tired && close && sky.now - landedAt > 260) escape();
-      else if (!tired && sky.now - landedAt > 6000) tease();
+      if (tiredAt) pant(dt);
+      else dance(dt);
+      if (tiredAt) lieThere();
+      else if (sky.now - landedAt > 260 && (distance(gerda, thing) < ESCAPES[name][tries].near || sky.lineNear(thing, LINE_SCARES))) escape();
+      else if (sky.now - landedAt > 6000) tease();
     }
     thing.draw(dt, sky.now);
   });
@@ -175,10 +203,12 @@ export async function cheeky(sky, name) {
 
   async function sign() {
     caught = true;
-    Object.assign(thing, { tip: 0, squeeze: 0, waggle: false });
     drowsy(thing, 1);
-    naming = voice.say(LINES.short[name]);
+    const lying = { tip: thing.tip, squeeze: thing.squeeze };
+    kit.tween(240, k => { thing.tip = lying.tip * (1 - k); thing.squeeze = lying.squeeze * (1 - k); }, 'back');
+    naming = voice.name(LINES.short[name]);
     await flock.join(thing);
+    layers.members.artEl.append(thing.sprite.el);
   }
 
   sky.nextMove = () => (flying || caught ? null : { drag: [places.fingerFor(gerda), places.fingerFor(thing)] });

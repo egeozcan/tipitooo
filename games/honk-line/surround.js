@@ -1,7 +1,7 @@
 // Finale, part one: three geese stretch out a wing each, and the line has to be laid right round their cloud.
 import { ARM_LENGTH, GOOSE } from './art-birds.js';
 import { createWill } from './hand.js';
-import { distance, ease, lerp, nearest, radians, smoothPath, turnBetween, unit } from './rig.js';
+import { along, distance, ease, lengthOf, lerp, nearest, radians, smoothPath, turnBetween, unit } from './rig.js';
 import { LINES } from './voice.js';
 
 const GRAB = { reach: 140, eager: 200, behind: 90, first: 700, next: 900 };
@@ -21,6 +21,7 @@ export async function surround(sky) {
   const ring = kit.stage.add('', { opacity: 0, parent: layers.back });
   const began = sky.now;
   let lastGrab = began;
+  let patience = 1; // halved by help: whoever needed the lasso once doesn't wait as long for the next
   let lastTug = 0;
   const push = { x: 0, y: 0, tx: 0, ty: 0 };
   const held = []; // in the order they grabbed
@@ -69,7 +70,8 @@ export async function surround(sky) {
 
   const free = () => geese.filter(o => !o.held);
   const waiting = () => sky.now - lastGrab;
-  const eager = g => waiting() > HELP.eager && nearest(gerda, free().map(o => ({ ...o.tip(), g: o.g })))?.g === g;
+  const stuckFor = ms => waiting() > ms * patience;
+  const eager = g => stuckFor(HELP.eager) && nearest(gerda, free().map(o => ({ ...o.tip(), g: o.g })))?.g === g;
 
   // The way the line takes once it is hooked: from Gerda through the wings, bending round the cloud,
   // and from the first goose on along the dotted ring with the wind.
@@ -87,19 +89,6 @@ export async function surround(sky) {
     const hooked = lengthOf(points);
     for (let n = 1; n <= 30; n++) points.push(places.ring(places.at.lap, angle - n * 8));
     return { points, hooked };
-  }
-  const lengthOf = points => points.reduce((sum, p, i) => (i ? sum + distance(p, points[i - 1]) : 0), 0);
-  function along(points, way) {
-    let left = way;
-    for (let i = 1; i < points.length; i++) {
-      const d = distance(points[i], points[i - 1]);
-      if (left <= d) {
-        const k = left / (d || 1);
-        return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * k, y: points[i - 1].y + (points[i].y - points[i - 1].y) * k };
-      }
-      left -= d;
-    }
-    return points[points.length - 1];
   }
   const hookUp = () => {
     track = layTrack();
@@ -127,7 +116,7 @@ export async function surround(sky) {
 
   function lookForGrabs() {
     if (waiting() < (held.length ? GRAB.next : GRAB.first)) return;
-    const lasso = waiting() > HELP.lasso;
+    const lasso = stuckFor(HELP.lasso);
     if (!will.fresh && !lasso) return;
     const line = grabbable();
     let best = null;
@@ -140,6 +129,7 @@ export async function surround(sky) {
     }
     if (!best) return;
     will.spend();
+    patience = lasso ? 0.5 : 1;
     if (best.d > GRAB.eager) throwScarf(best);
     grab(best.o);
   }
@@ -198,7 +188,7 @@ export async function surround(sky) {
     tugOfWar(dt);
     hookUp();
     lookForGrabs();
-    if (waiting() > HELP.eager && sky.now - nagAt > 2600 && free().length) {
+    if (stuckFor(HELP.eager) && sky.now - nagAt > 2600 && free().length) {
       nagAt = sky.now;
       free().find(o => eager(o.g))?.g.honk();
     }

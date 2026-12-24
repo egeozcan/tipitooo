@@ -27,6 +27,12 @@ export function createTricks(sky) {
 
   // Called at a steady pace: slow, wobbly and stop-and-go circles count too.
   tricks.watchHeading = ms => {
+    // In a ring or a V she flies for the flock, and those turns are not the child's.
+    if (sky.formations.holding) {
+      trail.length = 0;
+      heading = null;
+      return;
+    }
     while (trail.length && trail[0].ms < ms - LOOP_MEMORY) trail.shift();
     if (gerda.speed < 60) return;
     const now = Math.atan2(gerda.vy, gerda.vx);

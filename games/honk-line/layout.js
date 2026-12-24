@@ -17,7 +17,7 @@ const PORTRAIT = {
   w: 800, h: 1200, ground: 1130,
   middle: { x: 400, y: 600 }, wind: { a: 267, b: 400 },
   start: { x: 470, y: 470 },
-  farCloud: [{ x: 170, y: 150 }, { x: 570, y: 310 }],
+  farCloud: [{ x: 170, y: 150 }, { x: 480, y: 125 }], // left of the sun, and clear of everything a round asks for
   cow: { x: 190, y: 1060 }, mill: { x: 650, y: 1040 }, sun: { x: 690, y: 95 },
   drift: { left: 150, right: 650, top: 440, bottom: 880 },
   perches: [[640, 450], [620, 680], [190, 430], [220, 830], [420, 570]],

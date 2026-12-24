@@ -25,7 +25,7 @@ export async function whirl(sky) {
   const landing = new Promise(resolve => { landed = resolve; });
   let bouncing = false;
   let flying = false;
-  let last = sky.now;
+  let last = sky.now; // when Gerda last lit one
   let nudgeAt = 0;
   let helpAt = 0;
   let bumpAt = 0;
@@ -92,10 +92,11 @@ export async function whirl(sky) {
     maureen.squeeze = 0;
   }
 
-  function light(l) {
+  // Only what Gerda lights herself counts as a success. Help must not send away the next help.
+  function light(l, { helped = false } = {}) {
     if (l.lit) return;
     l.lit = true;
-    last = sky.now;
+    if (!helped) last = sky.now;
     const n = lit();
     l.sprite.art(windcurl(kit));
     l.sprite.pop();
@@ -138,7 +139,8 @@ export async function whirl(sky) {
       sounds.event(() => kit.note('G6', { vol: 0.2, ms: 120 }));
       gerda.lookAt(() => l, 1200);
     }
-    if (quiet > HELP.helper && sky.now - helpAt > HELP.again) callHelper();
+    // Once somebody has come to help, they come again soon, until she gets one herself.
+    if (sky.now > (helpAt > last ? helpAt + HELP.again : last + HELP.helper)) callHelper();
   }
 
   // Whoever was freed last knows how to loop: it slips out of the line and shows the way.
@@ -168,7 +170,7 @@ export async function whirl(sky) {
       const l = nearest(p, dark(), 60);
       if (l && lit() < 7 && trail.lights !== 2) {
         trail.lights = (trail.lights || 0) + 1;
-        light(l);
+        light(l, { helped: true });
       }
       return p;
     });
@@ -189,7 +191,7 @@ export async function whirl(sky) {
       const crowd = sky.now - last > HELP.line && sky.will.fresh;
       for (const l of dark()) {
         if (distance(l, gerda) < reach) light(l);
-        else if (crowd && flock.members.some(m => distance(m, l) < 90)) light(l);
+        else if (crowd && flock.members.some(m => distance(m, l) < 90)) light(l, { helped: true });
         if (flying) break;
       }
       if (!flying) helpAlong();

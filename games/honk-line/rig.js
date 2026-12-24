@@ -45,6 +45,22 @@ export function smoothPath(points) {
   return d;
 }
 
+export const lengthOf = points => points.reduce((sum, p, i) => (i ? sum + distance(p, points[i - 1]) : 0), 0);
+
+// The point that lies `way` along a line of points.
+export function along(points, way) {
+  let left = way;
+  for (let i = 1; i < points.length; i++) {
+    const d = distance(points[i], points[i - 1]);
+    if (left <= d) {
+      const k = left / (d || 1);
+      return { x: lerp(points[i - 1].x, points[i].x, k), y: lerp(points[i - 1].y, points[i].y, k) };
+    }
+    left -= d;
+  }
+  return points[points.length - 1];
+}
+
 export const middleOf = points => ({
   x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
   y: points.reduce((sum, p) => sum + p.y, 0) / points.length,

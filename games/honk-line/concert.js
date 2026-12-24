@@ -148,11 +148,21 @@ function hatDrops(sky) {
     hat.sprite.squash();
   });
   const follow = kit.frame(dt => { if (landed) hat.moveTo(onHead().x, onHead().y, dt); });
+  // Back to its place with a hop and a turn, while that place is on the move.
   return () => {
     follow();
-    hat.spin = 0;
-    hat.away = false;
-    hat.size = 0.8;
+    const start = { x: hat.x, y: hat.y, spin: hat.spin };
+    let before = 0;
+    kit.tween(750, (_, k) => {
+      const e = kit.ease.inOut(k);
+      hat.moveTo(lerp(start.x, hat.seat.x, e), lerp(start.y, hat.seat.y, e) - Math.sin(Math.PI * k) * 130, Math.max(1, (k - before) * 750));
+      before = k;
+      hat.spin = lerp(start.spin, 360, e);
+    }, 'linear').then(() => {
+      hat.spin = 0;
+      hat.away = false;
+      hat.sprite.squash();
+    });
   };
 }
 

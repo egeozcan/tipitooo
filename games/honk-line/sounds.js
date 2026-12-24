@@ -134,6 +134,7 @@ export function createSounds(kit, now) {
       });
       kit.sfx('thud');
     },
+    pant: () => { hiss(0.2, 0.13, 1500); hiss(0.13, 0.16, 800, 0.16); },
     breath: step => kit.sfx('squeak', { pitch: 0.8 * SEMITONE ** (2 * step), vol: 0.9 }),
     jingle: (vol = 0.15) => {
       kit.note('E7', { vol: quiet ? Math.min(vol, 0.05) : vol, ms: 90 });

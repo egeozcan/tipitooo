@@ -178,9 +178,8 @@ export async function swish(sky, name) {
   // So happy that it flies one slow, perfect loop: the move the child will need next.
   async function celebrate() {
     layers.members.artEl.append(thing.sprite.el);
-    const { middle } = places.at;
-    const from = { x: thing.x, y: thing.y, tip: thing.tip };
-    const at = k => places.ring({ a: 130, b: 130 }, 90 - 360 * k, middle);
+    const from = { x: thing.x, y: thing.y };
+    const at = k => places.ring({ a: 130, b: 130 }, 90 - 360 * k);
     let before = 0;
     const fly = (ms, where) => {
       before = 0;
@@ -193,19 +192,19 @@ export async function swish(sky, name) {
     };
     sounds.event(() => kit.sfx('slide'));
     await fly(320, k => ({ x: lerp(from.x, at(0).x, k), y: lerp(from.y, at(0).y, k) }));
-    const trail = [];
+    const flown = [];
     let ribbon = null;
     let notes = 0;
     await fly(1600, k => {
-      trail.push(at(k));
+      flown.push(k);
       ribbon?.remove();
-      ribbon = air.ribbon(trail, { ms: 0, opacity: 0.75, on: layers.string });
+      ribbon = air.ribbon(flown.map(at), { ms: 0, opacity: 0.75, on: layers.string });
       if (k * 6 > notes) kit.note(['C5', 'D5', 'E5', 'G5', 'A5', 'C6'][notes++] || 'C6', { vol: sounds.quiet ? 0 : 0.25 });
       return at(k);
     });
     ribbon.to({ opacity: 0 }, 1100, 'in').then(() => ribbon.remove());
     free = true;
-    naming = voice.say(LINES.short[name]);
+    naming = voice.name(LINES.short[name]);
     await flock.join(thing, { inspect: false });
     free = 'joined';
   }

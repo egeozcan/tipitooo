@@ -80,6 +80,7 @@ function createSky(kit) {
 
   const sky = {
     kit, places, layers, plays, firstPair,
+    REACH: 150, // whatever Gerda wants is hers from this close
     CLOUD_SIZES: [0.62, 0.74, 0.86, 1, 1.35],
     now: 0,
     dt: 16,
@@ -112,7 +113,7 @@ function createSky(kit) {
 
   // Is some member near enough, and is the child really playing?
   sky.lineNear = (p, reach) => sky.will.fresh && sky.flock.members.some(m => distance(m, p) < reach) && sky.will.spend();
-  sky.catches = p => distance(sky.gerda, p) < 150 || sky.lineNear(p, 85);
+  sky.catches = p => distance(sky.gerda, p) < sky.REACH || sky.lineNear(p, 85);
 
   for (const s of [...sky.scenery.spots, ...sky.cloud.spots]) sky.tricks.spots.add(s);
   sky.tricks.spots.add({

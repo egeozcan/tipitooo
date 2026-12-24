@@ -1,6 +1,6 @@
 // The string behind Gerda: a chain of nodes in the wind. Pure physics, no drawing.
 // Node 0 is Gerda (moved by gerda.js), the last node is the bell, and in between are the places for members.
-import { clamp } from './rig.js';
+import { clamp, distance } from './rig.js';
 
 export const STEP = 0.008; // seconds
 
@@ -8,7 +8,8 @@ const LINK = { normal: 125, first: 160, cow: 150, bell: 60 };
 const DRAG = 0.985;
 const WALL = 80;
 
-const place = (x, y) => ({ x, y, px: x, py: y, vx: 0, vy: 0, speed: 0, member: null });
+// give: how far the string towards the one ahead may be off its proper length. It always comes back to 1.
+const place = (x, y) => ({ x, y, px: x, py: y, vx: 0, vy: 0, speed: 0, give: 1, member: null });
 
 // One wind for the whole game: anticlockwise round an ellipse in the middle of the picture, and always back towards it.
 export function wind(p, { middle, wind: { a, b } }) {
@@ -70,11 +71,23 @@ export class Rope {
   }
 
   settle(map) {
-    for (const n of this.nodes) {
+    for (const n of this.nodes.slice(1)) { // Gerda settles by herself
       Object.assign(n, map(n));
       n.px = n.x;
       n.py = n.y;
     }
+    this.easeIn();
+  }
+
+  // Back from a formation to a free rope.
+  letGo() {
+    this.guide = null;
+    this.easeIn();
+  }
+
+  // Wherever everybody is right now: the string pulls itself together from there without a jerk.
+  easeIn() {
+    this.nodes.forEach((n, i) => { if (i) n.give = distance(n, this.nodes[i - 1]) / this.link(i); });
   }
 
   step(ms) {
@@ -115,6 +128,7 @@ export class Rope {
       n.py = n.y;
       n.x += vx + forces[i].x * STEP * STEP;
       n.y += vy + forces[i].y * STEP * STEP;
+      n.give += (1 - n.give) * 0.025;
     });
     for (let pass = 0; pass < 4; pass++) this.holdTogether();
   }
@@ -164,7 +178,7 @@ export class Rope {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d = Math.hypot(dx, dy) || 1;
-      const wanted = clamp(d, 0.85 * length, length);
+      const wanted = clamp(d, Math.min(0.85, b.give) * length, Math.max(1, b.give) * length);
       if (wanted === d) continue;
       const share = (d - wanted) / d / (lightness(i - 1) + lightness(i));
       a.x += dx * share * lightness(i - 1);

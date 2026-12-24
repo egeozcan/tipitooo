@@ -193,7 +193,7 @@ export function sfx(name, { pitch = 1, vol = 1 } = {}) {
     console.error(`kit.sfx: unknown sound "${name}"`);
     return;
   }
-  synth(({ t }) => SFX[name](t, pitch, vol));
+  if (vol > 0) synth(({ t }) => SFX[name](t, pitch, vol));
 }
 
 const VOICES = {
@@ -222,7 +222,7 @@ function sustain(t, type, f, dur, vol, attack = 0.02) {
 }
 
 export function note(pitch, { ms = 300, type = 'bell', vol = 0.5, delay = 0 } = {}) {
-  synth(({ t }) => (VOICES[type] || VOICES.bell)(t + delay / 1000, freq(pitch), ms / 1000, vol));
+  if (vol > 0) synth(({ t }) => (VOICES[type] || VOICES.bell)(t + delay / 1000, freq(pitch), ms / 1000, vol));
 }
 
 // A sound that goes on until stopped, for things that follow a finger or grow while held.

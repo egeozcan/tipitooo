@@ -59,6 +59,9 @@ export class Input {
     // A touch pointer is captured by whatever it lands on, which would retarget later events.
     try { e.target.releasePointerCapture?.(e.pointerId); } catch { /* not captured */ }
 
+    // A palm resting on the glass must not lock out the finger that pulls, paints or steers.
+    if (this.active?.idleSince !== undefined && this.clock.t - this.active.idleSince > 700) this.release();
+
     const pt = this.point(e);
     const sprite = this.spriteAt(e.target);
     if (sprite) {
@@ -69,8 +72,6 @@ export class Input {
       if (h.hold?.enabled) return this.startHold(sprite, h.hold, e);
       if (h.tap?.enabled) return;
     }
-    // A palm resting on the glass must not lock out the finger that paints or steers.
-    if (this.active?.raw && this.clock.t - this.active.movedAt > 700) this.release();
     if (this.active) return;
     for (const tr of this.traces) {
       if (tr.enabled && tr.canStart(pt)) {
@@ -86,9 +87,9 @@ export class Input {
     for (const r of this.raw) {
       if (!r.enabled) continue;
       const action = {
-        id: e.pointerId, last: pt, raw: true, movedAt: this.clock.t, from: pt,
+        id: e.pointerId, last: pt, idleSince: this.clock.t, from: pt,
         move: p => {
-          if (dist(p, action.from) > 8) { action.from = p; action.movedAt = this.clock.t; }
+          if (dist(p, action.from) > 8) { action.from = p; action.idleSince = this.clock.t; }
           if (r.enabled) r.move?.(p);
         },
         up: p => r.up?.(p),
@@ -211,8 +212,10 @@ export class Input {
     const action = {
       id: e.pointerId,
       last: pt,
+      idleSince: this.clock.t, // only until it really moves: a piece in the hand stays in the hand
       move: p => {
         moved = Math.max(moved, dist(p, start));
+        if (moved >= 14) action.idleSince = undefined;
         sprite.set({ x: p.x + offset.x, y: p.y + offset.y });
         if (opts.onMove) opts.onMove(p, target(p));
       },

@@ -10,7 +10,7 @@ const FORBIDDEN = [
   [/\b(setTimeout|setInterval|requestAnimationFrame)\b/, 'use kit.after / kit.every / kit.frame'],
   [/\bMath\.random\b/, 'use kit.rand / kit.int / kit.pick / kit.chance'],
   [/\b(Date\.now|new Date|performance\.now)\b/, 'use kit.frame time'],
-  [/\b(window|globalThis|localStorage|fetch|speechSynthesis|AudioContext)\s*[.(]/, 'games only talk to the kit'],
+  [/(?<![.\w])(window|globalThis|localStorage|speechSynthesis)\s*\.|(?<![.\w])(fetch|AudioContext)\s*\(/, 'games only talk to the kit'],
   [/\bdocument\./, 'games only talk to the kit'],
   [/\baddEventListener\b/, 'use kit.tap / drag / hold / trace / pointer'],
   [/https?:\/\/(?!www\.w3\.org)/, 'no external resources'],

@@ -130,6 +130,8 @@ export async function play({ how, limit, clumsy = false, turning = false, every 
       doneAt = t;
       lastDone = progress[0];
       if (!won) { await hand.pass(750); await shoot(`round${lastDone}`); }
+      // Every round and the finale get a burst of mashing, not just the start.
+      if (clumsy && !won) { waits.busy = true; await mash(6000, how); continue; }
     }
     if (every && t > nextShot) { await shoot(`t${String(Math.round(t / 1000)).padStart(3, '0')}`); nextShot = t + every; }
     if (won) {

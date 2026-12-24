@@ -112,7 +112,8 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
   `{t, length, pointAt(t), move(), enabled, off()}`. Lifting keeps progress; the child resumes near where they stopped. It draws nothing:
   you draw the trail from `t`. `d` is SVG path data in stage units. `move()` is ready to return from `nextMove`.
 - `kit.pointer({down(pt), move(pt), up(pt)})`: raw single-finger input anywhere on the stage, in stage units (painting, steering). `{enabled, off()}`.
-  A finger that rests still for 0.7 s gives way to a new one (so a palm can't block painting): expect an `up` followed by a `down`.
+  A finger that rests still for 0.7 s gives way to a new one, so a palm can't block painting: expect an `up` followed by a `down`.
+  The same goes for a drag that hasn't moved yet.
   It only hears touches that don't land on a sprite with an enabled tap, hold or drag.
 - `kit.near(a, b, r)`: distance test between two things with x and y.
 
@@ -123,7 +124,7 @@ It is called often and must have no side effects. It powers two things:
 
 1. **The hint hand.** After about 7 s without a touch, or after `kit.miss()` is called twice, a ghost hand demonstrates the move.
    Time with nothing to do (`null`) or with a finger on the glass doesn't count as idle, and a new move always gets at least 3.5 s first.
-   `kit.showHint()` shows it right away.
+   The hand follows a moving target and leaves when the move is over. `kit.showHint()` shows it right away; `kit.hinting` tells whether it is there.
 2. **The test robot**, which plays the whole game by performing these moves with real touches. If the robot can't win, the game isn't finished.
 
 Return one of: `{ tap: thing }`, `{ drag: [thing, thing, …] }`, `{ path: [pt, pt, …] }`, `{ hold: thing, ms }`,
@@ -133,7 +134,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 
 | | |
 |---|---|
-| `kit.say(text, {queue})` | speaks as Tipi; interrupts the previous line unless `queue`. Returns a promise for when it ends (it also resolves when there is no voice or it is muted). Don't make the child wait for it. Keep all lines in one `const LINES` object at the top of the file |
+| `kit.say(text, {queue})` | speaks as Tipi; interrupts the previous line unless `queue`. Returns a promise for when it ends (it also resolves when there is no voice or it is muted). Don't make the child wait for it. `kit.talking` tells whether a line is still being spoken (estimated). Keep all lines in one `const LINES` object at the top of the file |
 | `kit.instruction(text, {queue, silent})` | says it (unless `silent`) **and** makes it what the voice button repeats. Call it whenever the task changes |
 | `kit.sfx(name, {pitch=1, vol=1})` | `pop tap grab drop boing whoosh ding sparkle splash chomp giggle snore sneeze squeak thud slide click bubble yay toot munch pluck shaker drum hum rustle` |
 | `kit.note(pitch, {ms=300, type='bell', vol=.5, delay=0})` | `'C4'`, `'F#5'` or Hz. Types: `bell marimba flute bass pluck organ choir brass` |
@@ -142,7 +143,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 | `kit.progress(done, total)` | the dots at the top |
 | `kit.cheer(text?)` | end of a round: sparkles, jingle, short varied praise. About 1.2 s. Promise |
 | `kit.miss(sprite?)` | a wrong try: soft sound, shakes the sprite gently, counts towards the hint. You add the funny reaction |
-| `kit.win()` | the end: Tipi toots, confetti, sticker, play-again and home buttons. Call it once, after your finale |
+| `kit.win()` | the end: Tipi toots, confetti, sticker, play-again and home buttons. Call it once, after your finale. Your last line is heard to the end |
 | `kit.sparkle(x, y, {color, n})` `kit.confetti()` `kit.ring(x,y,{color})` `kit.puff(x,y,{color,n})` | effects |
 
 ## Time and chance

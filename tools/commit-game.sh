@@ -5,7 +5,8 @@
 set -e
 cd "$(dirname "$0")/.."
 id=$1
-msg=$2
+# The two lines below are added here, so drop them if the message already has them.
+msg=$(printf '%s\n' "$2" | sed -e '/^Co-Authored-By:/d' -e '/^Claude-Session:/d')
 [ -d "games/$id" ] && [ -n "$msg" ] || { echo 'Usage: tools/commit-game.sh <id> "<message>"' >&2; exit 2; }
 exec 9>.git/commit-game.lock
 flock 9

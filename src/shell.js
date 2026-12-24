@@ -77,7 +77,8 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
     view.firstChild.append(card);
     sfx('toot');
     ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => note(n, { delay: 750 + i * 110, type: 'bell', vol: 0.35 }));
-    kit.say(kit.pick(['Tipi-tooo! You got a sticker!', 'Tipi-tooo! What a team!', 'Tipi-tooo! That was great!']));
+    // Queued, so the game's last line is heard to the end.
+    kit.say(kit.pick(['Tipi-tooo! You got a sticker!', 'Tipi-tooo! What a team!', 'Tipi-tooo! That was great!']), { queue: true });
     card.querySelector('.again').addEventListener('click', () => { sfx('pop'); begin(module); });
     card.querySelector('.done').addEventListener('click', () => { sfx('tap'); onExit(); });
   }

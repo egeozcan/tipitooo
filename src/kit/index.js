@@ -80,7 +80,19 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     const sprite = stage.add(art.hand(), { x: first.x + 60, y: first.y + 90, opacity: 0, layer: 'fx' });
     const mine = (hint = { sprite });
     const gone = () => hint !== mine;
+    // The hand never points at yesterday's news: it follows a moving target and leaves when the task is over.
+    let landed = false, missing = 0;
+    const stopWatching = clock.frame(dt => {
+      if (gone()) return stopWatching();
+      const live = currentMove();
+      missing = live?.kind === move.kind ? 0 : missing + dt;
+      if (missing > 300) return hideHint();
+      if (missing || move.kind === 'drag') return;
+      Object.assign(first, live.points[0]);
+      if (landed) sprite.set(first);
+    });
     await sprite.to({ x: first.x, y: first.y, opacity: 1 }, 420);
+    landed = true;
     for (let i = 0; i < 2 && !gone(); i++) {
       sprite.set({ x: first.x, y: first.y, scale: 1 });
       await sprite.to({ scale: 0.86 }, 200);
@@ -161,6 +173,7 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     thaw: () => { lastTouch = clock.t; input.thaw(); },
     nextMove: fn => { nextMove = fn; },
     showHint: () => { hideHint(); showHint(); },
+    get hinting() { return !!hint; },
 
     // time and chance
     now: () => clock.t,
@@ -186,6 +199,7 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
 
     // sound
     say,
+    get talking() { return clock.t < sayUntil; },
     instruction: (text, o) => { instruction = text; return o?.silent ? Promise.resolve() : say(text, o); },
     sfx: audio.sfx,
     note: audio.note,

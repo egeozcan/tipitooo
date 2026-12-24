@@ -87,7 +87,8 @@ function report(id, label, run, r) {
   const info = r.won ? `${r.moves} moves, ${r.seconds} s of game time (rounds ${r.rounds.join('/')} s), first move after ${((r.first || 0) / 1000).toFixed(1)} s, longest wait ${(r.longest / 1000).toFixed(1)} s` : `NOT WON after ${r.moves} moves`;
   const lines = [`${ok ? 'ok  ' : 'FAIL'} ${id} [${label}] ${info}`];
   [...new Set(run.errors)].slice(0, 6).forEach(e => lines.push(`     error: ${e}`));
-  if (r.longest > 5000) lines.push('     warning: the child has nothing to do for over 5 s at some point');
+  // On the real clock a busy machine stretches every wait.
+  if (r.longest > (run.how.virtual ? 5000 : 8000)) lines.push('     warning: the child has nothing to do for over 5 s at some point');
   if (r.first > 6000) lines.push('     warning: more than 6 s before the child can do anything');
   [...r.warnings].slice(0, 6).forEach(w => lines.push(`     warning: ${w}`));
   return { ok, lines };
@@ -176,7 +177,7 @@ async function scenario(id, label, { view = 'tablet', seed, virtual, again = fal
     const first = await playOnce();
     if (!again || !first.won) return first;
     // A game that keeps state in its module, or can't handle what it saved, breaks on the second play.
-    await run.page.evaluate(() => { document.querySelector('.again').click(); });
+    await run.page.evaluate(() => { document.querySelector('.won .again').click(); });
     return playOnce();
   };
   const r = await Promise.race([

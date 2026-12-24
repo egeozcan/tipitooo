@@ -185,17 +185,21 @@ export function createChicks(kit, { layout, pony, stack, sounds }) {
       c.bubble = bubble;
       kit.sfx('bubble', { pitch: 1.3, vol: 0.4 });
       bubble.sprite.to({ scale: 1 }, 380, 'back');
-      kit.after(ms, () => {
-        bubble.sprite.to({ scale: 0 }, 260).then(() => {
-          bubble.sprite.remove();
-          if (c.bubble === bubble) c.bubble = null;
-        });
-      });
+      kit.after(ms, () => chicks.wake(c, bubble));
+    },
+    // Its bubble (or only this one, if there is a newer one by now) goes away.
+    async wake(c, bubble = c.bubble) {
+      if (!bubble || c.bubble !== bubble || bubble.leaving) return;
+      bubble.leaving = true;
+      await bubble.sprite.to({ scale: 0 }, 160);
+      bubble.sprite.remove();
+      c.bubble = null;
     },
 
     // He is on its bale but goes on: it hops onto his rump, always one beat too slow.
     hopOn(c) {
       if (c.state !== 'stuck') return;
+      chicks.wake(c);
       c.state = 'busy';
       c.happy = true;
       chicks.leap(c, () => rumpPoint(), 220, 50);
@@ -213,6 +217,7 @@ export function createChicks(kit, { layout, pony, stack, sounds }) {
     },
 
     async rescue(c) {
+      chicks.wake(c);
       c.state = 'busy';
       c.happy = true;
       c.knees = 0;

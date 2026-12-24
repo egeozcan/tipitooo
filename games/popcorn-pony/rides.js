@@ -9,7 +9,6 @@ const BITE = 130;
 const BEAT = { alone: 850, poked: 1400, rest: 150, inhale: 300, burst: 100 };
 const AFTER_DING = { first: 1400, usual: 400 };
 const VOICE_LEAD = 180; // speech starts late
-const NO_CHOPPING = 700; // landings closer than this skip their spoken number
 const OTHER = { earL: 'earR', earR: 'earL' };
 const COB_SCALE = 0.72;
 const HOLD = -48; // he holds a cob at a slant, so that his tummy stays in sight
@@ -128,6 +127,8 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
 
   function burst(ears, j, { flight, spot, big = false }) {
     beat.standing = false;
+    const waiting = chicks.at(spot);
+    if (waiting) chicks.wake(waiting); // he is coming, and no dream may hide him
     sounds.pop(j, big);
     for (const ear of ears) {
       const tip = pony.earTip(ear);
@@ -140,11 +141,10 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
     pffs = 0;
   }
 
-  // The number is spoken a little before he lands, and never chops off the one before.
-  function speak(j, flight, last) {
-    const close = now + flight - beat.landing < NO_CHOPPING;
-    if (close && !last) return;
-    kit.after(close ? flight : flight - VOICE_LEAD, () => talk.count(j));
+  // The number is spoken a little before he lands. However fast he is poked, at least 510 ms lie between two
+  // landings (250 to the POP, 260 in the air): time enough for a word, so every number is said, from "One!" on.
+  function speak(j, flight) {
+    kit.after(flight - VOICE_LEAD, () => talk.count(j));
   }
 
   function touchDown(j, spot, trick) {
@@ -203,7 +203,7 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
       await inhale(ear);
       if (passenger) chicks.thrownOff(passenger);
       burst([ear], j, { flight: trick.f, spot });
-      if (counted) speak(j, trick.f, last);
+      if (counted) speak(j, trick.f);
       await pony.fly(spot, trick);
       landed(trickFor(j + 1).f);
       touchDown(j, spot, trick);
@@ -278,7 +278,7 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
       },
     };
     let breath = -1;
-    kit.after(850, () => talk.after(LINES.sleepy));
+    kit.after(700, () => talk.after(LINES.sleepy));
     kit.after(620, () => { const c = chicks.dreamers()[0]; if (c) chicks.peep(c, { pitch: 0.6, vol: 0.5 }); });
     await until(kit, () => {
       const age = now - since;
@@ -289,7 +289,7 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
         if (breath === 2) pony.lookAt(point);
       }
       pony.ear(ear, { fill: (0.32 + 0.3 * (0.5 - 0.5 * Math.cos((age / 700) * Math.PI * 2))) * loud, turn: -112 + 9 * Math.sin((age / 700) * Math.PI * 2) });
-      return awake || age > 2600;
+      return awake || age > 2700; // so that Tipi can finish his sentence
     });
     snoring = null;
     kit.sfx('squeak');
@@ -300,7 +300,7 @@ export function createRides(kit, { layout, pony, manners, stack, chicks, popcorn
     await inhale(ear);
     if (passenger) chicks.thrownOff(passenger);
     burst([ear], j + 2, { flight: 560, spot, big: true });
-    speak(j, 560, true);
+    speak(j, 560);
     audience.look(null);
     await pony.fly(spot, { f: 560, air: 'kick', spin: 360 }, { back: true, height: 150 });
     landed(0);

@@ -99,7 +99,8 @@ export function createWinter(kit, farm, tints) {
     // The sledge races through the picture and the chicks fly up onto Dumpling's back.
     async pyramid() {
       let k = 0;
-      const at = () => ({ x: lerp(stage.view.x - 160, stage.view.x + stage.view.w + 260, k), y: layout.place().finish.y + 8 });
+      const from = { x: sledge.sprite.x, y: sledge.sprite.y }; // where it came to rest
+      const at = () => ({ x: lerp(from.x, stage.view.x + stage.view.w + 260, k), y: lerp(from.y, layout.place().finish.y + 8, Math.min(1, k * 3)) });
       sledge.follow(() => ({ ...at(), rot: 0, scale: SLEDGE }));
       sounds.wheee();
       const jobs = chicks.all.map(async (c, i) => {

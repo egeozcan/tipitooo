@@ -46,7 +46,7 @@ land(t):  landing = t;  popAt = queued ? t + 250 : t + (poked ? 1400 : 850) - f;
 poke():   poked = true;  standing && now >= landing + 150 ? popAt = min(popAt, now + 100) : { queued = true; jiggle; pff }
           // standing but too early: popAt = landing + 250
 ```
-- **Fast poking must not chop the words.** If a landing comes less than 700 ms after the one before, its spoken number is skipped; note and tag still count it. The last number of a ride is always spoken (if it came that fast, exactly at the landing).
+- **Every number is spoken, "One!" included, however fast he is poked.** The beat takes care of the words: at least 250 ms to the POP and 260 ms in the air lie between two landings, so 510 ms, time enough to say one number. No number is ever skipped.
 - A five-kernel ride takes 5.5 s by itself and 4.4 s when poked, with the child doing every pop.
 ### Every number has its own trick
 So the child wants to try each cob "to see what it does". The stop pose is the pose of the last number.
@@ -103,10 +103,10 @@ Dumpling stands in the yard, mid-bow, the cow watching. The bobble-hat chick is 
 ### Round 4: two cobs (about 30 s). New: no single cob is enough
 - The smallest chick drags its sledge, bump, bump, right to the top bale T. First play T = 5, tray **{4, 1, 3, 2}**, four cobs. "So high! This one needs two cobs!"
 - Whichever cob comes first, exactly one partner fits. After the first stop, `ladder` shows the gap and he pats his empty tummy: "More! How many more?"
-- Rescue, then the recap: all T bales light up in turn (140 ms each) while Tipi says "Three and two make five!" (the real numbers; up to three cobs are named, with more it is "Five pops!").
-- The slide down is on the sledge, far too small for his bottom, with a pyramid of five chicks on his back. Later plays: the stack grows first. The bales squeeze together (500 ms) and new ones thud on top, continuing the scale: T = 6 {5,1,4,2} or T = 7 {5,2,4,3}. The sledge ride takes the extra bales down with it, thud, thud, and the stack is back to five for the finale.
+- Rescue, then the recap: all T bales light up in turn (1300 ms together) while Tipi says "Three and two make five!" as the praise of this round. Only the cobs that brought him to where he stands are named: one that flew past the chick, so that he slid back, does not count. (Up to three cobs are named, with more it is "Five pops!".) The slide and the giant cob wait until the last bale has lit up.
+- Then the slide down, on the sledge, far too small for his bottom, with a pyramid of five chicks on his back. Later plays: the stack grows first. The bales squeeze together (500 ms) and new ones thud on top, continuing the scale: T = 6 {5,1,4,2} or T = 7 {5,2,4,3}. The sledge ride takes the extra bales down with it, thud, thud, and the stack is back to five for the finale.
 ### Finale: the giant cob (about 50 s)
-1. **Feed, 5 s.** The tray is empty (a small cob still in the child's hand bursts into one popcorn when let go); the chicks hop off and line up along the yard with their sledge. They sigh up at the sky, and one big shared snow bubble (260 x 160) floats over all five for 2.5 s. Meanwhile a giant cob (two rows of five kernels, 320 x 170) rolls in: "Ooh, the giant cob! Feed him!"
+1. **Feed, 5 s.** The tray is empty (a small cob still in the child's hand bursts into one popcorn when let go); the chicks hop off and line up along the yard with their sledge. They sigh up at the sky, and one big shared snow bubble (260 x 160) floats over all five for 2.5 s, or until he takes the giant cob: no bubble ever hides him, and a chick's own bubble goes as soon as he jumps to its bale. Meanwhile a giant cob (two rows of five kernels, 320 x 170) rolls in: "Ooh, the giant cob! Feed him!"
 2. **Munch, 2 s.** Two typewriter rows, two `ding`s. Pony and belly swell to 1.25 of his size, ten lumps in two rows of five. The bales rattle.
 3. **Ten pops,** everybody counts, each chick jumping on its numbers: "One! Two! ..." He climbs the five bales, thinner by .05 per pop, then roof (6), weathervane (7, spins once with it), cloud A (8), cloud B (9), getting smaller with the distance. Up to nine he stays in the picture, ears and all (section 7). Beat and pokes as in section 3. The tags stay on.
 4. **Ten.** Both ears at once, the biggest POP, `slide` pitch 1.2, and for the first time ever he shoots **out of the top of the picture**: up to `stage.view.y - 200` in 700 ms, not just past y 0, because a phone in portrait shows much more sky.
@@ -124,7 +124,7 @@ Dumpling stands in the yard, mid-bow, the cow watching. The bobble-hat chick is 
 - **Too few** (he stops below a chick): a proud ta-daa, then he sees the chick and stretches a hoof up; it stretches a wing down; they don't reach. The missing bales flash one by one (`ladder`): the gap is what the child needs next. He stays where he is, so nothing is lost. No line ever names a mistake, only what happened and what is missing.
 - **Too many:** the chick hops on, is popped off again, and he goes on up, to the top bale, the roof, the weathervane (one turn, dizzy) or a cloud: a ta-daa to nobody. He looks around, spots the chick far below, "oh!", slips and slides. The chick jumps over him as he shoots past. After the slide: `kit.miss(chick)`.
 - **Help** counts the rides since the last rescue in this round (round 4: without the first cob, which always stops short). Once on, it stays on until the round ends; the count starts again after a rescue.
-  - **Two rides without a rescue: match by eye.** As soon as a cob is held, kernel and bale light up **together**, one pair after another (220 ms), kernel 1 with his next bale and so on, tags included, and the bales it would reach stay puffed up while it is held (above the stack, roof, vane or cloud wobble instead). The child sees "this cob goes to there". Tipi counts these pairs and the pops aloud, and the right cob hops every 3 s.
+  - **Two rides without a rescue: match by eye.** As soon as a cob is held, kernel and bale light up **together**, one pair after another (560 ms, so that each number is heard whole), kernel 1 with his next bale and so on, tags included, and the bales it would reach stay puffed up while it is held (above the stack, roof, vane or cloud wobble instead). The child sees "this cob goes to there". Tipi counts these pairs and the pops aloud, and the right cob hops every 3 s.
   - **Three rides without a rescue: any cob is right.** All cobs, one in the hand included, turn into the exact number from where he stands, kernels popping in or out one by one, so the next feed rescues, whatever it is. The child still counts it and sees it fit.
 - **A child who can't count yet still learns it here:** round 1 gives one pop, then two; the chick climbs with one note per bale; every ride is counted with tag, note and voice; a wrong cob shows its own amount; bales can be counted by touch; the match by eye ends in the same spoken count. By the finale they have heard and seen about fifteen counted pops and say the ten along.
 
@@ -145,20 +145,20 @@ Dumpling stands in the yard, mid-bow, the cow watching. The bobble-hat chick is 
 | | landscape 1200x800 | portrait 800x1200 |
 |---|---|---|
 | ground line G | y 600 | y 880 |
-| his start (spot 0) | (120, 600) | (95, 880) |
-| stack with N bales up: x range, column width w | 245-995, 750 / N (N=5: 150) | 140-790, 650 / N (N=5: 130) |
+| his start (spot 0) | (120, 600) | (90, 880) |
+| stack with N bales up: x range, column width w | 245-995, 750 / N (N=5: 150) | 140-740, 600 / N (N=5: 120): on the top bale his nose ends before x 800, the edge of a phone |
 | step height h | 350 / N (70) | 500 / N (100) |
 | spot i (tread centre), i = 1..N | (245 + w(i - .5), 600 - h i) | (140 + w(i - .5), 880 - h i) |
-| his size s in yard and on the stack, N = 5 / 6 / 7 | 1 / .8 / .7 | .9 / .8 / .7 |
-| spots N+1 to N+4 (x, y, s): roof | (1090, 235, .8) | (690, 305, .8) |
+| his size s in yard and on the stack, N = 5 / 6 / 7 | 1 / .8 / .7 | .85 / .8 / .7 |
+| spots N+1 to N+4 (x, y, s): roof | (1090, 235, .8) | (684, 281, .8) |
 | weathervane | (1010, 150, .55) | (650, 215, .65) |
 | cloud A | (800, 140, .5) | (430, 190, .55) |
 | cloud B | (610, 118, .42) | (230, 150, .45) |
 | 3 cobs | (230, 730) (600, 730) (970, 730) | (200, 1010) (600, 1010) (400, 1140) |
 | 4 cobs | y 730, x 155 452 748 1045 | (200, 1010) (600, 1010) (200, 1140) (600, 1140) |
-| giant cob | (640, 710) | (400, 1070) |
-| audience (feet): cow, duck 1, duck 2 | (1105, 600) (1035, 622) (1180, 626) | (130, 660) (250, 668) (45, 668), behind a fence on the hill, scale .8 |
-| chicks lined up in the finale; shared bubble | y 618, x 230 + 62 i, scale .8; (354, 460) | y 896, x 210 + 62 i; (334, 745) |
+| giant cob | (690, 700) | (385, 1060) |
+| audience (feet): cow, duck 1, duck 2 | (1105, 600) (1035, 622) (1180, 626) | (130, 660) (250, 668) (45, 668), behind a fence on the hill, scale .8; fence and audience stand behind the hay |
+| chicks lined up in the finale; shared bubble | y 686, x 190 + 62 i, scale .8, so that the tag on bale 1 stays in sight; (400, 440) | y 950, x 210 + 62 i; (352, 716) |
 | drifts for the ears | (330, 700) (600, 715) (880, 700) | (210, 1050) (400, 1090) (600, 1050) |
 | final ta-daa | (600, 760), scale 1.5 | (400, 1150), scale 1.5 |
 
@@ -197,7 +197,7 @@ Count words, one per pop (rounds 1, 2, finale, or help): "One!" to "Ten!"
 | too many | anywhere: "Whoosh! Right past the chick!" · only on the roof: "Wheee! All the way to the roof!" · only on the vane: "Round he goes! And down again!" · only on a cloud: "He's up on a cloud!" |
 | finale | "Ooh, the giant cob! Feed him!" · "Is that ... snow?" · "It's snowing popcorn! Pop it!" · "The chicks have their snow!" · "Whose ears are those?" · "Ta-daa!" |
 
-**The answer of a count is always heard whole.** Everything Tipi says after the last number of a ride goes out with `{queue: true}` ("Three pops!" and only then "One more chick! How many more?"). `kit.cheer` and `kit.instruction` cannot queue, they interrupt: a cheer therefore comes 1.2 s after a last number at the earliest (pose, leap and climbing on fill that time), and the line of a new round only when he is ready to eat and the promise of the last `say` has resolved.
+**The answer of a count is always heard whole.** Everything Tipi says after the last number of a ride goes out with `{queue: true}` ("Three pops!" and only then "One more chick! How many more?"). Only "Three pops!" cuts in, because it answers whatever Tipi was asking. `kit.cheer` cannot queue, so it waits until the last line is over (`talk.quiet()`), and the line of a new round waits for the cheer: `talk.cheer()` counts its speaking time, as the kit does not report it.
 `kit.instruction` speaks the first line of each round, the giant cob line, "It's snowing popcorn! Pop it!" and "Whose ears are those?", so the voice button always repeats what there is to do.
 
 **Sounds:** kit `munch bubble ding pop thud slide whoosh giggle squeak rustle tap`, `snore` at vol .25. Peep = `squeak` pitch 1.6. Moo = `toot` pitch .45. No background music: notes, pops and the child's own voice need the room. Synths:

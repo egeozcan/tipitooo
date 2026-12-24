@@ -34,6 +34,7 @@ export async function playFinale(kit, farm, plays, ride) {
   const { tones, tints } = corn(kit, plays < 3 ? plays : kit.int(0, 2));
   const place = () => layout.place();
   let move = () => null; // what the child can do right now
+  let taken = false; // Dumpling has the giant cob
   kit.nextMove(() => move());
   farm.riding = true;
 
@@ -50,7 +51,7 @@ export async function playFinale(kit, farm, plays, ride) {
   async function gather() {
     farm.tray.clear(held => popcorn.drop(held.sprite));
     ride.then(lineUp);
-    await kit.wait(200);
+    await until(kit, () => pony.k < layout.bales); // the recap has the stage to itself
     const giant = stage.add(giantCobSvg(kit, tones), { x: stage.view.x + stage.view.w + 300, y: place().giant.y, scale: place().giant.scale, layer: 'front' });
     await Promise.all([rollIn(giant), ride]);
     talk.task(LINES.giant);
@@ -65,18 +66,25 @@ export async function playFinale(kit, farm, plays, ride) {
     chicks.all.forEach((c, i) => kit.after(i * 130, () => chicks.lineUp(c, i)));
     kit.after(1000, () => {
       chicks.all.forEach(c => chicks.lookUp(c));
-      sharedDream(2500);
+      if (!taken) dreamOfSnow();
     });
     kit.after(1350, () => chicks.peep(chicks.all[4], { pitch: 0.7, vol: 0.5 }));
   }
 
-  function sharedDream(ms) {
+  // The dream is over as soon as the show begins: nothing may hide Dumpling.
+  async function dreamOfSnow() {
+    const bubble = sharedDream(), end = kit.now() + 2500;
+    await until(kit, () => taken || kit.now() > end);
+    await bubble.to({ scale: 0 }, 260);
+    bubble.remove();
+  }
+
+  function sharedDream() {
     const bubble = stage.add(bubbleSvg(kit), { ...place().dream, scale: 0 });
     kit.sfx('bubble', { pitch: 0.8 });
     bubble.to({ scale: 2.1 }, 450, 'back');
     bubble.float(6, 2000);
     kit.onLayout(() => { if (!bubble.removed) bubble.set(place().dream); });
-    if (ms) kit.after(ms, () => bubble.to({ scale: 0 }, 260).then(() => bubble.remove()));
     return bubble;
   }
 
@@ -93,7 +101,6 @@ export async function playFinale(kit, farm, plays, ride) {
   }
 
   async function handedOver(giant) {
-    let eaten = false;
     const home = () => ({ x: place().giant.x, y: place().giant.y });
     const fed = new Promise(resolve => {
       const ctl = kit.drag(giant, {
@@ -106,14 +113,14 @@ export async function playFinale(kit, farm, plays, ride) {
           tones.forEach((_, i) => kit.after(i * 70, () => sounds.bale(i + 1, 0.2)));
         },
         onDrop() {
-          eaten = true;
+          taken = true;
           resolve();
           return true;
         },
       });
       kit.onLayout(() => {
         ctl.home = home();
-        if (!eaten && !giant.dragging) giant.set(home());
+        if (!taken && !giant.dragging) giant.set(home());
       });
     });
     const nudge = kit.every(3000, () => { if (!giant.dragging) giant.squash(); });
@@ -181,7 +188,7 @@ export async function playFinale(kit, farm, plays, ride) {
     move = () => null;
     const falling = createSnow(kit, { tints, onPop: point => winter.popped(point) });
     rides.burst(['earL', 'earR'], 10, { flight: 700, spot: pony.k + 1, big: true });
-    talk.count(10);
+    kit.after(150, () => talk.count(10)); // so that "Nine!" is over
     kit.sfx('slide', { pitch: 1.2 });
     const start = layout.spot(pony.k);
     pony.pose('wide', 'normal');
@@ -238,7 +245,7 @@ export async function playFinale(kit, farm, plays, ride) {
 
   // The dream swells over the five chicks and bursts; its flakes tumble out as popcorn.
   async function wishComesTrue(snow) {
-    const wish = sharedDream(0);
+    const wish = sharedDream();
     await kit.wait(650);
     await wish.to({ scale: 2.6 }, 300);
     kit.sfx('bubble', { pitch: 1.4 });

@@ -3,7 +3,7 @@ import { createCob } from './cob.js';
 import { until } from './motion.js';
 
 const TUNE_STEP = 110;
-const PAIR_STEP = 220;
+const PAIR_STEP = 560; // time enough to say a number and to look from kernel to bale
 
 // mode() tells how much a held cob explains: 'tune', 'light' (bales light up too) or 'match' (one pair after another, counted).
 export function createTray(kit, { layout, pony, manners, stack, sounds, talk, mode }) {

@@ -14,7 +14,6 @@ import { createRides } from './rides.js';
 import { createSounds } from './sounds.js';
 import { createStack } from './stack.js';
 import { createTalk } from './talk.js';
-import { count } from './lines.js';
 
 const NEAR_FINGER = 75;
 
@@ -29,18 +28,16 @@ export function createFarm(kit) {
 
   // Touches on nothing in particular end up on the ground, the lowest thing there is.
   const ground = stage.add('<rect x="-1500" y="-1500" width="4200" height="4200" fill="transparent"/>', { layer: 'back' });
+  const fence = stage.add('');
   const stack = createStack(kit, layout, sounds);
   const stackTouch = stage.add('');
   const yard = stage.add('');
-  const fenceSprite = stage.add('');
   // Night and snow of the finale go in front of the farm, but behind popcorn, chicks and Dumpling.
   const dusk = stage.add(`<rect x="-1500" y="-1500" width="4200" height="4200" fill="${kit.color.grape.shade}" pointer-events="none"/>`, { opacity: 0 });
   dusk.el.setAttribute('display', 'none');
   const settled = stage.add('');
   const pony = createPony(kit, layout);
   const audience = createAudience(kit, { layout, pony, sounds });
-  // The audience stands behind the fence, and behind everything on the stack.
-  for (const w of [audience.cow, ...audience.ducks]) fenceSprite.el.parentNode.insertBefore(w.sprite.el, fenceSprite.el);
   const popcorn = createPopcorn(kit, layout, pony.shadow);
   stack.tagsAbove = pony.shadow;
   const chicks = createChicks(kit, { layout, pony, stack, sounds });
@@ -56,13 +53,20 @@ export function createFarm(kit) {
     const place = layout.place();
     stage.background(sceneSvg(kit, place));
     yard.art(yardSvg(kit, place));
-    fenceSprite.art(fenceSvg(kit, place.fence));
+    fence.art(fenceSvg(kit, place.fence));
+    seatAudience();
     stackTouch.art(`<path d="${stairs()}" fill="transparent"/>`);
     stack.rebuild();
     audience.rebuild();
     popcorn.relayout();
     farm.tray?.relayout();
   });
+
+  // On a wide screen they watch from the yard, on a tall one from the hill far behind fence and hay.
+  function seatAudience() {
+    const behind = stage.portrait ? fence.el : dusk.el;
+    for (const w of [audience.cow, ...audience.ducks]) behind.parentNode.insertBefore(w.sprite.el, behind);
+  }
 
   // The outline of the whole stack as one touch area.
   function stairs() {
@@ -94,13 +98,12 @@ export function createFarm(kit) {
 
   // Every bale answers with its note, and with how many pops it takes to get there.
   function tapBale(pt) {
-    const { stack: { x, w } } = layout.place();
-    const i = Math.max(1, Math.min(layout.bales, Math.ceil((pt.x - x) / (w / layout.bales))));
+    const i = layout.baleAt(pt.x);
     stack.press(i);
     popcorn.hopOnBale(i);
     if (farm.riding || i <= pony.k) return;
     stack.tag(i, i - pony.k, 1500);
-    kit.say(count(i - pony.k));
+    talk.count(i - pony.k);
   }
 
   return farm;

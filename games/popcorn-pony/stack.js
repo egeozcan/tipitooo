@@ -129,7 +129,8 @@ export function createStack(kit, layout, sounds) {
       const old = layout.bales;
       for (let i = old + 1; i <= n; i++) addColumn(i).fall = 1400;
       kit.sfx('slide', { pitch: 0.7, vol: 0.5 });
-      await layout.growTo(n, 500);
+      layout.bales = n;
+      await layout.resize(500);
       for (let i = old + 1; i <= n; i++) await drop(columns[i], i);
     },
     // Back to five: the extra piles tumble down with the sledge.
@@ -137,12 +138,14 @@ export function createStack(kit, layout, sounds) {
       for (let i = layout.bales; i > n; i--) {
         const { sprite } = columns[i];
         columns.length = i;
+        layout.bales = i - 1;
+        stack.untag(i);
         kit.sfx('thud', { pitch: 1.1 });
         kit.puff(sprite.x, sprite.y + 120, { color: kit.color.sand.base });
         sprite.to({ y: sprite.y + 700, rot: 25, opacity: 0 }, 420, 'in').then(() => sprite.remove());
         await kit.wait(140);
       }
-      await layout.growTo(n, 400);
+      await layout.resize(400);
     },
   };
 

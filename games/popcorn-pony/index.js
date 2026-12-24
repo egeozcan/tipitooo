@@ -10,6 +10,7 @@ const PARTS = 5; // four rounds and the finale
 export default async function start(kit) {
   const plays = kit.load('plays', 0);
   const farm = createFarm(kit);
+  const { talk } = farm;
   farm.sledge = createSledge(kit, farm);
   const rounds = createRounds(kit, farm, plays);
   kit.nextMove(rounds.nextMove);
@@ -18,7 +19,8 @@ export default async function start(kit) {
   for (const [i, round] of [one, two, three, four].entries()) {
     kit.progress(i, PARTS);
     const praise = await round();
-    kit.cheer(praise); // the next chick is already climbing meanwhile
+    await talk.quiet(); // the last answer first, then the praise
+    talk.cheer(praise); // the next chick is already climbing meanwhile
   }
   kit.progress(4, PARTS);
 

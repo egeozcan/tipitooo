@@ -38,23 +38,25 @@ function hills(kit, { far, near }) {
 const bush = ({ art }, x, y, r, tone) =>
   `<path transform="translate(${x} ${y})" d="${art.leafy(r, 9)}" fill="${tone.bush}"/><path transform="translate(${x - r * 0.08} ${y - r * 0.1})" d="${art.leafy(r * 0.86, 9)}" fill="${tone.shade}"/>`;
 
-export const fenceSvg = (kit, { from, to, y }) => {
+const fencePosts = ({ from, to }) => Array.from({ length: Math.floor((to - from) / 82) + 1 }, (_, i) => from + i * 82);
+
+export const fenceSvg = (kit, fence) => {
+  const { from, to, y } = fence;
   const { color, mix } = kit;
   const wood = mix(color.sand.light, color.stone.light, 0.35), shade = mix(wood, color.cocoa.base, 0.28);
-  const posts = Array.from({ length: Math.floor((to - from) / 82) + 1 }, (_, i) => from + i * 82);
   const rail = dy => `<path d="M${from - 20} ${y + dy}H${to + 20}" stroke="${shade}" stroke-width="13" stroke-linecap="round"/><path d="M${from - 20} ${y + dy - 2}H${to + 20}" stroke="${wood}" stroke-width="9" stroke-linecap="round"/>`;
-  return `<g pointer-events="none">${rail(-44)}${rail(-16)}${posts.map(x =>
+  return `<g pointer-events="none">${rail(-44)}${rail(-16)}${fencePosts(fence).map(x =>
     `<path d="M${x - 9} ${y + 8}V${y - 62}L${x} ${y - 73}L${x + 9} ${y - 62}V${y + 8}Z" fill="${wood}"/><path d="M${x + 3} ${y + 8}V${y - 69}L${x + 9} ${y - 62}V${y + 8}Z" fill="${shade}"/>`).join('')}</g>`;
 };
 
-export function barnSvg(kit, { x, ridge, knee, eave, wall, base, hatch }) {
+export function barnSvg(kit, { x, ridge, knee, eave, wall, door, base, hatch }) {
   const t = barnTones(kit);
   const [kx, ky] = knee, [ex, ey] = eave;
   const gable = `M${x} ${ridge + 14}L${x + kx} ${ky + 12}L${x + wall} ${ey - 6}V${base}H${x - wall}V${ey - 6}L${x - kx} ${ky + 12}Z`;
   const roof = `M${x - ex} ${ey}L${x - kx} ${ky}L${x} ${ridge}L${x + kx} ${ky}L${x + ex} ${ey}`;
   const planks = [];
   for (let px = x - wall + 34; px < x + wall; px += 34) planks.push(`M${px} ${ey}V${base}`);
-  const door = 92, top = base - 158;
+  const top = base - 158;
   const pane = wx => `<circle cx="${wx}" cy="${hatch.y}" r="43" fill="${t.trim}"/><circle cx="${wx}" cy="${hatch.y}" r="34" fill="${t.dark}"/><path d="M${wx - 34} ${hatch.y}a34 34 0 0 1 68 0c-10-18-58-18-68 0Z" fill="${ink}" opacity=".25"/>`;
   return `<path d="${gable}" fill="${t.wall}"/>
     <path d="M${x + wall * 0.55} ${ky}L${x + kx} ${ky + 12}L${x + wall} ${ey - 6}V${base}H${x + wall * 0.55}Z" fill="${t.shade}" opacity=".45"/>
@@ -174,9 +176,11 @@ export function roofSnowSvg(kit, { snowOnRoof: line }) {
   return `<g pointer-events="none"><path d="${d}" fill="${light}"/><path d="${d}" fill="${fill}" transform="translate(0 7)"/></g>`;
 }
 
-export function fenceSnowSvg(kit, { fence: { from, to, y } }) {
-  const fill = snowTone(kit);
-  const posts = Array.from({ length: Math.floor((to - from) / 82) + 1 }, (_, i) => from + i * 82);
+export function fenceSnowSvg(kit, { fence, ground, stack }) {
+  const fill = snowTone(kit), { y } = fence;
+  // The snow is drawn in front of the farm, so posts that the five piles of hay hide get none.
+  const hay = x => (x < stack.x ? ground : ground - (stack.h / 5) * Math.ceil((x - stack.x) / (stack.w / 5)));
+  const posts = fencePosts(fence).filter(x => hay(x) > y - 60);
   return `<g pointer-events="none" fill="${kit.mix(fill, '#ffffff', 0.2)}">${posts.map(x => `<path d="M${x - 15} ${y - 60}A15 15 0 0 1 ${x - 4} ${y - 78}A13 13 0 0 1 ${x + 13} ${y - 70}A10 10 0 0 1 ${x + 13} ${y - 58}Z"/>`).join('')}</g>`;
 }
 

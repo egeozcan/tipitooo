@@ -1,16 +1,17 @@
 // The four rounds: chicks to fetch, cobs to choose, and what happens when a try falls short or flies past.
 import { LINES, pops } from './lines.js';
-import { until } from './motion.js';
 import { PAIRS, ROUND2_TRAYS, TALL_TRAYS, bestCob, refill } from './rules.js';
 import { createTray } from './tray.js';
 
 const NUDGE_MS = 3000; // a cob hops this often while he waits
 const GAP_LADDER_AFTER = 700;
+const RECAP = 1300; // all the bales of round 4 light up once more, while Tipi says the sum
 
 export function createRounds(kit, farm, plays) {
   const { layout, stack, pony, chicks, manners, rides, talk, audience } = farm;
   let round = null; // see begin()
   let ready = false;
+  let recap = null; // runs while Tipi praises round 4
   let sleepyFrom = plays === 0 ? 2 : kit.int(2, 3); // the ear nods off once per game
 
   const tray = createTray(kit, {
@@ -35,7 +36,7 @@ export function createRounds(kit, farm, plays) {
   // --- one round ---
 
   function begin(number, line, { wait = 1500 } = {}) {
-    round = { number, help: 0, tries: 0, fed: [] };
+    round = { number, help: 0, tries: 0, fed: [] }; // fed: the cobs that brought him to where he stands
     talk.task(line, { wait, ready: () => ready });
   }
 
@@ -53,7 +54,7 @@ export function createRounds(kit, farm, plays) {
       round.fed.push(cob.n);
       const sleepy = nodsOff(cob.n, before);
       const trip = await rides.ride(cob, { counted: round.number !== 3 || round.help > 0, sleepy });
-      if (round.number === 3 && !round.help) talk.after(pops(trip.n));
+      if (round.number === 3 && !round.help) talk.now(pops(trip.n));
       await settle(trip, cob);
     }
   }
@@ -84,7 +85,9 @@ export function createRounds(kit, farm, plays) {
     if (!chicks.dreamers().length) return;
     if (!here) wentTooFar(trip.to);
     await lookBack();
-    await rides.slideTo(chicks.above(trip.from).length ? trip.from : 0);
+    const back = chicks.above(trip.from).length ? trip.from : 0;
+    await rides.slideTo(back);
+    round.fed = back ? round.fed.slice(0, -1) : [];
     if (!here) {
       countTry();
       kit.miss(chicks.above(pony.k)[0].sprite);
@@ -166,13 +169,13 @@ export function createRounds(kit, farm, plays) {
       ready = true;
       tray.fill([1, 1, 1]);
       await firstFeeds();
-      kit.after(1250, () => talk.after(LINES.wish));
       return LINES.cheerTwo;
     },
 
     async two() {
       const bale = kit.int(3, 4);
       begin(2, LINES.which);
+      talk.after(LINES.wish);
       audience.join(0);
       chicks.climb(second, bale);
       await tray.fill(kit.shuffle(ROUND2_TRAYS[bale]));
@@ -203,8 +206,11 @@ export function createRounds(kit, farm, plays) {
       chicks.climb(smallest, top, grown ? 300 : 0);
       await Promise.all([grown, tray.fill(kit.shuffle(TALL_TRAYS[top]))]);
       await solve();
-      await recap(top);
-      return undefined; // the recap has said it all; any praise will do
+      pony.pose('wide', 'happy');
+      // This is how much the two cobs made together: Tipi says it, and the bales show it.
+      stack.untagAll();
+      recap = stack.ladder(0, top, { step: RECAP / top, tags: true });
+      return LINES.cheerSum(round.fed, top);
     },
   };
 
@@ -242,16 +248,9 @@ export function createRounds(kit, farm, plays) {
     return cob;
   }
 
-  // All the bales light up once more: this is how much the two cobs made together.
-  async function recap(top) {
-    pony.pose('wide', 'happy');
-    await Promise.race([until(kit, () => !talk.talking), kit.wait(300)]);
-    talk.after(LINES.cheerSum(round.fed, top));
-    await stack.ladder(0, top, { step: 125, tags: true });
-  }
-
   // Down to the yard with all five chicks, and the stack is back to five bales for the finale.
   async function sledgeRide() {
+    await recap;
     farm.sledge.under(pony);
     const extra = layout.bales > 5 ? kit.wait(500).then(() => stack.shrinkTo(5)) : null;
     await comingHome();

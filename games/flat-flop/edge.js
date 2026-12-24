@@ -85,9 +85,10 @@ export class PaperEdge {
   remove() { this.el.remove(); }
 }
 
-const along = (p, far) => ({ x: p.x + p.normal.x * far, y: p.y + p.normal.y * far });
+export const along = (p, far) => ({ x: p.x + p.normal.x * far, y: p.y + p.normal.y * far });
 
-function normalAt(points, i, contains) {
+// Which way is out, at one point of a closed outline.
+export function normalAt(points, i, contains) {
   const n = points.length - 1, a = points[(i - 1 + n) % n], b = points[(i + 1) % n];
   const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const normal = { x: (b.y - a.y) / d, y: -(b.x - a.x) / d };

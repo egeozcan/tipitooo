@@ -170,7 +170,7 @@ export class Pinch {
   paintedOver(paint) {
     this.bounce(0.8);
     this.rig.claws(-6, 62);
-    this.kit.after(700, () => this.rig.claws(0));
+    this.kit.after(700, () => { if (this.rig.sides[1].clawTurn.target === 62) this.rig.claws(0); }); // unless they are busy with something else
     this.game.sounds.clack();
     if (this.dabs >= DAB_SPOTS.length) return;
     const [x, y] = DAB_SPOTS[this.dabs++], tilt = this.kit.int(0, 90);

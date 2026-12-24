@@ -4,7 +4,7 @@
 import { DENSITY } from './sheet.js';
 
 const ATLAS = 2048;
-const RIM = 12; // the white paper edge round everything that comes loose
+export const RIM = 12; // the white paper edge round everything that comes loose, half of it outside his outline
 
 export class Spine {
   constructor(slices, length) {
@@ -49,6 +49,19 @@ export class Spine {
     const f = Math.max(0, Math.min(n - 0.001, (s / this.length) * n)), i = Math.floor(f), k = f - i;
     const p = points[i], q = points[i + 1];
     return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, angle: Math.atan2(q.y - p.y, q.x - p.x) };
+  }
+
+  // The other way round: how far from the tail p is, and how far off to the side.
+  measure(p) {
+    const { points } = this, n = points.length - 1;
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const a = points[i], dx = points[i + 1].x - a.x, dy = points[i + 1].y - a.y, d = Math.hypot(dx, dy) || 1;
+      const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (d * d)));
+      const far = Math.hypot(p.x - a.x - dx * k, p.y - a.y - dy * k);
+      if (!best || far < best.far) best = { far, s: ((i + k) / n) * this.length, side: (dx * (p.y - a.y) - dy * (p.x - a.x)) / d };
+    }
+    return best;
   }
 
   // The same points with a wave running through them, growing towards the tail.

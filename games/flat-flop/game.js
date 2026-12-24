@@ -261,9 +261,10 @@ export class Game {
     eyes.draw(ctx);
     guests.forEach(g => g.drawBulge(ctx));
     brush.draw();
-    const swims = g => g.state === 'loose';
-    guests.filter(g => !swims(g)).forEach(g => g.draw(ctx, dt));
-    guests.filter(swims).forEach(g => g.draw(ctx, dt));
+    const swimmers = guests.filter(g => g.swimming);
+    guests.filter(g => !g.swimming).forEach(g => g.draw(ctx, dt));
+    swimmers.forEach(g => g.draw(ctx, dt));
+    sheet.putOnDecks(swimmers);
     this.finale?.frame(ctx, dt);
   }
 }

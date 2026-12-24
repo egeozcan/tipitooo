@@ -132,8 +132,9 @@ export class PaintedEyes {
   near(p, r) { return this.list.find(e => !e.leaving && dist(e, p) < r) || null; }
 
   allLookAt(p, ms) {
+    this.lookAway?.();
+    this.lookAway = ms ? this.kit.after(ms, () => this.allLookAt(null)) : null;
     this.list.forEach(e => { e.staring = p; e.big = p ? 1.25 : 1; });
-    if (ms) this.kit.after(ms, () => this.allLookAt(null));
   }
 
   step(dt) { for (const e of this.list) if (!e.asleep) e.step(dt, this.game.finger.at); }

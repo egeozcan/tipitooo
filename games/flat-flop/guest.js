@@ -3,12 +3,12 @@
 import { Cells } from './cells.js';
 import { Bulge } from './bulge.js';
 import { Face } from './face.js';
-import { PaperEdge } from './edge.js';
+import { PaperEdge, along, normalAt } from './edge.js';
 import { dist, segmentDistance } from './geometry.js';
 import { pointsAlong } from './walk.js';
 import { OUTLINE } from './outlines.js';
 import { paintBody } from './art-guests.js';
-import { Spine } from './skins.js';
+import { RIM, Spine } from './skins.js';
 import { Spring, mixNum, place, show } from './rigs.js';
 
 const CLOSE = 60; // this near to his outline still counts as painting him
@@ -19,9 +19,8 @@ const PASS = 90;
 const TAIL_SLICES = 4; // only Tiny ever goes without his
 
 export class Guest {
-  // covers: the part of him that hides what he swims over: from and to along his body, 0 to 1, and half its width.
-  constructor(game, kind, { at, box, slices, need, stretch = 60, bend, covers }) {
-    Object.assign(this, { game, kind, at, box, bend, covers, need: { inside: 0.8, edge: 0.6, count: 0, ...need }, stretch });
+  constructor(game, kind, { at, box, slices, need, stretch = 60, bend }) {
+    Object.assign(this, { game, kind, at, box, bend, need: { inside: 0.8, edge: 0.6, count: 0, ...need }, stretch });
     this.kit = game.kit;
     this.spine = new Spine(slices, box.w);
     this.slot = game.skins.slot(box.w, box.h);
@@ -41,6 +40,8 @@ export class Guest {
     this.bulge = new Bulge(this);
     this.shy = false; // painted eyes keep away from him until he peels
     this.spine.lay(s => this.home(s));
+    // His outline with its white rim, measured along his body, so that it bends when he does.
+    this.rim = this.points.map((p, i) => this.spine.measure(along({ ...p, normal: normalAt(this.points, i, q => this.contains(q)) }, RIM / 2)));
   }
 
   // --- geometry ---
@@ -56,17 +57,17 @@ export class Guest {
   get giggling() { return this.state === 'lying' && this.covered; }
 
   // --- hats, faces and fins ride on the spine ---
-  // at: which point of his body it is fixed to, in his own units; shift: from there to the art's 0,0; r: its size.
-  addRider(art, { at, shift = [0, 0], rot = 0, name, r = 22 }) {
+  // at: which point of his body it is fixed to, in his own units; shift: from there to the art's 0,0.
+  addRider(art, { at, shift = [0, 0], rot = 0, name }) {
     this.group.insertAdjacentHTML('beforeend', `<g><g>${art}</g></g>`);
     const el = this.group.lastElementChild;
-    const rider = { el, inner: el.firstElementChild, s: at - this.box.left, shift, rot, name, r, seen: 1, size: new Spring(1, 4.5, 0.32), swing: new Spring(0, 3, 0.18) };
+    const rider = { el, inner: el.firstElementChild, s: at - this.box.left, shift, rot, name, size: new Spring(1, 4.5, 0.32), swing: new Spring(0, 3, 0.18) };
     this.riders.push(rider);
     return rider;
   }
 
-  addFace(art, { at, r, shift = [-at, 0] }) {
-    this.faceRider = this.addRider(art, { at, shift, r, name: 'face' });
+  addFace(art, { at, shift = [-at, 0] }) {
+    this.faceRider = this.addRider(art, { at, shift, name: 'face' });
     this.face = new Face(this.faceRider.el);
     this.faceSpot = shift[0] ? { x: this.at.x + at, y: this.at.y } : null;
     return this.face;
@@ -74,38 +75,34 @@ export class Guest {
 
   poseRiders(dt, points) {
     for (const r of this.riders) {
-      const p = this.spine.at(r.s, points);
-      r.seen += ((this.isUnderSomebody(p, r.r) ? 0 : 1) - r.seen) * Math.min(1, dt / 45);
-      const size = Math.max(0, r.size.step(dt)) * r.seen;
+      const p = this.spine.at(r.s, points), size = Math.max(0, r.size.step(dt));
       show(r.el, size > 0.03);
       place(r.el, p.x, p.y, (p.angle * 180) / Math.PI, this.grow, this.grow * this.flip);
       place(r.inner, r.shift[0], r.shift[1], r.rot + r.swing.step(dt), size);
     }
   }
 
-  // Riders lie above the canvas, so when somebody swims over him they have to go out of sight by themselves.
-  isUnderSomebody(p, r) { return this.state !== 'loose' && this.game.guests.some(g => g.state === 'loose' && g.screens(p, r)); }
-
-  // Does his body hide a disc of radius r at p completely?
-  screens(p, r) {
-    const { from, to, half } = this.covers, { points } = this.spine, n = points.length - 1;
-    const first = Math.floor(from * n), last = Math.max(first + 1, Math.ceil(to * n));
-    for (let i = first; i < last; i++) if (segmentDistance(p, points[i], points[i + 1]) < half - r) return true;
-    return false;
+  // Shows a rider at this size, or hides it with 0; with ms it hides again by itself after that. The latest word
+  // counts: a peek that is over must not take the face away from somebody who has long been doing something else.
+  showRider(rider, size, ms = 0) {
+    rider.forget?.();
+    rider.forget = ms ? this.kit.after(ms, () => this.showRider(rider, 0)) : null;
+    rider.size.target = size;
   }
+
+  showFace(size = 1, ms) { if (this.face) this.showRider(this.faceRider, size, ms); }
 
   hats() { return this.riders.filter(r => r.name === 'hat'); }
 
   showHats(visible) {
     this.hats().forEach((r, i) => this.kit.after(i * 90, () => {
-      r.size.target = visible ? 1 : 0;
+      this.showRider(r, visible ? 1 : 0);
       this.kit.sfx('pop', { pitch: (visible ? 1.2 : 0.8) + i * 0.15, vol: 0.5 });
     }));
   }
 
   jumpHats() {
-    this.hats().forEach(r => { r.size.jump(0.4); r.size.target = 1; r.swing.kick(260); });
-    this.kit.after(520, () => { if (this.state === 'hidden') this.hats().forEach(r => { r.size.target = 0; }); });
+    this.hats().forEach(r => { r.size.jump(0.4); this.showRider(r, 1, 520); r.swing.kick(260); });
   }
 
   // --- coming and lying down ---
@@ -268,7 +265,7 @@ export class Guest {
     this.hideMouth();
     await this.tidyUp();
     this.showHats(false);
-    if (this.faceRider) this.faceRider.size.target = 0;
+    this.showFace(0);
     this.kit.sfx('pop', { pitch: 0.7, vol: 0.6 });
     this.edge.remove();
     this.edge = null;
@@ -351,6 +348,7 @@ export class Guest {
     return { x: mixNum(p.x, wanted.x, pull), y: mixNum(p.y, wanted.y, pull) };
   }
 
+  // Whatever he was up to in the picture, he swims off with his whole face and all his hats.
   cutLoose() {
     const { game, frame } = this;
     game.brush.settle();
@@ -364,9 +362,16 @@ export class Guest {
     this.state = 'loose';
     this.shy = false;
     this.spine.lay(s => this.home(s));
-    this.group.parentNode.append(this.group); // he swims over whoever is lying there
+    this.wholeFace();
+    this.showHats(true);
     // The hole is there at once, so he has to be too, or the sand would flash up for a frame.
     this.draw(game.sheet.papers.live.ctx, 0);
+  }
+
+  wholeFace() {
+    this.showFace();
+    this.face?.only(null);
+    this.face?.set('open');
   }
 
   cutSkin() { this.game.skins.cut(this.slot, this.outline, this.frame.x, this.frame.y); }
@@ -386,8 +391,9 @@ export class Guest {
     this.pasteSkin();
     game.cells.set(this.inside, 1);
     this.state = 'hidden';
+    game.sheet.groups.guests.append(this.group);
     this.showHats(false);
-    if (this.faceRider) this.faceRider.size.target = 0;
+    this.showFace(0);
     game.sounds.fit();
   }
 
@@ -407,8 +413,21 @@ export class Guest {
   drawAsSwimmer(ctx, dt) {
     let points = this.spine.rippled(this.ripple, this.time);
     if (this.grow !== 1) points = this.grown(points);
+    this.shown = points;
     this.game.skins.swim(ctx, this.slot, points, { flip: this.flip, fat: this.grow * this.fatness, shadow: this.lift + (this.state === 'lying' ? 0.25 : 0), skip: this.tailless ? TAIL_SLICES : 0 });
     this.poseRiders(dt, points);
+  }
+
+  // He is on his lap over the sheet. In the finale everybody swims, and nobody lies below them any more.
+  get swimming() { return this.state === 'loose' && !this.free; }
+
+  // His outline, rim and all, the way he was drawn just now.
+  get silhouette() {
+    const fat = this.grow * this.fatness * this.flip;
+    return this.rim.map(({ s, side }) => {
+      const p = this.spine.at(s, this.shown);
+      return { x: p.x - Math.sin(p.angle) * side * fat, y: p.y + Math.cos(p.angle) * side * fat };
+    });
   }
 
   // In the finale the shoal draws him, and everything he has shows again.
@@ -416,15 +435,12 @@ export class Guest {
     this.free = true;
     show(this.group, true);
     this.showHats(true);
-    if (!this.face) return;
-    this.face.only(null);
-    this.face.set('open');
-    this.face.mouth('laugh');
-    this.faceRider.size.target = 1;
+    this.wholeFace();
+    this.face?.mouth('laugh');
   }
 
   // As part of a giant he is only a shape.
-  showExtras(visible) { this.riders.forEach(r => { r.size.target = visible && r.name !== 'peek' ? 1 : 0; }); }
+  showExtras(visible) { this.riders.forEach(r => this.showRider(r, visible && r.name !== 'peek' ? 1 : 0)); }
 
   grown(points) {
     const m = this.spine.middle;

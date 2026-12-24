@@ -106,10 +106,10 @@ export class StarsAct extends Act {
 
   async leave() {
     const { kit, game } = this;
-    this.guests.forEach((s, i) => kit.after(i * 60, () => { s.face.only(0); s.face.set('open'); s.faceRider.size.target = 1; }));
+    this.guests.forEach((s, i) => kit.after(i * 60, () => { s.face.only(0); s.face.set('open'); s.showFace(); }));
     game.sounds.eep(0.3);
     await kit.wait(420);
-    this.guests.forEach(s => { s.face.only(null); s.cutLoose(); });
+    this.guests.forEach(s => s.cutLoose());
     game.sounds.peel();
     await Promise.all(this.guests.map((s, i) => this.frisbee(s, i)));
   }
@@ -149,7 +149,7 @@ export class EelAct extends Act {
   constructor(game) {
     super(game, [new Eel(game)]);
     this.key = 'eel';
-    this.peepSpot = { x: 150, y: -150 };
+    this.peepSpot = { x: 150, y: -228 }; // well above his cross face, which is the joke of this round
   }
 
   move() {
@@ -200,8 +200,8 @@ export class TinyAct extends Act {
       kit.sfx('drum', { pitch: 0.5, vol: 0.5 });
       await kit.wait(500);
     }
+    kit.after(0, () => shadow.remove()); // from his first frame on he covers it, but it would lie on top of him
     await tiny.fall();
-    shadow.remove();
     tiny.land();
     game.sounds.whump();
     for (const [x, y] of [[-330, 380], [-180, 60], [0, 400], [200, 60], [340, 380], [-380, 180]]) game.puff({ x, y }, '#FBF6E0');

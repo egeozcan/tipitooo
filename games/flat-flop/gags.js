@@ -16,7 +16,7 @@ const prop = (game, art, at) => game.kit.stage.add(art, { parent: game.sheet.gro
 // She sits down on him with a sigh. What a good cushion!
 function cushion(game) {
   const { kit, pinch, sounds } = game, [flop] = hiddenGuest(game, 'flop');
-  const seat = { x: -195, y: -300 };
+  const seat = { x: -205, y: -286 };
   const sit = n => {
     pinch.rig.flat.target = 0.34;
     pinch.rig.flat.kick(6);
@@ -38,7 +38,7 @@ function cushion(game) {
         kit.after(190, () => sit(i));
         return kit.wait(190);
       }
-      return pinch.go(seat, 330, { high: 90 }).then(() => sit(0));
+      return pinch.go(seat, 330, { high: 42 }).then(() => sit(0));
     },
     // She bows to the very good cushion.
     async punch() {
@@ -114,6 +114,13 @@ function plates(game) {
 }
 
 // ---------------------------------------------------------------- the starfish
+// Done when it lands: the wobble after that may go on into the next hop.
+const HOP_CROUCH = 110;
+function hopTo(kit, thing, { x, y }, ms, height) {
+  thing.hop(x, y, ms, height);
+  return kit.wait(HOP_CROUCH + ms);
+}
+
 const CLOTH = { x: 90, y: -215 }, CAKE = { x: 96, y: -232 };
 
 function picnic(game) {
@@ -128,7 +135,7 @@ function picnic(game) {
       sheet.to({ scale: 1 }, 260, 'back');
       cake.set({ x: pinch.x - 60, y: pinch.y - 70 });
       cake.to({ scale: 1 }, 160);
-      return cake.hop(CAKE.x, CAKE.y, 260, 70);
+      return hopTo(kit, cake, CAKE, 260, 70).then(() => kit.wait(130));
     },
     async clear() {
       cake.to({ scale: 0 }, 220, 'in').then(() => cake.remove());
@@ -150,7 +157,7 @@ function cupcakeWalk(game) {
     star.peekOut();
     star.sing(0.6);
     kit.sfx('giggle', { pitch: 1.5, vol: 0.5 });
-    await set.cake.hop(star.at.x, star.at.y - 46, 230, 80);
+    await hopTo(kit, set.cake, { x: star.at.x, y: star.at.y - 46 }, 230, 80);
     star.bulge.nudge(0.6);
   };
   return {
@@ -391,21 +398,33 @@ class Player {
 
   nextBeat() {
     this.lastBeat = this.time;
-    this.beat = this.gag.beat(this.beats++);
+    this.wanted = false;
+    this.beating = true;
+    this.beat = this.gag.beat(this.beats++).then(() => { this.beating = false; });
   }
 
+  // One beat at a time. A tap that comes too early for the next one is kept until then.
   touch(p, sliding) {
     if (!this.playing || !this.gag.things().some(t => dist(t, p) < t.r)) return false;
     if (this.gag.endsOnTouch) this.end();
-    else if (this.time - this.lastBeat >= Math.max(this.gag.gap || 250, sliding ? 330 : 0) && this.beats < this.gag.max) {
-      this.lastTouch = this.time;
-      this.nextBeat();
+    else if (this.beats < this.gag.max && (!sliding || this.isTimeFor(330))) {
+      this.wanted = true;
+      this.answer();
     }
     return true;
   }
 
+  isTimeFor(gap) { return !this.beating && this.time - this.lastBeat >= Math.max(this.gag.gap || 250, gap); }
+
+  answer() {
+    if (!this.wanted || !this.isTimeFor(0)) return;
+    this.lastTouch = this.time;
+    this.nextBeat();
+  }
+
   step(dt) {
     this.time += dt;
+    this.answer();
     const { time, lastTouch } = this;
     if (lastTouch !== null) {
       if (time - lastTouch > (this.beats >= this.gag.max ? Math.max(400, this.gag.gap || 0) : 1200)) this.end();

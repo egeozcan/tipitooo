@@ -77,7 +77,7 @@ export default async function start(kit) {
   async function closeCall(round) {
     const act = acts[round], next = acts[round + 1];
     const peeping = kit.frame(() => {
-      if (act.share < 0.4) return;
+      if (act.share < 0.4 || !pinch.home) return; // a very quick painter: she is still on her way home
       peeping();
       pinch.peep(act.peepSpot);
     });

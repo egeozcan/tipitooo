@@ -8,6 +8,8 @@ export const DENSITY = 1.25; // canvas pixels per unit
 export const SHADE = { colour: '#5F556E', alpha: 0.2, faint: 'rgba(95,85,110,.2)' };
 export const EDGE = 395; // guests, bits and scenes stay inside
 
+const SWIMMERS = 5; // as many as ever leave the picture at once
+
 const fullOpacity = ctx => { ctx.globalAlpha = 1; };
 
 export class Sheet {
@@ -26,9 +28,25 @@ export class Sheet {
     this.over = kit.stage.add('', { layer: 'main' });
     this.top = kit.stage.add('', { layer: 'front' });
     this.groups = {};
-    for (const name of ['peeping', 'edges', 'guests']) this.groups[name] = this.addGroup(this.under);
+    this.groups.peeping = this.addGroup(this.under);
+    this.buildDecks(kit);
+    for (const name of ['edges', 'guests']) this.groups[name] = this.addGroupTo(this.decks[0].below);
     for (const name of ['bits', 'crab']) this.groups[name] = this.addGroup(this.over);
     kit.onLayout(() => this.layout());
+  }
+
+  // Edges, faces and hats are drawings above the canvas with the bodies, so nobody's body can cover them. That is
+  // why each swimmer has a deck: his own face and hats lie on it, and all that is below gets a hole where he is.
+  // The decks lie one inside the other, so that a swimmer also covers the swimmers below him.
+  buildDecks(kit) {
+    this.decks = [];
+    let on = this.under.artEl;
+    for (let i = SWIMMERS - 1; i >= 0; i--) {
+      kit.stage.defs(`<clipPath id="flat-flop-below-${i}"><path clip-rule="evenodd"/></clipPath>`);
+      const below = this.addGroupTo(on);
+      this.decks[i] = { on, below, hole: kit.stage.defsEl.querySelector(`#flat-flop-below-${i} path`), clip: `url(#flat-flop-below-${i})`, taken: false };
+      on = below;
+    }
   }
 
   makePaper() {
@@ -53,8 +71,11 @@ export class Sheet {
     ctx.setTransform(c * sx, s * sx, -s * sy, c * sy, (x - AREA.left) * DENSITY, (y - AREA.top) * DENSITY);
   }
 
+  // A phone held sideways ends right at the top of the sheet, where the party hats are.
+  get lower() { return Math.max(0, Math.min(14, 28 + this.kit.stage.view.y)); }
+
   layout() {
-    this.origin = this.kit.pos({ x: 410, y: 400 }, { x: 400, y: 410 });
+    this.origin = this.kit.pos({ x: 410, y: 400 + this.lower }, { x: 400, y: 410 });
     for (const s of [this.under, this.over, this.top]) s.set(this.origin);
     const edge = this.kit.stage.defsEl.querySelector('.sand-edge'), { portrait } = this.kit.stage;
     edge.setAttribute('width', portrait ? 4000 : 2438);
@@ -68,6 +89,21 @@ export class Sheet {
 
   // The reef covers the right side in landscape and the bottom in portrait.
   onReef(p) { return this.kit.stage.portrait ? p.y > 412 : p.x > 418; }
+
+  // swimmers: from the lowest to the highest, each with the group of his face and hats and his silhouette.
+  putOnDecks(swimmers) {
+    this.decks.forEach((deck, i) => {
+      const swimmer = swimmers[i];
+      if (swimmer) {
+        if (swimmer.group.parentNode !== deck.on) deck.on.append(swimmer.group);
+        deck.hole.setAttribute('d', `M-2000-2000H2000V2000H-2000ZM${swimmer.silhouette.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`);
+      }
+      if (deck.taken === !!swimmer) return;
+      deck.taken = !!swimmer;
+      if (swimmer) deck.below.setAttribute('clip-path', deck.clip);
+      else deck.below.removeAttribute('clip-path');
+    });
+  }
 
   // --- the live canvas is wiped every frame, but only where something was drawn ---
   touched(x, y, r) { this.dirty.push(x - r, y - r, r * 2); }

@@ -3,7 +3,7 @@
 import { createRig } from './dog-rig.js';
 import { createShake } from './shake.js';
 import { ruff } from './sounds.js';
-import { clamp, lerp } from './spring.js';
+import { clamp, left, lerp } from './spring.js';
 
 const SOAKED = [1, 1.25, 1.42, 1.6];
 const FEET = 104;
@@ -422,22 +422,22 @@ export function createDog(kit) {
     if (!dog.held) ctl.home = { x: sprite.x, y: sprite.y };
     const s = Math.max(dt, 1) / 1000;
     const v = { x: (sprite.x - last.x) / s, y: (sprite.y - last.y) / s };
-    const far = Math.hypot(v.x, v.y) > 9000;
-    rig.motion = far ? { x: 0, y: 0 } : { x: lerp(rig.motion.x, v.x, 0.45), y: lerp(rig.motion.y, v.y, 0.45) };
+    const far = Math.hypot(v.x, v.y) > 9000, lag = left(0.55, dt);
+    rig.motion = far ? { x: 0, y: 0 } : { x: lerp(v.x, rig.motion.x, lag), y: lerp(v.y, rig.motion.y, lag) };
     carried(Math.hypot(sprite.x - last.x, sprite.y - last.y));
     last = { x: sprite.x, y: sprite.y };
 
     sinceShake += dt;
     dog.shake?.step(dt);
     if (dog.mode === 'bath') bathing(dt, t);
-    else if (sprite.rot && dog.mode !== 'antic' && dog.mode !== 'dizzy') sprite.set({ rot: Math.abs(sprite.rot) < 0.5 ? 0 : sprite.rot * 0.8 });
+    else if (sprite.rot && dog.mode !== 'antic' && dog.mode !== 'dizzy') sprite.set({ rot: Math.abs(sprite.rot) < 0.5 ? 0 : sprite.rot * left(0.8, dt) });
     if (dog.mode === 'hold') { hummed += dt; if (hummed > 1500) { hummed = 0; kit.sfx('hum', { pitch: 1.4, vol: 0.4 }); } }
     if (dog.mode === 'sit' && !dog.held && !dog.enchanted) { idleFor += dt; if (idleFor > 5000) { idleFor = -4000; offerEar(); } }
     if (dog.held && dog.mode === 'sit') idleFor = 0;
     ooze(dt);
     if (!dog.shake) gaze();
     rig.update(dt, t);
-    groundShadow();
+    groundShadow(dt);
   }
 
   function gaze() {
@@ -446,8 +446,8 @@ export function createDog(kit) {
     rig.look((p.x - sprite.x) / 260, (p.y - sprite.y + 40) / 260);
   }
 
-  function groundShadow() {
-    if (!['travel', 'fall', 'bath', 'antic'].includes(dog.mode)) aloft *= 0.6;
+  function groundShadow(dt) {
+    if (!['travel', 'fall', 'bath', 'antic'].includes(dog.mode)) aloft *= left(0.6, dt);
     const base = FEET + aloft;
     const up = dog.held && dog.lifted ? 46 : 0;
     const wide = rig.size.value * (up ? 0.72 : 1) * (dog.mode === 'asleep' ? 1.35 : 1);

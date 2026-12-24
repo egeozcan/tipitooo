@@ -136,7 +136,8 @@ Layers: `stage.background` (sky, hills, barn, fence, brown ground, green ground 
 |---|---|---|
 | ground starts / fence | y 270 / posts y 190 to 285 | y 250 / y 170 to 265 |
 | barn, 300 × 230 | 1010, 265 | 610, 245 |
-| scarecrow, 160 × 250, hen on his hat | 495, 400 | 265, 400 |
+| scarecrow, 160 × 250, hen on his hat | 495, 400 | 250, 408 |
+| Piglet's friend, behind the fence, for slots 1, 2, 3: between two posts, clear of the scarecrow and the screen edge, next to where the beanstalk lifts Piglet | x 790, 984, 1022 | x 94, 340, 575 |
 | bucket, 100 × 100 | 100, 395 | 700, 1140 |
 | pond, 270 × 150 | 180, 520 | 400, 1085 |
 | seeds, 230 × 130 | 350, 705 | 140, 900 |

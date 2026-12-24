@@ -2,7 +2,7 @@
 import { GUESTS, mouseHead, beeArt } from './guest-art.js';
 import { FLOWERS } from './bits-art.js';
 import { quack, oink, baa } from './sounds.js';
-import { clamp, lerp } from './spring.js';
+import { clamp, left, lerp } from './spring.js';
 
 const f = v => v.toFixed(2);
 const LEAD = 80; // a guest stands this far to the right of its plant
@@ -116,19 +116,20 @@ export function createGuests(kit, layout, farm, dog) {
       async rescue(g) {
         g.dy = -14 - 250;
         g.sprite.to({ ...g.spot(), scale: 0.86 }, 200);
-        g.friend.set({ x: g.spot().x + 84 });
         await kit.tween(300, k => { g.lift = lerp(48, friendLift(g), k); }, 'back');
         g.sprite.front();
         g.set('.eyes', false); g.set('.happy', true);
         oink(kit, 1.5);
         kit.after(160, () => oink(kit, 1.9));
-        for (let i = 0; i < 3; i++) { g.sprite.react(160, k => ({ x: Math.sin(k * Math.PI) * 14, rot: Math.sin(k * Math.PI) * 5 })); await kit.wait(170); }
+        const side = Math.sign(g.friend.x - g.sprite.x);
+        const lean = way => k => ({ x: Math.sin(k * Math.PI) * 11 * way, rot: Math.sin(k * Math.PI) * 5 * way });
+        for (let i = 0; i < 3; i++) { g.sprite.react(160, lean(side)); g.friend.react(160, lean(-side)); await kit.wait(170); }
         kit.sfx('giggle', { pitch: 1.3 });
-        kit.sparkle(g.sprite.x + 42, g.sprite.y - 66, { n: 6, color: color.berry.light });
+        kit.sparkle(g.sprite.x + 42 * side, g.sprite.y - 66, { n: 6, color: color.berry.light });
       },
       after(g) { kit.sfx('boing'); g.slot.thing.squash(); g.sprite.react(420, k => ({ y: -Math.sin(k * Math.PI) * 46 }), 'settle'); kit.after(150, () => oink(kit, 1.4)); },
       place(g) {
-        g.friend.set({ x: g.spot().x + (g.saved ? 84 : 6), y: layout.fence() });
+        g.friend.set(layout.friend(g.slot.i));
         if (g.saved) g.lift = friendLift(g);
       },
     },
@@ -228,8 +229,8 @@ export function createGuests(kit, layout, farm, dog) {
     },
 
     mouse: {
-      step(g) {
-        if (g.saved) { ACTS.mouse.snooze(g); return; }
+      step(g, dt) {
+        if (g.saved) { ACTS.mouse.snooze(g, dt); return; }
         const k = (g.t / 4200) % 1;
         g.set('.yawn', k < 0.24);
         const lie = g.show > 0 ? Math.sin((g.show / 700) * Math.PI) : k > 0.36 && k < 0.8 ? clamp(Math.min((k - 0.36) / 0.08, (0.8 - k) / 0.05), 0, 1) : 0;
@@ -250,22 +251,23 @@ export function createGuests(kit, layout, farm, dog) {
         await kit.wait(200);
         kit.sfx('snore', { pitch: 1.6, vol: 0.7 });
       },
-      snooze(g) {
+      snooze(g, dt) {
         if (!g.hidden) return;
         const puff = Math.sin(g.t / 620);
-        const open = g.peek > 0 ? 1 : 0;
-        g.peek = Math.max(0, (g.peek || 0) - 16);
+        if (g.peek > 0 && (g.peek -= dt) <= 0) { sleepFace(g, true); kit.sfx('snore', { pitch: 1.6, vol: 0.5 }); }
+        g.up = lerp(g.peek > 0 ? 1 : 0, g.up || 0, left(0.7, dt));
         const cup = g.slot.thing.find('.cup');
         cup?.setAttribute('transform', `translate(10 -158) scale(${f(1 + puff * 0.045)} ${f(1 - puff * 0.03)})`);
-        g.slot.thing.find('.nap')?.setAttribute('transform', `translate(0 ${f(34 - open * 26 + puff * 3)}) scale(.92)`);
+        g.slot.thing.find('.nap')?.setAttribute('transform', `translate(0 ${f(34 - g.up * 26 + puff * 3)}) scale(.92)`);
       },
-      after(g) { g.peek = 900; sleepFace(g, false); kit.sfx('squeak', { pitch: 0.9, vol: 0.7 }); kit.after(900, () => { sleepFace(g, true); kit.sfx('snore', { pitch: 1.6, vol: 0.5 }); }); },
+      after(g) { if (g.hidden) { g.peek = 900; sleepFace(g, false); } kit.sfx('squeak', { pitch: 0.9, vol: 0.7 }); },
       place(g) { if (g.hidden) { const p = g.slot.at(); g.sprite.set({ x: p.x + 10, y: p.y - 100 }); } },
     },
   };
 
   const twirl = g => kit.tween(700, k => g.slot.thing.find('.twirl')?.setAttribute('transform', `scale(${f(1 + Math.sin(k * Math.PI) * 0.12)} 1) skewX(${f(Math.sin(k * Math.PI * 4) * 12 * (1 - k))})`), 'linear');
-  const friendLift = g => clamp(g.spot().y - layout.fence() + 4, -150, 30);
+  // As high as Piglet, and always high enough to look over the top board.
+  const friendLift = g => clamp(g.spot().y - layout.fence() + 4, -150, -24);
   function ducksInside(g) {
     g.sprite.findAll('.duck').forEach((d, i) => kit.after(i * 130, () => {
       const from = [-44, 58, 12][i];
@@ -335,7 +337,7 @@ export function createBees(kit, layout, farm, dog) {
     return bee;
   });
   // One waits to the left of Wim and two to his right: what he holds up is all the help there is.
-  const hover = i => ({ x: kit.pos([655, 1058, 1160], [190, 604, 728])[i], y: kit.pos([572, 582, 568], [584, 590, 582])[i] });
+  const hover = i => ({ x: kit.pos([655, 1052, 1142], [190, 604, 728])[i], y: kit.pos([572, 582, 568], [584, 590, 582])[i] });
   // And when a bee does fly past him, a touch there is still meant for him.
   function overWim(b) {
     const p = layout.wim(3);

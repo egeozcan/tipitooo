@@ -6,13 +6,16 @@ export function createLayout(kit) {
     portrait: [[160, 520], [400, 520], [640, 520]],
   };
   const shaking = { landscape: [[660, 674], [860, 674], [960, 674], [900, 580]], portrait: [[235, 704], [400, 704], [560, 704], [400, 580]] };
+  // The other piglet looks over the fence between two posts, next to where the beanstalk lifts Piglet for that slot,
+  // on the side where neither the scarecrow nor the edge of the screen is in the way.
+  const friend = { landscape: [790, 984, 1022], portrait: [94, 340, 575] };
   const pair = ([x, y]) => ({ x, y });
 
   const layout = {
     horizon: () => kit.pos(270, 250),
     fence: () => kit.pos(285, 265),
     barn: at([1010, 266], [610, 246]),
-    scarecrow: at([495, 400], [268, 408]),
+    scarecrow: at([495, 400], [250, 408]),
     bucket: at([100, 395], [700, 1140]),
     pond: at([180, 520], [400, 1085]),
     seeds: at([350, 705], [140, 900]),
@@ -20,6 +23,7 @@ export function createLayout(kit) {
     beam: () => kit.pos(330, 130),
     home: at([430, 530], [400, 840]),
     slot: i => pair(kit.pos(slots.landscape, slots.portrait)[i]),
+    friend: i => ({ x: kit.pos(friend.landscape, friend.portrait)[i], y: layout.fence() }),
     // Where he stands to shake for each round: beside the outer plants, so that a soaked dog and his POOF stay in the picture.
     shaking: round => pair(kit.pos(shaking.landscape, shaking.portrait)[round]),
     strip: at([900, 700], [400, 690]),

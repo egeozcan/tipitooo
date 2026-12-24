@@ -65,6 +65,7 @@ class Snack {
     this.tap = kit.tap(this.sprite, pt => this.poke(pt), { hit: 85 });
     this.drag = kit.drag(this.sprite, {
       home: shelf.home(place), hit: 85, lift: 1, keep: true,
+      get quiet() { return shelf.closed; },
       targets: () => (kit.near(this.sprite, this.drag.home, 100) ? [] : shelf.targets(this)),
       onGrab: () => { this.moved = false; },
       onMove: (pt, target) => this.carry(pt, target),
@@ -79,8 +80,7 @@ class Snack {
 
   poke(pt) {
     this.touchedAt = pt;
-    this.trick();
-    this.shelf.poked(this);
+    if (this.shelf.poked(this, pt)) this.trick();
   }
 
   // Shows off. Also the way a snack says "take me".
@@ -96,7 +96,7 @@ class Snack {
       this.moved = true;
       this.poked = -9999;
       this.stopTune?.();
-      if (this.name === 'blueberry') this.kit.sfx('squeak', { pitch: 1.5, vol: 0.5 });
+      if (this.name === 'blueberry' && !this.shelf.closed) this.kit.sfx('squeak', { pitch: 1.5, vol: 0.5 });
       this.shelf.lifted(this);
     }
     this.shelf.hovered(this, target);
@@ -151,9 +151,10 @@ class Snack {
 }
 
 export class Shelf {
-  // hooks: targets(snack), lifted(snack), hovered(snack, target), dropped(snack, target), poked(snack), beat(), sounds
+  // hooks: targets(snack), lifted(snack), hovered(snack, target), dropped(snack, target), beat(), sounds,
+  // poked(snack, point), which says whether the snack may answer with its trick
   constructor(kit, layout, hooks) {
-    Object.assign(this, { kit, layout, ...hooks, snacks: [] });
+    Object.assign(this, { kit, layout, ...hooks, snacks: [], closed: false });
     kit.onLayout(() => this.snacks.forEach(s => {
       s.drag.home = this.home(s.place);
       if (!s.held) s.sprite.set(s.drag.home);
@@ -170,6 +171,15 @@ export class Shelf {
     const snack = new Snack(this, name, this.snacks.length);
     this.snacks.push(snack);
     return snack;
+  }
+
+  // Nothing more to pick up, and not a sound: something is about to happen.
+  close() {
+    this.closed = true;
+    this.snacks.forEach(s => {
+      s.stopTune?.();
+      s.drag.enabled = false;
+    });
   }
 
   get missing() { return SNACKS.filter(n => !this.find(n)); }

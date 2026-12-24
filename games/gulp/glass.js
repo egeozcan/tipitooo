@@ -157,7 +157,8 @@ class Straw {
     this.kit = kit;
     this.glass = glass;
     this.out = 0; // 0 curled up, 1 in his beak
-    this.sniff = 0; // dips down to the shelf and sniffs
+    this.sniff = 0; // reaches out for the shelf
+    this.twitch = 0; // and sniffs
     this.wag = 0; // cannot wait
     this.blob = null;
     this.target = () => ({ x: 0, y: 0 });
@@ -171,9 +172,12 @@ class Straw {
 
   points(t) {
     const { glass, sniff } = this;
-    const base = glass.spot(), top = glass.top();
+    const base = glass.spot(), top = glass.top(), [sx, sy] = base.sniff || [104, -34];
     const out = Math.max(0, this.out);
-    const rest = { x: top.x + 104 + sniff * 86 + Math.sin(t / 45) * 11 * this.wag, y: top.y - 34 + sniff * 92 + Math.sin(t / 600) * 3 };
+    const rest = {
+      x: top.x + lerp(104, sx, sniff) + Math.sin(t / 45) * 11 * this.wag + this.twitch * 7,
+      y: top.y + lerp(-34, sy, sniff) + Math.sin(t / 600) * 3 - this.twitch * 5,
+    };
     const goal = this.target();
     const tip = { x: lerp(rest.x, goal.x, out), y: lerp(rest.y, goal.y, out) };
     const p0 = { x: top.x + 44, y: top.y - 22 };
@@ -188,7 +192,7 @@ class Straw {
       });
     }
     // What has not rolled out yet is a coil hanging on the tip.
-    const r = 25 * (1 - out) * (1 - sniff * 0.35);
+    const r = 25 * (1 - out) * (1 - sniff * 0.35 + this.twitch * 0.22);
     if (r > 1) {
       for (let i = 1; i <= 22; i++) {
         const a = (i / 22) * Math.PI * 3.1, q = r * (1 - i / 30);
@@ -221,6 +225,15 @@ class Straw {
     await this.kit.tween(ms * 0.76, k => { this.blob = k; }, 'inOut');
     this.blob = null;
     await roll;
+  }
+
+  // Over to the snacks, sniff sniff, and back up: put something in me!
+  dip(ms = 700) {
+    return this.kit.tween(ms, (_, k) => {
+      const near = Math.min(1, k / 0.34, (1 - k) / 0.3);
+      this.sniff = near * near * (3 - 2 * near);
+      this.twitch = Math.max(0, Math.sin(Math.min(1, Math.max(0, (k - 0.3) / 0.42)) * Math.PI * 4));
+    }, 'linear');
   }
 
   beg() { return this.kit.tween(900, k => { this.wag = 1 - k; }, 'linear'); }

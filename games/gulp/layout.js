@@ -8,7 +8,7 @@ const LAND = {
     { k: 1, x: [510, 775, 1040] },
   ],
   entry: [390, 390, 335],
-  glass: { x: 175, y: 785, sticker: -100 },
+  glass: { x: 175, y: 785, sticker: -100, sniff: [200, 50] }, // sniff: where the straw reaches, from the rim
   snacks: [[640, 695], [850, 695], [430, 695], [1060, 695]],
   boards: [768],
   counter: 610,
@@ -25,7 +25,7 @@ const TALL = {
     { k: 0.85, x: [215, 440, 665] },
   ],
   entry: [180, 90, 90],
-  glass: { x: 150, y: 1180, sticker: -98 },
+  glass: { x: 150, y: 1180, sticker: -98, sniff: [186, -96] },
   snacks: [[420, 900], [660, 900], [420, 1085], [660, 1085]],
   boards: [975, 1160],
   counter: 830,

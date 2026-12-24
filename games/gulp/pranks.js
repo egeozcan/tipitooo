@@ -15,8 +15,10 @@ export function createPranks(town) {
   let mixed = null; // his layer, while it is in the glass
   let swapped = null; // resolves the wait for a poke
   let plug = false;
+  let striking = false; // on his way to mix something in, and Tipi has not said so yet
 
   const pranks = {
+    busy: () => striking,
     culprit: () => (thief.home ? null : thief),
     move: () => (swapped ? { tap: thief.sprite } : null),
 
@@ -85,7 +87,9 @@ export function createPranks(town) {
   // --- he mixes ---
   async function mix(spoken) {
     const { bernard, shelf } = town;
-    const calm = () => !town.running && bernard.activity !== 'jump' && !shelf.snacks.some(s => s.held) && recipe.bands.every(b => !b || b.landed);
+    // Not into a jump, a hand, a sentence or the scene at the jam. Only a jump the child has asked for is fair game.
+    const calm = () => !town.running && !talk.busy && !town.jamDue() && !town.jamShowing && (bernard.activity !== 'jump' || bernard.poking)
+      && !shelf.snacks.some(s => s.held) && recipe.bands.every(b => !b || b.landed);
     await Promise.all([spoken, until(kit, () => recipe.coming === 0)]);
     await kit.wait(700);
     await until(kit, () => plotting !== 'mix' || calm());
@@ -93,17 +97,26 @@ export function createPranks(town) {
     await until(kit, () => plotting !== 'mix' || calm());
     if (plotting !== 'mix') return;
     plotting = null;
+    striking = true;
     [0, 170, 340].forEach((ms, i) => kit.after(ms, () => kit.note(['E6', 'G6', 'E6'][i], { type: 'flute', ms: 110, vol: 0.25 })));
     await thief.flyToWork(rim, 520, { near: AT_WORK });
     const i = recipe.bands[0] === null ? 0 : recipe.waiting;
-    if (i < 0 || town.running) return sulk();
+    if (i < 0 || town.running) {
+      striking = false;
+      return sulk();
+    }
     const band = (recipe.bands[i] = mixed = { snack: wrongSnack(kit, recipe.door(i)), landed: false, byPigeon: true });
     thief.to({ lean: 24, beak: 1 }, 130).then(() => thief.to({ lean: 0, beak: 0 }, 220));
     const beak = thief.sprite.center();
     await town.send(band, { x: beak.x + 40, y: beak.y - 30 }, { ms: 180, arc: 40 });
+    if (mixed !== band) { // caught in the act
+      striking = false;
+      return;
+    }
     thief.set({ look: 0 });
     glass.squeeze = 1;
     talk.say(recipe.full ? LINES.hey : LINES.mixed);
+    striking = false;
     // Very pleased with himself.
     while (!thief.home && mixed === band && !band.drunk) {
       await thief.to({ lean: -7 }, 220);
@@ -238,10 +251,9 @@ export function createPranks(town) {
 }
 
 // Nobody has to explain the jam: the big pigeon tries what every child would.
-export async function showJam(town, stop) {
+export async function showJam(town, stop, speak) {
   const { kit, sounds, pigeons, talk } = town;
   const p = pigeons.big;
-  town.jamSeen = true;
   const at = (x, y) => () => stop.at(x, y);
   const strings = stop.find('n-string');
   p.pose.flap = 1;
@@ -254,7 +266,7 @@ export async function showJam(town, stop) {
   kit.puff(spot.x, spot.y, { color: jam, n: 9 });
   p.set({ sqx: 1.25, sqy: 0.8 });
   p.to({ sqx: 1, sqy: 1 }, 300, 'elastic');
-  talk.say(LINES.jam);
+  if (speak) talk.say(LINES.jam);
   await kit.wait(260);
   await p.to({ lean: -16, lift: 26 }, 380);
   strings.setAttribute('d', `M-34 14L-34 -10`);

@@ -82,7 +82,7 @@ class Pigeon extends Puppet {
   }
 
   poked() {
-    if (this.onPoke?.()) return;
+    if (this.town.touched(this.sprite.center()) || this.onPoke?.()) return;
     this.town.sounds.pigeon();
     this.set({ sqx: 1.25, sqy: 1.15 });
     this.to({ sqx: 1, sqy: 1 }, 420, 'elastic');

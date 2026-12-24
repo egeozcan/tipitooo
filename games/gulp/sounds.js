@@ -46,6 +46,22 @@ export function createSounds(kit) {
     honk(pitch = 1, vol = 0.3) {
       voice([[0, 420 * pitch], [70, 560 * pitch], [160, 480 * pitch]], { vol, cutoff: 1400 * Math.max(1, pitch) });
     },
+    // Two tiny breaths in.
+    sniff() {
+      [0, 150].forEach(ms => after(ms, () => synth(({ ctx, out, t, noise }) => {
+        const src = noise(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+        band.type = 'bandpass';
+        band.Q.value = 2;
+        band.frequency.setValueAtTime(1500, t);
+        band.frequency.exponentialRampToValueAtTime(3200, t + 0.09);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.16, t + 0.06);
+        gain.gain.linearRampToValueAtTime(0.0001, t + 0.1);
+        src.connect(band).connect(gain).connect(out);
+        src.start(t);
+        src.stop(t + 0.12);
+      })));
+    },
     slurp(ms = 500) {
       synth(({ ctx, out, t, noise }) => {
         const src = noise(), band = ctx.createBiquadFilter(), chop = ctx.createGain(), gain = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();

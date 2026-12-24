@@ -23,7 +23,7 @@ const SCENERY = {
 export class Stop {
   constructor(town, kind, index, count) {
     const { kit } = town;
-    Object.assign(this, { town, kit, kind, index, count, slide: 0, swell: 0, misses: 0, parcel: null, served: false });
+    Object.assign(this, { town, kit, kind, index, count, slide: 0, swell: 0, misses: 0, parcel: null });
     this.sprite = kit.stage.add(tileArt(kit, kind), { layer: 'back', x: OFFSTAGE });
     this.people = this.sprite.findAll('.n-figure').map(host => new Neighbour(kit, host.dataset.kind, host, host.dataset.kind === 'cat' && this.sprite.find('.n-figure-front')));
     this.main = this.people.find(p => p.kind === kind);

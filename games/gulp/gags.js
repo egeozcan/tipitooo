@@ -15,11 +15,11 @@ export const SOUVENIRS = {
 const HOUSE_JAM = kit => kit.mix(kit.color.coral.shade, kit.color.berry.shade, 0.55);
 
 // Everybody freezes, and he looks at the child.
-async function stare({ town, b }, ms, mood = 'oh') {
+async function stare({ kit, town, b }, ms, mood = 'oh') {
   b.mood(mood);
   b.to({ lookX: 0, lookY: 0, turn: 0 }, 70);
   town.still = true;
-  await town.kit.wait(ms);
+  await kit.wait(ms);
   town.still = false;
 }
 

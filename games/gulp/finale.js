@@ -195,7 +195,7 @@ async function fillGiant(town) {
   const { kit, talk, bernard } = town;
   bernard.to({ wingL: 12 }, 200);
   town.recipe = new AnythingGoes(LAYERS);
-  town.reach = { glass: 175, bernard: 0, face: 92 };
+  town.reach = { glass: 175, bernard: 130, face: 92 };
   town.order = [];
   town.onLanded = band => gasp(town, band);
   town.running = false;
@@ -344,6 +344,7 @@ async function theJump(town) {
 // Not a sound, for 2.2 seconds. A touch is answered, very quietly.
 async function silence(town) {
   const { kit, bernard: b, talk } = town;
+  town.shelf.close();
   await talk.hush(async () => {
     town.still = true;
     b.sounds = { ...b.sounds, honk() {} };

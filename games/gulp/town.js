@@ -16,7 +16,8 @@ import { fly } from './motion.js';
 
 const BEAT = 1000; // the frog's bounce, and everything that keeps time with her
 const POKE_QUIET = 1200;
-const ASK_FOR = 6000;
+const ASK_FOR = 6000; // a question stays open for so long without a touch,
+const ASK_AT_MOST = 16000; // and for so long when a child pokes at everything but the snacks
 
 export function createTown(kit) {
   const layout = createLayout(kit);
@@ -27,14 +28,20 @@ export function createTown(kit) {
   const town = {
     kit, layout, sounds, talk,
     recipe: new Recipe(),
-    stops: [], stickers: [], hands: [], gifts: {},
+    stops: [], stickers: [], hands: [], gifts: {}, round: 0,
     hover: null, still: false, asking: false, running: false, lookUp: false,
+    show: null, // the performance everybody is watching just now
+    jamSeen: false, watchingJam: false, jamShowing: false, jamDue: () => false,
     reach: { glass: 170, bernard: 130, face: 110 },
-    now: 0, lastTouch: 0, lastPoke: 0, quietUntil: 0, landedOnce: false, passedOnce: false,
+    now: 0, lastTouch: 0, lastPoke: 0, quietUntil: 0, askedAt: 0, helpUntil: 0, lastLanded: 0, landedOnce: false, passedOnce: false,
   };
   town.beat = createBeat(town);
   town.scenery = new Scenery(kit, layout);
-  town.bernard = new Postman(kit, layout, sounds);
+  town.bernard = new Postman(kit, layout, sounds, {
+    // As long as the glass still waits for something he has time for another try. Not in the finale: that jump is the one.
+    mayDream: () => !town.finale && !town.running && town.recipe.waiting >= 0,
+    dreaming: () => town.chorus(),
+  });
   town.pigeons = createPigeons(town);
   town.glass = new Glass(kit, () => layout.glass, { count: 1 });
   town.shelf = new Shelf(kit, layout, {
@@ -44,7 +51,11 @@ export function createTown(kit) {
     lifted: () => { town.quietUntil = 0; town.lastPoke = 0; },
     hovered: (snack, target) => hovered(town, snack, target),
     dropped: (snack, target) => dropped(town, snack, target),
-    poked: () => poked(town),
+    poked: (snack, pt) => {
+      if (town.touched(pt)) return false;
+      poked(town);
+      return true;
+    },
   });
 
   Object.assign(town, {
@@ -55,6 +66,8 @@ export function createTown(kit) {
     pokedScenery: (stop, what, pt) => pokedScenery(town, stop, what, pt),
     touched: pt => touched(town, pt),
     playRecipe: () => playRecipe(town),
+    // The pigeons stop everything and lean in when he jumps, a bit further each round.
+    chorus: () => town.pigeons.leanIn(town.round / 3, 1000 + town.bernard.hang),
     nextMove: () => nextMove(town),
   });
 
@@ -63,6 +76,12 @@ export function createTown(kit) {
   kit.tap(glass.sprite, pt => { pokedGlass(town, pt); });
   kit.tap(scenery.floor, pt => { if (!town.touched(pt)) pokedNothing(town, pt); });
   kit.frame((dt, t) => direct(town, dt, t));
+  // The voice button ends with this call, and whoever asks for help gets it: hand, glow and wave.
+  const { showHint } = kit;
+  kit.showHint = () => {
+    helpNow(town);
+    showHint();
+  };
   return town;
 }
 
@@ -96,7 +115,7 @@ function targets(town, snack) {
   const top = glass.top(), foot = glass.spot();
   const zones = [top.y, (top.y + foot.y) / 2, foot.y - 60].map(y => ({ x: foot.x, y, r: reach.glass, kind: 'glass' }));
   if (zones.some(z => kit.near(snack.sprite, z, z.r))) return zones;
-  if (!town.finale) zones.push({ x: bernard.anchor(), y: layout.ground - 99 * layout.k, r: reach.bernard, kind: 'bernard' });
+  zones.push({ x: bernard.anchor(), y: layout.ground - 99 * bernard.k(), r: reach.bernard, kind: 'bernard' });
   return [...zones, ...town.hands.flatMap(stop => stop.faces(reach.face))];
 }
 
@@ -111,7 +130,7 @@ function hovered(town, snack, target) {
 
 function dropped(town, snack, target) {
   const from = { x: snack.sprite.x, y: snack.sprite.y };
-  town.touched(from);
+  if (town.touched(from)) return false;
   if (target.kind === 'face') return feed(town, snack.name, target, from);
   const band = town.take(snack.name);
   if (!band) {
@@ -119,7 +138,7 @@ function dropped(town, snack, target) {
     if (target.kind === 'glass') {
       town.glass.squeeze = 1;
       town.pranks.bounced();
-    }    else town.bernard.squish(0.16);
+    } else town.bernard.squish(0.16);
     return false;
   }
   if (target.kind === 'bernard') {
@@ -166,6 +185,7 @@ async function send(town, band, from, { ms = 130, arc = 30, hold } = {}) {
   kit.sfx('splash', { vol: 0.3, pitch: kit.rand(0.9, 1.15) });
   sounds.motif(band.snack);
   band.landed = true;
+  town.lastLanded = town.now;
   town.landedOnce = true;
   town.pranks.landed(band);
   town.onLanded?.(band);
@@ -321,7 +341,7 @@ function pokedGlass(town, pt) {
 // The glass plays what is in it, from the bottom up, and asks for what is missing.
 function playRecipe(town) {
   const { kit, glass, recipe, sounds } = town;
-  town.askUntil = town.now + ASK_FOR;
+  helpNow(town);
   const filled = recipe.bands.findIndex(b => !b?.landed || b.drunk);
   const layers = glass.layers.filter(l => l.fill > 0.9 && (filled < 0 || l.slot < filled)).sort((a, b) => a.slot - b.slot);
   if (!layers.length) {
@@ -340,6 +360,15 @@ function playRecipe(town) {
   });
 }
 
+// --- "What comes first?" ---
+// Glow, wave and hand answer that question, so they wait: until it has been asked and the child
+// has had some quiet time to think, or until somebody asks for help.
+function answered({ asking, askedAt, now, helpUntil, lastTouch, lastLanded }) {
+  if (!asking || now < helpUntil) return true;
+  return now - Math.max(askedAt, lastTouch) > ASK_FOR || now - Math.max(askedAt, lastLanded) > ASK_AT_MOST;
+}
+function helpNow(town) { town.helpUntil = town.now + ASK_FOR; }
+
 // --- every frame: who waves, what glows, where everybody looks ---
 function direct(town, dt, t) {
   const { recipe, glass, bernard, stops, stickers, hover, shelf, kit } = town;
@@ -350,12 +379,14 @@ function direct(town, dt, t) {
     town.quietUntil = 0;
     kit.showHint();
   }
+  // A snack in the hand is a child who is thinking.
+  if (shelf.snacks.some(s => s.held)) town.lastTouch = t;
   const waiting = recipe.waiting;
-  const lit = !town.asking || t - town.lastTouch > ASK_FOR || t < (town.askUntil || 0);
+  const lit = answered(town);
   const wanted = hover ? recipe.landing(hover.snack) : -1;
   const turn = hover?.person && (town.finale ? wanted >= 0 : wanted >= 0 && hover.stop.index === recipe.at + wanted);
   const showing = hover && (!hover.person || turn) ? wanted : -1;
-  glass.lit = recipe.bands.map((_, i) => (i === showing ? 1.3 : i === waiting && lit && !town.stickerless ? 1 : town.finale && i === waiting ? 0.7 : 0));
+  glass.lit = recipe.bands.map((_, i) => (i === showing ? 1.3 : i === waiting && lit ? 1 : town.finale && i === waiting ? 0.7 : 0));
   stickers.forEach(s => { s.glow = glass.lit[s.slot] && s.k === 1 ? Math.min(1, glass.lit[s.slot]) : 0; });
 
   for (const stop of stops) {
@@ -383,6 +414,8 @@ function nextMove(town) {
   if (shelf.snacks.some(s => s.held) || town.now < town.quietUntil) return null;
   if (pranks.move()) return pranks.move();
   if (town.thirsty) return { tap: { x: glass.top().x + 22, y: glass.middleOf(0).y } };
+  // While there is something to watch nobody is asked to do anything, and nobody is told the answer to a question.
+  if (town.show || town.jamShowing || pranks.busy() || !answered(town)) return null;
   const name = recipe.needed.find(n => shelf.find(n));
   const snack = name && shelf.find(name);
   return snack?.ready ? { drag: [snack.sprite, glass.top()] } : null;

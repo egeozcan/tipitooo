@@ -24,22 +24,27 @@ export async function playRound(town, round) {
   const { kit, plan, recipe, bernard, talk, pranks } = town;
   const doors = plan.doors[round];
   const single = round === ONE_BY_ONE;
+  town.round = round;
   town.asking = round === 3 && !plan.first;
+  town.askedAt = Infinity; // not yet
+  town.helpUntil = 0;
   town.reach = round ? { glass: 170, bernard: 130, face: 110 } : { glass: 300, bernard: 200, face: 170 };
   recipe.start(doors, single ? 1 : doors.length);
 
   const arriving = arrive(town, doors, single ? 1 : doors.length);
   if (round) await kit.wait(HALF_WAY);
   if (round === 1) fillShelf(town);
-  putStickers(town, single ? 1 : doors.length);
+  const stickersOn = putStickers(town, single ? 1 : doors.length);
+  if (!round) sniffForSnacks(town);
   await arriving;
   const spoken = announce(town, round, doors);
   town.announcing = true;
   spoken.then(() => { town.announcing = false; });
+  Promise.all([spoken, stickersOn]).then(() => { town.askedAt = town.now; });
   if (round === 2) pranks.start(plan.prank, spoken);
 
   bernard.hang = HANGS[round];
-  town.pigeons.leanIn(round / 3, 1000 + HANGS[round]);
+  town.chorus();
   const [first] = town.stops;
   let walk = bernard.dream(LANDINGS[round]).then(() => bernard.walkTo(() => first.standX()));
   for (const stop of town.stops) {
@@ -98,6 +103,17 @@ async function announce({ talk, praised }, round, doors) {
   return talk.task(LINES.plan);
 }
 
+// In the very first round the glass itself asks for something: every two seconds the straw has a sniff at the shelf.
+function sniffForSnacks(town) {
+  const { kit, recipe, shelf, sounds, glass } = town;
+  const stop = kit.every(2000, () => {
+    if (town.delivered) return stop();
+    if (recipe.waiting < 0 || shelf.snacks.some(s => s.held)) return;
+    glass.straw.dip();
+    kit.after(230, sounds.sniff);
+  });
+}
+
 async function putStickers(town, count) {
   for (let i = 0; i < count; i++) await putSticker(town, i);
 }
@@ -117,8 +133,7 @@ async function serve(town, stop, walk) {
     if (stop.index && recipe.full) await askForMore(town);
     await until(kit, () => recipe.full);
     town.running = true;
-    bernard.hurry = bernard.poking;
-    bernard.hang = Math.min(bernard.hang, 450); // the straw is waiting
+    bernard.strawComes();
     await until(kit, () => bernard.activity !== 'jump');
     await pranks.beforeStraw();
     const band = await drink(town, stop, walk);
@@ -154,6 +169,7 @@ async function drink(town, stop, walk) {
   const { kit, recipe, glass, bernard, sounds, talk, pranks, beat } = town;
   const band = recipe.bands[0];
   const trotting = bernard.activity === 'trot';
+  town.show = null;
   if (stop.kind === 'frog') beat.landIn(trotting ? 1100 : 1500);
   bernard.mood('wide');
   kit.after(150, () => {
@@ -165,7 +181,10 @@ async function drink(town, stop, walk) {
   await glass.straw.drink(snackColor(kit, band.snack), () => bernard.spot(0, -18), 650);
   pranks.strawOut();
   band.drunk = true;
-  if (!recipe.fits(band.snack, 0)) recipe.bands[0] = null;
+  if (!recipe.fits(band.snack, 0)) {
+    recipe.bands[0] = null;
+    town.show = band; // the band takes a refill at once, but nobody asks for one until the joke is over
+  }
   bernard.to({ puff: 1 }, 110);
   bernard.squish(0.06, 200);
   await kit.wait(120);
@@ -235,15 +254,18 @@ async function collide(scene, band) {
   });
   stop.people.forEach(p => p.release());
   stop.busy = false;
+  stop.misses += band.byPigeon ? 0 : 1;
+  const over = () => { if (town.show === band) town.show = null; };
+  // The first time the neighbour shows what the trouble is, and then the child has time to think.
+  if (band.byPigeon || stop.misses > 1) over();
   if (band.byPigeon) return;
 
-  stop.misses++;
   town.asking = false;
   kit.miss();
   const quip = { 'mouse+carrot': 'beard', 'mouse+cream': 'sorry', 'frog+cream': 'pants' }[gag];
   if (quip && !again) await talk.say(LINES[quip]);
   if (town.recipe.waiting === 0) talk.task(LINES.again(stop.kind));
-  if (stop.misses === 1) MIMES[stop.kind](stop.main, stop, town);
+  if (stop.misses === 1) MIMES[stop.kind](stop.main, stop, town).then(over);
   else showOff(town, stop);
 }
 
@@ -258,7 +280,7 @@ async function briskly(scene, speed, gag) {
   };
   const actors = [b, ...stop.people];
   actors.forEach(a => { a.kit = quick; });
-  await gag({ ...scene, kit: quick, town: Object.create(scene.town, { kit: { value: quick } }) });
+  await gag({ ...scene, kit: quick });
   actors.forEach(a => { a.kit = kit; });
 }
 
@@ -273,21 +295,28 @@ function showOff(town, stop) {
   });
 }
 
-// The first time his turn comes, somebody tries to cross the badger's jam.
+// The first time his turn comes, somebody tries to cross the badger's jam. If his band was filled
+// before that, or Bernard is about to find out for himself, nobody needs the scene any more,
+// and it must not give away the question of the last round.
 function watchJam(town) {
-  const { kit, recipe, plan } = town;
+  const { kit, recipe, plan, talk, pranks } = town;
   if (town.jamSeen || !recipe.doors.includes('badger') || town.watchingJam) return;
   if (plan.doors[0][0] === 'badger') {
     town.jamSeen = true;
     return;
   }
-  town.watchingJam = true;
   const stop = town.stops.find(s => s.kind === 'badger');
-  until(kit, () => recipe.at > stop.index || (recipe.waiting >= 0 && recipe.at + recipe.waiting === stop.index && !town.announcing && !town.talk.busy)).then(async () => {
+  const over = () => recipe.at > stop.index;
+  const due = () => recipe.waiting >= 0 && recipe.at + recipe.waiting === stop.index;
+  town.watchingJam = true;
+  town.jamDue = due;
+  until(kit, () => over() || (due() && !town.announcing && !talk.busy && !pranks.busy())).then(async () => {
     town.watchingJam = false;
-    if (recipe.at > stop.index || stop.busy) return;
+    town.jamDue = () => false;
+    town.jamSeen = true;
+    if (over() || stop.busy || town.show) return;
     town.jamShowing = true;
-    await showJam(town, stop);
+    await showJam(town, stop, town.round !== ONE_BY_ONE); // there Tipi has just said it
     town.jamShowing = false;
   });
 }

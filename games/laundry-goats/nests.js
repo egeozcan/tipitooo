@@ -120,7 +120,7 @@ export function createNests(world) {
     if (goat.kind === 'muh') creakOutwards(nest);
     nest.peek.to({ scale: world.layout.piles.scale }, 260, 'back');
     if (!caller) callNext(goat);
-    if (order.every(g => nests.get(g).seated)) kit.after(300, () => talk.instruct(LINES.full));
+    if (order.every(g => nests.get(g).seated)) talk.instruct(LINES.full, { after: 300, stillToDo: () => !over });
     // It can be tapped already, while it turns round once, like a hen.
     kit.tween(320, k => { goat.pose.sx.jump(Math.cos(k * Math.PI * 2)); }, 'inOut');
   }

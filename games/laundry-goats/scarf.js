@@ -70,8 +70,9 @@ export function createScarf(world, { dyes }) {
   });
 
   // An invisible sprite that carries the touches: a circle at the thing itself and a wide stroke along its cloth.
+  // No pointer-events on the stroke: it has to take them from the sprite, or arm() could not switch it off.
   function makeHandle(hit, options) {
-    const sprite = kit.stage.add('<path class="grip" fill="none" stroke="transparent" stroke-width="110" stroke-linecap="round" pointer-events="stroke"/>');
+    const sprite = kit.stage.add('<path class="grip" fill="none" stroke="transparent" stroke-width="110" stroke-linecap="round"/>');
     const ctl = kit.drag(sprite, { hit, keep: true, lift: 1, ...options });
     return { sprite, ctl, grip: sprite.find('.grip') };
   }
@@ -324,7 +325,7 @@ export function createScarf(world, { dyes }) {
     flock.launch(170, 0.5, 65);
     pompom.y.kick(-500);
     mih.reach(() => ({ x: pompom.sprite.x, y: pompom.sprite.y + 190 }), { part: 0.5, speed: 8 });
-    kit.after(500, () => talk.instruct(LINES.pompom));
+    talk.instruct(LINES.pompom, { after: 500, stillToDo: () => phase === 'tight' });
   }
 
   function flyingPeg(at) {
@@ -364,6 +365,7 @@ export function createScarf(world, { dyes }) {
 
   async function catapult() {
     phase = 'flying';
+    talk.understood();
     arm(pompom, false);
     sound.twang(420);
     kit.sfx('whoosh');
@@ -616,5 +618,5 @@ export function createScarf(world, { dyes }) {
   kit.sfx('whoosh');
   kit.tween(650, k => { if (ride < 1) ride = k; }, 'back').then(() => { ride = 1; kit.sfx('click'); });
   layout();
-  return { step, layout, nextMove, finished, remove() { art.remove(); [...ends, pompom].forEach(t => t.handle.sprite.remove()); } };
+  return { step, layout, nextMove, finished, get hanging() { return phase === 'hanging'; }, remove() { art.remove(); [...ends, pompom].forEach(t => t.handle.sprite.remove()); } };
 }

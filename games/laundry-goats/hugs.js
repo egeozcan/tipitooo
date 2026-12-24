@@ -66,7 +66,8 @@ export function createHugs(world, nests) {
     nod.goal = 14;
     kit.sfx('hum', { pitch: 0.7, vol: 0.4 });
     await kit.wait(420);
-    talk.strong(LINES.poor).then(() => { if (phase === 'hugs' && waiting.length === 3) talk.instruct(LINES.hug); });
+    talk.strong(LINES.poor);
+    talk.instruct(LINES.hug, { stillToDo: () => waiting.length > 0 });
     for (const [n, side, ms] of [[-4, 14, 220], [-4, -14, 260]]) {
       if (waiting.length < 3) break;
       nod.goal = n;

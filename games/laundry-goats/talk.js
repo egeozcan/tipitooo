@@ -31,21 +31,32 @@ export const LINES = {
 
 const spoken = text => 420 + text.length * 62; // about how many ms a line takes
 
-// kit.say interrupts, so lines are light or strong. A strong line waits for a strong one and cuts off a light one;
-// a light line gives way to a strong one. An instruction turns light once the child has acted on it.
+// kit.say interrupts, so lines are light or strong. A light line gives way to a strong one and is dropped while one is
+// spoken. Strong lines wait for each other in one queue. An instruction turns light once the child has acted on it.
 export function createTalk(kit) {
   let playing = null;
+  const queue = [];
 
-  function speak(text, strong, say, isTask = false) {
-    const mine = { strong, isTask };
-    playing = mine;
-    mine.done = say(text).then(() => { if (playing === mine) playing = null; });
-    return mine.done;
+  function speak(line) {
+    playing = line;
+    line.say(line.text).then(() => {
+      if (playing !== line) return;
+      playing = null;
+      speakNext();
+    });
   }
 
-  async function strongLine(text, say, isTask) {
-    while (playing?.strong) await playing.done;
-    return speak(text, true, say, isTask);
+  // A quick child may have done by now what a waiting line asks for. Then it stays unsaid.
+  function speakNext() {
+    while (queue.length && !playing?.strong) {
+      const line = queue.shift();
+      if (line.stillToDo()) speak(line);
+    }
+  }
+
+  function strong(text, { say = kit.say, stillToDo = () => true, isTask = false } = {}) {
+    queue.push({ text, say, stillToDo, isTask, strong: true });
+    speakNext();
   }
 
   // The kit speaks the praise itself and doesn't tell when it is over.
@@ -55,12 +66,21 @@ export function createTalk(kit) {
   }
 
   return {
-    get quiet() { return !playing; },
-    light(text) { if (!playing?.strong) speak(text, false, kit.say); },
-    lightest(text) { if (!playing) speak(text, false, kit.say); },
-    strong: text => strongLine(text, kit.say),
-    instruct: text => strongLine(text, line => kit.instruction(line), true),
-    cheer: text => strongLine(text, praise),
-    understood() { if (playing?.isTask) playing.strong = false; },
+    light(text) { if (!playing?.strong) speak({ text, say: kit.say }); },
+    lightest(text) { if (!playing) speak({ text, say: kit.say }); },
+    strong: text => strong(text),
+    // What to do from now on. The voice button repeats it at once; Tipi says it `after` so many ms, if it is still to be done.
+    instruct(text, { after = 0, stillToDo } = {}) {
+      kit.instruction(text, { silent: true });
+      const say = () => strong(text, { stillToDo, isTask: true });
+      if (after) kit.after(after, say);
+      else say();
+    },
+    cheer: text => strong(text, { say: praise }),
+    understood() {
+      if (!playing?.isTask) return;
+      playing.strong = false;
+      speakNext();
+    },
   };
 }

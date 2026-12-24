@@ -12,6 +12,7 @@ export default async function start(kit) {
   const world = createWorld(kit);
   const { herd, washing, talk } = world;
   const patterns = choosePatterns(kit);
+  const hungry = () => washing.left().length > 0; // there is still something to feed them
 
   kit.nextMove(() => world.nextMove());
 
@@ -33,7 +34,7 @@ export default async function start(kit) {
     world.beginRound();
     washing.hang(threeOfAKind(patterns[0]));
     kit.after(300, () => meh.call());
-    kit.after(600, () => talk.instruct(LINES.start));
+    talk.instruct(LINES.start, { after: 600, stillToDo: hungry });
     await world.allEaten();
   }
 
@@ -47,7 +48,7 @@ export default async function start(kit) {
     comeIn(mih, 420, 700);
     const [many, few] = kit.shuffle(patterns.slice(1));
     washing.hang(mixed([many, many, many, few, few]));
-    kit.after(2200, () => talk.instruct(LINES.round2));
+    talk.instruct(LINES.round2, { after: 2200, stillToDo: hungry });
     await world.allEaten();
   }
 
@@ -68,7 +69,7 @@ export default async function start(kit) {
     world.pace = 1;
     const scarf = createScarf(world, { dyes: kit.shuffle(DYES).slice(0, 3) });
     world.scenes = [scarf];
-    kit.after(2200, () => talk.instruct(LINES.round4));
+    talk.instruct(LINES.round4, { after: 2200, stillToDo: () => scarf.hanging });
     await scarf.finished;
     world.scenes = [];
     scarf.remove();
@@ -104,10 +105,10 @@ export default async function start(kit) {
 
   // One drop falls, and a wave of a single colour runs along the rope.
   function runColour(dye) {
-    talk.strong(LINES.round3(dye));
-    kit.after(1500, () => talk.instruct(LINES.look));
     const inOrder = washing.left().sort((a, b) => a.sprite.x - b.sprite.x || a.sprite.y - b.sprite.y);
     if (!inOrder.length) return;
+    talk.strong(LINES.round3(dye));
+    talk.instruct(LINES.look, { after: 1500, stillToDo: hungry });
     kit.sfx('bubble');
     inOrder.forEach((piece, i) => kit.after(200 + i * 110, () => {
       washing.redye(piece, dye);

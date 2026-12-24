@@ -1,0 +1,26 @@
+// Everything Tipi says.
+export const LINES = {
+  flop: "It's Pinch's birthday! Paint Flop so he hides!",
+  stars: 'Five little starfish! Paint them all!',
+  eel: "Here's Shush. Paint him, nose to tail!",
+  tiny: 'Last guest: Tiny! He needs lots of paint!',
+  clams: 'New paint! Every clam has some!',
+  halfTiny: 'He thinks nobody can see him!',
+  bits: 'Four bits still show! Can you find them?',
+  stillShows: "Look, he's still showing there!",
+  rubHim: 'Rub right over him!',
+  coming: ['Shhh! Pinch is coming!', 'Pinch again! Nobody move!', 'Not yet, Pinch!'],
+  cheer: {
+    flop: 'Your picture swam away!',
+    stars: 'You hid all five!',
+    eel: 'You even hid Shush!',
+    tiny: 'You hid a whale! A whole whale!',
+  },
+  loves: 'Oh! She loves your painting!',
+  ready: 'Ready? Touch the picture!',
+  surprise: 'SURPRISE!',
+  follow: 'Look, they all follow you!',
+  making: 'Wait. What are they making?',
+  giant: { pinch: "It's a GIANT Pinch!", cupcake: 'A GIANT cupcake!', tipi: "Hey! That's ME!" },
+  hungUp: 'Pinch hung up your painting!',
+};

@@ -1,0 +1,99 @@
+// The sheet: everything painted lives in sheet units (u, v), origin in the middle of a square that fits
+// both orientations. Turning the screen moves the sheet and changes nothing in it.
+
+// What the canvases cover, in sheet units.
+const AREA = { left: -790, top: -760, w: 1400, h: 1300 };
+export const DENSITY = 1.25; // canvas pixels per unit
+// The shadow below paint. Shadows pile up where a child rubs and rubs, so this is a mauve: navy would turn black.
+export const SHADE = { colour: '#5F556E', alpha: 0.2, faint: 'rgba(95,85,110,.2)' };
+export const EDGE = 395; // guests, bits and scenes stay inside
+
+const fullOpacity = ctx => { ctx.globalAlpha = 1; };
+
+export class Sheet {
+  constructor(kit) {
+    this.kit = kit;
+    this.papers = {};
+    // Bottom to top. The dry painting, then the wet stroke with its shadow, then whatever moves.
+    for (const name of ['painting', 'shade', 'wet', 'live']) this.papers[name] = this.makePaper();
+    this.papers.shade.el.style.opacity = SHADE.alpha;
+    this.dirty = [];
+
+    kit.stage.defs('<clipPath id="flat-flop-sand"><rect class="sand-edge" x="-2000" y="-2000"/></clipPath>');
+    this.under = kit.stage.add('', { layer: 'back' }); // behind the reef
+    this.under.el.setAttribute('clip-path', 'url(#flat-flop-sand)'); // or she would show in the picture frame
+    this.over = kit.stage.add('', { layer: 'main' });
+    this.top = kit.stage.add('', { layer: 'front' });
+    this.groups = {};
+    for (const name of ['edges', 'guests', 'bits', 'crab']) this.groups[name] = this.addGroup(this.over);
+    kit.onLayout(() => this.layout());
+  }
+
+  makePaper() {
+    const paper = this.kit.stage.paper({ w: AREA.w * DENSITY, h: AREA.h * DENSITY, scale: 1 / DENSITY });
+    this.unitSpace(paper.ctx);
+    paper.ctx.lineCap = paper.ctx.lineJoin = 'round';
+    return paper;
+  }
+
+  addGroup(sprite) { return this.addGroupTo(sprite.artEl); }
+
+  addGroupTo(el) {
+    el.insertAdjacentHTML('beforeend', '<g></g>');
+    return el.lastElementChild;
+  }
+
+  unitSpace(ctx) { ctx.setTransform(DENSITY, 0, 0, DENSITY, -AREA.left * DENSITY, -AREA.top * DENSITY); }
+
+  // Draw at (x, y), turned by `angle` and scaled; undo with unitSpace().
+  turnedSpace(ctx, x, y, angle, sx = 1, sy = sx) {
+    const c = Math.cos(angle) * DENSITY, s = Math.sin(angle) * DENSITY;
+    ctx.setTransform(c * sx, s * sx, -s * sy, c * sy, (x - AREA.left) * DENSITY, (y - AREA.top) * DENSITY);
+  }
+
+  layout() {
+    this.origin = this.kit.pos({ x: 410, y: 400 }, { x: 400, y: 410 });
+    for (const s of [this.under, this.over, this.top]) s.set(this.origin);
+    const edge = this.kit.stage.defsEl.querySelector('.sand-edge'), { portrait } = this.kit.stage;
+    edge.setAttribute('width', portrait ? 4000 : 2430);
+    edge.setAttribute('height', portrait ? 2430 : 4000);
+    const centre = { x: this.origin.x + AREA.left + AREA.w / 2, y: this.origin.y + AREA.top + AREA.h / 2 };
+    for (const p of Object.values(this.papers)) p.place(centre);
+  }
+
+  fromStage(p) { return { x: p.x - this.origin.x, y: p.y - this.origin.y }; }
+  toStage(p) { return { x: p.x + this.origin.x, y: p.y + this.origin.y }; }
+
+  // The reef covers the right side in landscape and the bottom in portrait.
+  onReef(p) { return this.kit.stage.portrait ? p.y > 412 : p.x > 418; }
+
+  // --- the live canvas is wiped every frame, but only where something was drawn ---
+  touched(x, y, r) { this.dirty.push(x - r, y - r, r * 2); }
+
+  wipeLive() {
+    const { ctx } = this.papers.live;
+    for (let i = 0; i < this.dirty.length; i += 3) ctx.clearRect(this.dirty[i], this.dirty[i + 1], this.dirty[i + 2], this.dirty[i + 2]);
+    this.dirty.length = 0;
+  }
+
+  // Moves the wet stroke inside `box` on to the dry painting, shadow first.
+  dry(box) {
+    const { painting, shade, wet } = this.papers;
+    const x = Math.max(0, Math.floor((box.x0 - AREA.left) * DENSITY)), y = Math.max(0, Math.floor((box.y0 - AREA.top) * DENSITY));
+    const w = Math.min(wet.el.width, Math.ceil((box.x1 - AREA.left) * DENSITY)) - x, h = Math.min(wet.el.height, Math.ceil((box.y1 - AREA.top) * DENSITY)) - y;
+    if (w <= 0 || h <= 0) return;
+    const { ctx } = painting;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = SHADE.alpha;
+    ctx.drawImage(shade.el, x, y, w, h, x, y, w, h);
+    fullOpacity(ctx);
+    ctx.drawImage(wet.el, x, y, w, h, x, y, w, h);
+    this.unitSpace(ctx);
+    for (const p of [shade, wet]) p.ctx.clearRect(box.x0 - 1, box.y0 - 1, box.x1 - box.x0 + 2, box.y1 - box.y0 + 2);
+  }
+
+  // Copies a rectangle of a paper into another context, whose own space must already be in sheet units.
+  copyPaper(ctx, paper, { x, y, w, h }) {
+    ctx.drawImage(paper.el, (x - AREA.left) * DENSITY, (y - AREA.top) * DENSITY, w * DENSITY, h * DENSITY, x, y, w, h);
+  }
+}

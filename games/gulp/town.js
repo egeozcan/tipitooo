@@ -176,10 +176,13 @@ async function send(town, band, from, { ms = 130, arc = 30, hold } = {}) {
   } else {
     await fly(kit, flyer, () => from, mouth, ms, { arc, scale: [1, k] });
   }
-  await fly(kit, flyer, mouth, () => glass.middleOf(Math.max(0, recipe.bands.indexOf(band))), 120, { ease: 'in', scale: [k, 0.7] });
+  const slot = () => recipe.bands.indexOf(band);
+  // Dances on the rim for as long as the straw is still busy with what was there before.
+  while (glass.holds(slot())) await fly(kit, flyer, mouth, mouth, 120, { arc: 14, scale: [k, k] });
+  await fly(kit, flyer, mouth, () => glass.middleOf(Math.max(0, slot())), 120, { ease: 'in', scale: [k, 0.7] });
   flyer.remove();
   if (!recipe.bands.includes(band)) return;
-  band.layer = glass.add(band.snack, recipe.bands.indexOf(band));
+  band.layer = glass.add(band.snack, slot());
   glass.plop(band.layer);
   kit.sfx('bubble', { pitch: 0.7, vol: 1.3 });
   kit.sfx('splash', { vol: 0.3, pitch: kit.rand(0.9, 1.15) });
@@ -382,7 +385,7 @@ function direct(town, dt, t) {
   // A snack in the hand is a child who is thinking.
   if (shelf.snacks.some(s => s.held)) town.lastTouch = t;
   const waiting = recipe.waiting;
-  const lit = answered(town);
+  const lit = answered(town) && !glass.holds(waiting);
   const wanted = hover ? recipe.landing(hover.snack) : -1;
   const turn = hover?.person && (town.finale ? wanted >= 0 : wanted >= 0 && hover.stop.index === recipe.at + wanted);
   const showing = hover && (!hover.person || turn) ? wanted : -1;

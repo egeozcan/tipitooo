@@ -128,15 +128,11 @@ async function putSticker(town, slot) {
 
 // --- one door ---
 async function serve(town, stop, walk) {
-  const { kit, recipe, bernard, pranks } = town;
+  const { kit, recipe, bernard } = town;
   for (;;) {
     if (stop.index && recipe.full) await askForMore(town);
-    await until(kit, () => recipe.full);
-    town.running = true;
-    bernard.strawComes();
-    await until(kit, () => bernard.activity !== 'jump');
-    await pranks.beforeStraw();
-    const band = await drink(town, stop, walk);
+    const band = await bottomLayer(town);
+    await drink(town, stop, walk, band);
     const scene = { town, kit, stop, b: bernard, sounds: town.sounds, parcel: new Parcel(town, town.plan.parcels[town.delivered]) };
     stop.busy = true;
     scene.parcel.takeOut();
@@ -148,6 +144,22 @@ async function serve(town, stop, walk) {
     await collide(scene, band);
     town.running = false;
     walk = Promise.resolve();
+  }
+}
+
+// Waits until the glass is full and he has both feet on the ground. Meanwhile the pigeon's layer may
+// still fly out, by a poke or a right answer, and then the glass is not full after all. So the last
+// look into it and the first sip belong together, with nothing in between.
+async function bottomLayer(town) {
+  const { kit, recipe, bernard, pranks } = town;
+  for (;;) {
+    await until(kit, () => recipe.full);
+    town.running = true;
+    bernard.strawComes();
+    await until(kit, () => !recipe.full || bernard.activity !== 'jump');
+    if (recipe.full) await pranks.beforeStraw();
+    if (recipe.full) return recipe.drink();
+    town.running = false;
   }
 }
 
@@ -165,11 +177,11 @@ async function askForMore(town) {
 }
 
 // The straw finds him wherever he is. A mouthful, a gulp, and then the pause.
-async function drink(town, stop, walk) {
+async function drink(town, stop, walk, band) {
   const { kit, recipe, glass, bernard, sounds, talk, pranks, beat } = town;
-  const band = recipe.bands[0];
   const trotting = bernard.activity === 'trot';
-  town.show = null;
+  // A band that a wrong layer leaves behind takes a refill at once, but nobody asks for one until the joke is over.
+  town.show = recipe.bands.includes(band) ? null : band;
   if (stop.kind === 'frog') beat.landIn(trotting ? 1100 : 1500);
   bernard.mood('wide');
   kit.after(150, () => {
@@ -180,11 +192,6 @@ async function drink(town, stop, walk) {
   });
   await glass.straw.drink(snackColor(kit, band.snack), () => bernard.spot(0, -18), 650);
   pranks.strawOut();
-  band.drunk = true;
-  if (!recipe.fits(band.snack, 0)) {
-    recipe.bands[0] = null;
-    town.show = band; // the band takes a refill at once, but nobody asks for one until the joke is over
-  }
   bernard.to({ puff: 1 }, 110);
   bernard.squish(0.06, 200);
   await kit.wait(120);
@@ -200,7 +207,6 @@ async function drink(town, stop, walk) {
   const ms = trotting ? 400 : 600;
   if (stop.kind === 'frog') beat.landIn(ms);
   await talk.hush(() => bernard.pause(ms));
-  return band;
 }
 
 // --- it fits ---

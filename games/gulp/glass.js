@@ -48,6 +48,9 @@ export class Glass {
     return layer;
   }
 
+  // Is there still something in this band? The straw needs a moment to empty it.
+  holds(slot) { return this.layers.some(l => l.slot === slot); }
+
   // Lands: spreads flat, bounces back, three wobbles.
   plop(layer) {
     this.squeeze = 1;

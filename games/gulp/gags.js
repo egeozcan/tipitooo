@@ -255,12 +255,12 @@ export const GAGS = {
     kit.sfx('slide', { pitch: 2 });
     stop.main.mood({ big: true, white: true }, 'oh');
     b.to({ sqx: 0.7, sqy: 1.6 }, 80);
-    await b.to({ lift: 1250 }, 300, 'in');
+    await b.to({ lift: b.outOfSight + 400 }, 300, 'in');
     stop.main.to({ lookY: -1, hy: -6 }, 100);
     town.lookUp = true;
     await kit.wait(860);
     town.lookUp = false;
-    b.set({ sqx: 1, sqy: 1, dx: 0, lift: 900 });
+    b.set({ sqx: 1, sqy: 1, dx: 0, lift: b.outOfSight });
     b.mood('oh');
     b.wear('feather');
     await town.pigeons.carryDown(b, 900);

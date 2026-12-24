@@ -63,6 +63,9 @@ export class Bernard extends Puppet {
     };
   }
 
+  // The lift that takes all of him out of the picture, however tall the screen is.
+  get outOfSight() { return (this.ground() - this.kit.stage.view.y) / this.k() + 140; }
+
   // Turns a spot on his body into stage units.
   spot(x, y) {
     const p = this.pose, m = this.middle();

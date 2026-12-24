@@ -25,7 +25,7 @@ export function createPranks(town) {
     start(kind, spoken) {
       plotting = kind;
       if (kind === 'mix') mix(spoken);
-      if (kind === 'plug') plugIn();
+      if (kind === 'plug') plugIn(spoken);
     },
 
     // The moment before the straw comes out. A swap happens here, and lasts until it is undone.
@@ -34,7 +34,7 @@ export function createPranks(town) {
       plotting = null;
       if (plug) unplug();
       if (kind === 'swap') await swap();
-      else if (!thief.home && !mixed) thief.goHome();
+      else if (!thief.home && !thief.eating && !mixed) thief.goHome();
     },
 
     strawOut() {
@@ -78,7 +78,7 @@ export function createPranks(town) {
     }
     if (plug) {
       unplug();
-      talk.say(LINES.fixed);
+      if (!town.announcing) talk.say(LINES.fixed); // who comes first is the more important sentence
       return true;
     }
     return false;
@@ -171,7 +171,7 @@ export function createPranks(town) {
   }
 
   // --- he plugs ---
-  async function plugIn() {
+  async function plugIn(spoken) {
     const mouth = () => { const top = glass.top(); return { x: top.x - 8, y: top.y + 42 }; };
     await thief.flyToWork(mouth, 480, { near: AT_WORK + 0.1 });
     if (plotting !== 'plug') return thief.goHome();
@@ -180,7 +180,8 @@ export function createPranks(town) {
     glass.squeeze = 1;
     kit.sfx('thud', { pitch: 1.5, vol: 0.5 });
     thief.sleepy = true;
-    talk.say(LINES.plugged, { queue: true });
+    // He can wait until Tipi has said who comes first, and by then he may be gone.
+    spoken.then(() => plug && talk.say(LINES.plugged, { queue: true }));
     while (plug) {
       kit.sfx('snore', { pitch: 1.5, vol: 0.25 });
       await thief.to({ sqy: 1.06, sqx: 0.97 }, 700, 'inOut');

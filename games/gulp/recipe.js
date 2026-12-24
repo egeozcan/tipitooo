@@ -34,6 +34,15 @@ export class Recipe {
   get needed() { return this.waiting < 0 ? [] : WORKS[this.door(this.waiting)]; }
   get full() { return this.coming === 0 && this.bands.length > 0 && this.bands.every(b => b?.landed && !b.drunk); }
 
+  // The straw is in the bottom layer, and from this very moment nothing throws it out any more.
+  // One that fits keeps its band until the parcel is delivered; one that does not makes room at once.
+  drink() {
+    const [band] = this.bands;
+    band.drunk = true;
+    if (!this.fits(band.snack, 0)) this.bands[0] = null;
+    return band;
+  }
+
   serve() {
     this.at++;
     this.bands.shift();

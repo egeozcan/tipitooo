@@ -208,5 +208,6 @@ for (const id of ids) {
 }
 await browser.close();
 server.close();
+if (!has('virtual')) console.log('\nTip: --virtual plays a whole game in seconds. For your own scripts, ?dev&clock=manual and __tipi.advance(ms) do the same: see "manual clock" in docs/KIT.md.');
 console.log(failed ? `\n${failed} problem(s)` : '\nAll good');
 process.exit(failed ? 1 : 0);

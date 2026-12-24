@@ -193,7 +193,7 @@ function report(id, label, run, r) {
 
 // Several people or agents may test at once on one machine. Every open page takes one of a fixed
 // number of machine-wide slots, so timings stay honest however many runs are going.
-const SLOTS = 10;
+const SLOTS = 7;
 const slotDir = join(tmpdir(), 'tipitooo-slots');
 mkdirSync(slotDir, { recursive: true });
 const mySlots = new Set();

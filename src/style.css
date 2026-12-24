@@ -177,6 +177,7 @@ h1 b:nth-of-type(3) { font-size: 1.62em; color: #FF5F5D; }
 .done { background: #FF8A3C; }
 
 .tp-eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+.fast .tp-eyes, .fast .tp-flap { animation: none; }
 .tp-flap { transform-box: fill-box; transform-origin: 85% 60%; animation: flap .36s ease-in-out infinite alternate; }
 
 @keyframes blink { 0%, 95.5%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }

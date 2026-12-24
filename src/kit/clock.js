@@ -32,8 +32,19 @@ export class Clock {
     if (this.stopped) return;
     this.raf = requestAnimationFrame(this.loop);
     // A hidden tab stops the loop; the clamp keeps the first frame back from jumping ahead.
-    const real = this.last === null ? 16 : Math.min(now - this.last, 50);
+    const real = this.last === null ? 16 : now - this.last;
+    if (this.speed === 1) {
+      this.last = now;
+      this.step(Math.min(real, 50));
+      return;
+    }
+    // Sped-up test runs paint less often and catch up in small steps, so many can share a machine.
+    if (real < 45 && this.last !== null) return;
     this.last = now;
+    for (let left = Math.min(real, 200); left > 0 && !this.stopped; left -= 50) this.step(Math.min(left, 50));
+  }
+
+  step(real) {
     const dt = real * this.speed;
     this.t += dt;
     for (const job of [...this.jobs]) {

@@ -7,6 +7,8 @@ import { store } from './store.js';
 
 const params = new URLSearchParams(location.search);
 const speed = Number(params.get('speed')) || 1;
+// Blinking repaints every frame, which only costs time in sped-up test runs.
+document.documentElement.classList.toggle('fast', speed > 1);
 const seed = params.has('seed') ? Number(params.get('seed')) : undefined;
 
 const app = document.getElementById('app');

@@ -24,9 +24,10 @@ export class Cells {
     }
   }
 
-  static where(test) {
-    const found = [];
-    for (let i = 0; i < N * N; i++) if (test(Cells.centre(i))) found.push(i);
+  // Every cell inside a rectangle whose middle passes the test.
+  static where({ x, y, w, h }, test) {
+    const found = [], line = v => Math.max(0, Math.min(N, Math.round((v + HALF) / SIZE)));
+    for (let r = line(y); r < line(y + h); r++) for (let c = line(x); c < line(x + w); c++) if (test(Cells.centre(r * N + c))) found.push(r * N + c);
     return found;
   }
 

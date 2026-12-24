@@ -27,7 +27,8 @@ export class Brush {
   constructor({ kit, sheet, sounds, beforePaint, onPaint }) {
     Object.assign(this, { kit, sheet, sounds, beforePaint, onPaint });
     this.now = 0;
-    this.size = 1; // grows for the whale, and when help is needed
+    this.big = 1; // more for the whale
+    this.boost = 1; // more for a child who needs help
     this.paint = null;
     this.stroke = null;
     this.box = new Box(); // what is wet right now
@@ -47,6 +48,7 @@ export class Brush {
   get touching() { return !!this.stroke; }
   get resting() { return (this.stroke?.rest || 0) > 200; }
   get at() { return this.stroke?.at || null; }
+  get size() { return this.big * this.boost; }
   get ribbon() { return RIBBON * this.size; }
   get reach() { return REACH * (1 + (this.size - 1) * 0.97); }
 
@@ -190,8 +192,8 @@ export class Brush {
     this.drops.push({ x: p.x, y: p.y, tx: p.x + Math.cos(angle) * far, ty: p.y + Math.sin(angle) * far, r, colour, born: this.now + delay, ms, sound });
   }
 
-  // A fat drop that leaves the end of a stroke and rolls to where it is needed.
-  async roll(from, to) {
+  // A fat drop that leaves the end of a stroke and rolls to where it is needed. r: how big it lands there.
+  async roll(from, to, r = 80) {
     const { kit } = this, paint = this.paint;
     const ms = 380 + dist(from, to) * 1.1;
     const ball = kit.stage.add(blobArt(), { parent: this.sheet.top, ...from, scale: 0 });
@@ -211,7 +213,7 @@ export class Brush {
     }, 'inOut');
     ball.remove();
     kit.sfx('splash', { pitch: 1.1, vol: 0.6 });
-    this.splat(to, { r: 80, satellites: 6, quiet: true, echo: true, finger: 0 });
+    this.splat(to, { r, satellites: 6, quiet: true, echo: true, finger: 0 });
   }
 
   // --- resting: the blob fills up like a balloon ---

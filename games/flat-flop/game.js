@@ -8,6 +8,7 @@ import { Sheet } from './sheet.js';
 import { Skins } from './skins.js';
 import { TURN, dist } from './geometry.js';
 import { makeSounds } from './sounds.js';
+import { Voice } from './voice.js';
 import { mixNum } from './rigs.js';
 import { biteClip, clothClip, pinchClip } from './art-pinch.js';
 import { lidClip, sand, windowClip } from './art-reef.js';
@@ -30,6 +31,7 @@ export class Game {
     this.takeover = null; // in the finale the finger does something else
     this.crossedPinch = 0;
     this.slaps = 0;
+    this.voice = new Voice(this);
     this.sheet = new Sheet(kit);
     this.sounds = makeSounds(kit);
     this.cells = new Cells();
@@ -152,16 +154,17 @@ export class Game {
       this.kit.sfx('snore', { pitch: 1.6, vol: 0.5 });
       return;
     }
-    if (!this.saidClams && this.act !== null) this.sayClams();
+    if (this.act) this.tellAboutClams({ rest: 300, within: 1200 });
     this.choose(clam);
     const to = this.act?.barePoint?.() || { x: this.kit.rand(-280, 280), y: this.kit.rand(-280, 280) };
     clam.spit(to, 60);
   }
 
-  sayClams() {
-    if (this.saidClams || this.hush) return;
-    this.saidClams = true;
-    this.kit.say(LINES.clams);
+  // Once in the game: when the child first touches one, or else in a quiet moment after the stars have left.
+  async tellAboutClams({ fits = () => true, ...when }) {
+    if (this.saidClams) return;
+    const said = await this.voice.say(LINES.clams, { ...when, fits: () => !this.saidClams && fits() });
+    this.saidClams ||= said;
   }
 
   // A blob flies in an arc over reef and sand, and lands with a splat.
@@ -244,6 +247,7 @@ export class Game {
   // --- every frame ---
   frame(dt) {
     this.now += dt;
+    this.voice.step();
     const { sheet, eyes, brush, guests } = this, { ctx } = sheet.papers.live;
     sheet.wipeLive();
     brush.step(dt);

@@ -23,7 +23,7 @@ export class Help {
 
   // A new guest has lain down.
   watch(act) {
-    Object.assign(this, { act, still: 0, sinceHelp: APART, waited: 0, asked: false, boosts: 0, boost: 1, rollAt: ROLL_AFTER });
+    Object.assign(this, { act, still: 0, sinceHelp: APART, waited: 0, asked: false, boosts: 0, rollAt: ROLL_AFTER, progress: null });
     this.bit = null;
   }
 
@@ -33,17 +33,24 @@ export class Help {
   get guest() { return this.act?.waiting.find(g => g.state === 'lying' && !g.covered) || null; }
 
   step(dt) {
-    const { guest, game } = this;
-    if (!guest || game.gag || game.now - this.lastTouch > HINT_HAND_AT) return;
-    if (guest.time - guest.lastProgress < 100) this.still = 0;
+    const { guest, game } = this, leftOver = this.act?.leftOver || null;
+    if (this.bit && this.bitOf.state !== 'lying') this.bit.hide();
+    if (!(guest || leftOver) || game.gag || game.now - this.lastTouch > HINT_HAND_AT) return;
+    if (this.gotOn(guest, leftOver)) Object.assign(this, { still: 0, rollAt: ROLL_AFTER });
     this.still += dt;
     this.sinceHelp += dt;
-    this.waited += dt;
-    this.growBrush(guest);
-    if (this.sinceHelp >= APART && this.helpNow(guest)) this.sinceHelp = 0;
+    if (guest) this.growBrush(guest, dt);
+    if (this.sinceHelp >= APART && (leftOver ? this.pointOut(leftOver) : this.helpGuest(guest))) this.sinceHelp = 0;
   }
 
-  helpNow(guest) {
+  // Has there been anything new since the last look?
+  gotOn(guest, leftOver) {
+    const before = this.progress;
+    this.progress = leftOver ? leftOver.progress : null;
+    return this.progress !== before || (!leftOver && guest.time - guest.lastProgress < 100);
+  }
+
+  helpGuest(guest) {
     const share = guest.stamped ? guest.share : 0;
     if (this.still > LOOSE_AFTER && share >= ENOUGH_FOR_BIT && !this.bit) return this.looseBit(guest);
     if (this.still > ASK_AFTER && share < ENOUGH_FOR_BIT && !this.asked) return this.ask(guest);
@@ -54,17 +61,41 @@ export class Help {
     return false;
   }
 
+  // The stars in their row, a cross face or a bare cheek: it calls, Tipi says so, and then the paint goes there.
+  pointOut({ at, line, call, rolled, r }) {
+    if (this.still > this.rollAt) {
+      this.rollAt += ROLL_AGAIN;
+      const from = this.game.brush.at || this.game.brush.lastAt;
+      if (from) this.game.brush.roll(from, { x: at.x, y: at.y }, r).then(rolled);
+      return !!from;
+    }
+    if (!call || this.still < LOOSE_AFTER) return false;
+    call();
+    this.game.ring(at);
+    if (this.still > ASK_AFTER && !this.asked) {
+      this.asked = true;
+      this.tell(line);
+    }
+    return true;
+  }
+
+  // Only if nothing else is being said, and only while it is still news.
+  tell(line) {
+    const { progress } = this;
+    return this.game.voice.say(line, { rest: 500, fits: () => this.act && this.progress === progress });
+  }
+
   // A strip of him comes loose where most of him still shows.
   looseBit(guest) {
     const { game } = this;
     const bare = game.cells.largestBare(guest.inside), run = guest.edge.longestRun();
     if (bare.length < 3 && !run.length) return false;
     const spot = bare.length >= 3 ? middleOf(bare) : run[Math.floor(run.length / 2)].mid;
-    this.bit = new Bit(game, { ...spot, rot: this.kit.rand(-30, 30) });
+    const bit = (this.bit = new Bit(game, { ...spot, rot: this.kit.rand(-30, 30) }));
+    this.bitOf = guest;
     game.ring(spot);
-    if (!this.saidLoose) this.kit.say(LINES.stillShows);
-    this.saidLoose = true;
-    this.bit.whenGone.then(bit => {
+    if (!this.saidLoose) game.voice.say(LINES.stillShows, { rest: 500, fits: () => !bit.hidden }).then(said => { this.saidLoose ||= said; });
+    bit.whenGone.then(() => {
       this.bit = null;
       if (guest.state !== 'lying') return;
       game.cells.paint(bit, bit, 70);
@@ -79,7 +110,7 @@ export class Help {
     this.kit.sfx('hum', { pitch: 1.4 });
     guest.patBelly?.();
     guest.ripple = 14;
-    this.kit.say(LINES.rubHim);
+    this.tell(LINES.rubHim);
     return true;
   }
 
@@ -91,7 +122,7 @@ export class Help {
     if (this.roll(guest, at)) this.sinceHelp = 0;
   }
 
-  roll(guest, from = this.game.brush.lastAt) {
+  roll(guest, from = this.game.brush.at || this.game.brush.lastAt) {
     if (!from) return false;
     const bare = guest.state === 'lying' ? this.game.cells.bare(guest.inside) : [];
     if (!bare.length) return false;
@@ -101,11 +132,11 @@ export class Help {
     return true;
   }
 
-  growBrush(guest) {
+  growBrush(guest, dt) {
+    this.waited += dt;
     if (this.boosts >= LONG_WAITS.length || this.waited < LONG_WAITS[this.boosts]) return;
     this.boosts++;
-    this.boost *= 1.33;
-    this.game.brush.size *= 1.33;
+    this.game.brush.boost *= 1.33;
     for (const g of this.act.guests) {
       g.need.inside -= 0.1;
       g.need.edge -= 0.1;
@@ -114,7 +145,7 @@ export class Help {
 
   // The guest is hidden: the brush is its old self again.
   over() {
-    this.game.brush.size /= this.boost;
+    this.game.brush.boost = 1;
     this.bit?.hide();
     this.watch(null);
   }

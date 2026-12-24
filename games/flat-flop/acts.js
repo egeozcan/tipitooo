@@ -23,6 +23,11 @@ class Act {
   enter() { return this.lead.enter(); }
   leave(how) { return this.lead.leave(how); }
 
+  // What still shows although nobody lies there waiting for paint. Help points it out to a child who is busy
+  // elsewhere: { at, progress, line, call(), rolled(), r }. progress is any number that changes when the child
+  // gets on with it, rolled() is what happens when a drop of paint has found its own way there.
+  get leftOver() { return null; }
+
   // Somewhere on a guest that still needs paint.
   barePoint() {
     const g = this.waiting[0];
@@ -72,16 +77,31 @@ export class StarsAct extends Act {
   // They do everything together, so one arm after another has to wave.
   async waveArms() {
     const { kit, game } = this;
-    const stars = kit.shuffle(this.guests);
-    await kit.wait(260);
+    const spot = (star, a, far) => ({ x: star.at.x + Math.cos(a) * far, y: star.at.y + Math.sin(a) * far });
+    // Not where Pinch is peeping, or it would look like one of hers.
+    const choices = kit.shuffle(this.guests).map(star => ({
+      star, arms: [1, 2, 3, 4].map(n => (n / 5) * TURN - TURN / 4).filter(a => !game.pinch.peepsOver(this.peepSpot, spot(star, a, 80))),
+    })).filter(({ arms }) => arms.length);
     for (let i = 0; i < 3; i++) {
-      const star = stars[i], arm = kit.int(1, 4), a = (arm / 5) * TURN - TURN / 4;
-      const bit = new Bit(game, { kind: 'arm', size: 1.25, x: star.at.x + Math.cos(a) * 34, y: star.at.y + Math.sin(a) * 34, rot: (a * 180) / Math.PI + 90 });
+      const { star, arms } = choices[i], a = kit.pick(arms);
+      const bit = new Bit(game, { kind: 'arm', size: 1.25, ...spot(star, a, 34), rot: (a * 180) / Math.PI + 90 });
       star.sing(0.4);
       await bit.whenGone;
       star.sing(0.5);
       await kit.wait(i < 2 ? 90 : 200);
     }
+  }
+
+  // The stars in their row, and later the arm that sticks out.
+  get leftOver() {
+    if (this.guests.some(s => s.state === 'lying' && !s.covered)) return null;
+    const row = this.guests.filter(s => s.state === 'row'), [first] = row;
+    if (!first) return this.game.bits.find(b => !b.hidden)?.leftOver || null;
+    return {
+      at: first.rowAt, progress: row.length, line: LINES.rubStars,
+      call: () => row.forEach((s, i) => this.kit.after(i * 90, () => s.beckon())),
+      rolled: () => { if (first.state === 'row') first.tumble(); },
+    };
   }
 
   async leave() {
@@ -135,8 +155,15 @@ export class EelAct extends Act {
   move() {
     const eel = this.lead;
     if (eel.state !== 'lying') return null;
-    if (eel.stamped && eel.share >= eel.need.inside && eel.edge.gone >= eel.need.edge) return eel.held || eel.blowing ? null : rub(eel.faceSpot);
+    if (eel.onlyFace) return eel.held || eel.blowing ? null : rub(eel.faceSpot);
     return alongEel(eel.asking);
+  }
+
+  // His face. A drop that rolls over it gets blown away like all paint, but the third time is up to the child.
+  get leftOver() {
+    const eel = this.lead;
+    if (!eel.onlyFace || eel.held || eel.blowing) return null;
+    return { at: eel.faceSpot, progress: eel.blows, line: LINES.stillShows, call: () => eel.beckon(), rolled() {}, r: eel.blows < 2 ? 80 : 45 };
   }
 
   barePoint() {
@@ -180,7 +207,7 @@ export class TinyAct extends Act {
     for (const [x, y] of [[-330, 380], [-180, 60], [0, 400], [200, 60], [340, 380], [-380, 180]]) game.puff({ x, y }, '#FBF6E0');
     game.friendsHop(1.5, true);
     game.reef.clap();
-    game.brush.size = 1.4;
+    game.brush.big = 1.4;
     game.choose(game.reef.clams[0]);
     game.reef.clams.forEach((c, i) => kit.after(300 + i * 130, () => c.spit({ x: -180 + i * 190, y: 160 + i * 60 }, 60)));
     kit.after(420, () => tiny.coverEyes());
@@ -188,20 +215,21 @@ export class TinyAct extends Act {
 
   step() {
     const tiny = this.lead;
-    if (!this.saidHalf && tiny.state === 'lying' && tiny.stamped && tiny.share > 0.5) {
+    // A quick painter is there before Tipi has even said who this is.
+    if (this.introduced && !this.saidHalf && tiny.state === 'lying' && tiny.stamped && tiny.share > 0.5) {
       this.saidHalf = true;
-      this.kit.say(LINES.halfTiny);
+      this.game.voice.say(LINES.halfTiny, { rest: 700, within: 20000, fits: () => tiny.state === 'lying' });
     }
     if (this.searching) this.searchStep();
   }
 
   async search() {
     const { kit, game } = this;
-    game.brush.size = 1;
+    game.brush.big = game.brush.boost = 1;
     await kit.wait(600);
     game.sounds.eep(0.5);
-    kit.instruction(LINES.bits);
     this.bitsLeft = this.pickSpots().map(spot => Object.assign(new Bit(game, { ...spot, size: 1.2 }), { spot, wagging: false }));
+    game.voice.instruction(LINES.bits, { fits: () => this.bitsLeft.length > 1 });
     this.startSearch();
     let found = 0;
     while (this.bitsLeft.length) {
@@ -214,6 +242,13 @@ export class TinyAct extends Act {
     this.searching = null;
     game.eyes.allLookAt(null);
     await this.cheek();
+  }
+
+  // His cheek, or a bit. The bits squeak and wag by themselves.
+  get leftOver() {
+    const { peeking, lead: tiny } = this, bit = this.bitsLeft?.[0];
+    if (peeking) return { at: peeking, progress: peeking.rubbed, line: LINES.stillShows, call: () => tiny.beckon(), rolled: () => { peeking.rubbed = Math.max(peeking.rubbed, 150); tiny.bulge.nudge(0.5); } };
+    return bit ? { ...bit.leftOver, progress: this.bitsLeft.length, line: null, call: null } : null;
   }
 
   // Four of the six, every two of them far apart.

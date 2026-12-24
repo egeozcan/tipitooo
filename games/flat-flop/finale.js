@@ -1,6 +1,6 @@
 // Surprise! Pinch finds the painting, the painting opens its eyes, and one touch bursts it into forty fish.
 import { TURN, dist } from './geometry.js';
-import { FISH_FOR, GIANTS } from './giants.js';
+import { FISH_FOR, GIANTS, PAPERS } from './giants.js';
 import { LINES } from './lines.js';
 import { Shoal } from './shoal.js';
 import { Spring, mixNum } from './rigs.js';
@@ -29,7 +29,7 @@ export async function finale(game, giantName) {
 
 class Finale {
   constructor(game, giantName) {
-    Object.assign(this, { game, kit: game.kit, pinch: game.pinch, giantName, phase: 'discover', time: 0, wave: 0 });
+    Object.assign(this, { game, kit: game.kit, pinch: game.pinch, giantName, phase: 'discover', time: 0, wave: null });
     this.shoal = new Shoal(game);
     this.scraps = [];
     this.bends = {};
@@ -37,8 +37,8 @@ class Finale {
 
   // --- the painting opens its eyes ---
   async discover() {
-    const { kit, pinch } = this, { rig } = pinch;
-    kit.cheer(LINES.cheer.tiny);
+    const { kit, pinch, game } = this, { rig } = pinch;
+    game.voice.cheer(LINES.cheer.tiny);
     await kit.wait(500);
     pinch.comeOutOfDoor();
     rig.glad(-1);
@@ -46,7 +46,7 @@ class Finale {
     pinch.look(0, 0.8);
     await kit.wait(300);
     await pinch.go(STAGE, 1400, { easing: 'inOut' });
-    this.game.reef.openDoor(false);
+    game.reef.openDoor(false);
     // She looks down. Then she looks again.
     rig.flat.kick(5);
     pinch.look(0, 1);
@@ -56,7 +56,7 @@ class Finale {
     rig.stern = 0;
     rig.mouth('m-oh');
     kit.sfx('slide', { pitch: 1.3, vol: 0.4 });
-    kit.say(LINES.loves);
+    game.voice.say(LINES.loves);
     for (const [x, y] of [[-1, 0.4], [1, 0.4], [0, -1]]) {
       pinch.look(x, y);
       rig.lean.target = x * 10;
@@ -122,7 +122,7 @@ class Finale {
     this.phase = 'armed';
     this.armedAt = this.time;
     this.rubbed = 0;
-    this.kit.instruction(LINES.ready);
+    this.game.voice.instruction(LINES.ready, { fits: () => this.phase === 'armed' });
     this.kit.after(ALONE_BURST, () => this.setOff({ x: 0, y: 0 }));
     return new Promise(resolve => { this.setOff = at => { if (this.phase === 'armed') { this.phase = 'burst'; this.burstAt = at; resolve(); } }; });
   }
@@ -157,12 +157,12 @@ class Finale {
     game.brush.end();
     game.brush.settle();
     this.takePicture();
-    shoal.cutAll();
+    shoal.cutAll({ beak: this.giantName === 'tipi' });
     game.takeover = this;
     game.eyes.list.forEach(e => { e.big = 1.45; });
     this.dimple();
     await kit.wait(120);
-    kit.say(LINES.surprise);
+    game.voice.interrupt(LINES.surprise);
     kit.sfx('toot');
     kit.progress(4, 4);
     kit.confetti();
@@ -176,6 +176,7 @@ class Finale {
     rig.claws(-14);
     rig.open(30);
     this.phase = 'wave';
+    this.wave = 0;
     await kit.wait(1150 / WAVE);
   }
 
@@ -189,13 +190,19 @@ class Finale {
   takePicture() {
     const { kit, game } = this;
     this.gift = kit.stage.paper({ w: 480, h: 480 });
-    Object.assign(this.gift.el.style, { display: 'none', outline: '14px solid #fff', boxShadow: '12px 26px 0 14px rgba(43,35,80,.18)' });
+    this.gift.el.style.display = 'none';
     this.copySquare(this.gift.ctx, 480);
     const small = kit.stage.paper({ w: 240, h: 240 });
     small.el.remove();
     this.copySquare(small.ctx, 240);
     kit.save('pic', small.el.toDataURL('image/jpeg', 0.7));
     game.sheet.unitSpace(game.sheet.papers.painting.ctx);
+  }
+
+  // Its white edge and its shadow, in stage units. It takes them off on its way into the frame.
+  dressGift(k) {
+    const u = this.kit.stage.px * k;
+    Object.assign(this.gift.el.style, { outline: `${17 * u}px solid #fff`, boxShadow: `${14 * u}px ${31 * u}px 0 ${17 * u}px rgba(43,35,80,.18)` });
   }
 
   copySquare(ctx, size) {
@@ -205,13 +212,14 @@ class Finale {
     this.game.sheet.copyPaper(ctx, this.game.sheet.papers.painting, { x: -400, y: -400, w: 800, h: 800 });
   }
 
-  // The wave runs out from the finger; whatever it reaches comes loose, and behind it the sand is clean.
+  // The wave runs out from the finger; whatever it reaches comes loose, and behind it the sand is clean. It runs
+  // on into the next scene, until it has been in the furthest corner.
   waveStep(dt) {
     const { game, shoal, burstAt: from } = this, { ctx } = game.sheet.papers.painting;
     this.wave += dt * WAVE;
     if (this.wave > 1700) {
       ctx.clearRect(-800, -800, 1500, 1500);
-      this.phase = 'lead';
+      this.wave = null;
       return;
     }
     ctx.save();
@@ -267,11 +275,11 @@ class Finale {
 
   // --- the finger leads the shoal ---
   async lead() {
-    const { kit } = this;
+    const { kit, game } = this;
     this.phase = 'lead';
-    kit.instruction(LINES.follow);
+    game.voice.instruction(LINES.follow, { fits: () => this.phase === 'lead' });
     this.leadStart = this.time;
-    const chords = kit.every(1500, () => this.game.sounds.chord());
+    const chords = kit.every(1500, () => game.sounds.chord());
     await new Promise(resolve => { this.leadDone = resolve; });
     chords();
   }
@@ -316,13 +324,13 @@ class Finale {
 
   // --- the giant ---
   async formGiant() {
-    const { kit, shoal, pinch } = this;
+    const { kit, shoal, pinch, game } = this;
     this.phase = 'forming';
-    kit.say(LINES.making);
+    game.voice.say(LINES.making);
     this.springs = {};
     for (const name of ['left', 'right', 'clack', 'biteLeft', 'biteRight', 'dark', 'beak', 'burst']) this.springs[name] = new Spring(0, 3, 0.42);
     this.bends = { notes: 0 };
-    shoal.arrange(GIANTS[this.giantName](this.bends));
+    shoal.arrange(GIANTS[this.giantName](this.bends), PAPERS[this.giantName]?.());
     shoal.friends.forEach(f => f.becomeShape());
     this.dance = DANCES[this.giantName](this);
     pinch.rig.claws(0);
@@ -331,9 +339,9 @@ class Finale {
     pinch.go(this.dance.stand, 700);
     await kit.tween(FORM_MS, (_, k) => { shoal.eager = k * k; });
     shoal.still = true;
-    kit.say(LINES.giant[this.giantName]);
+    game.voice.say(LINES.giant[this.giantName]);
     kit.sfx('yay');
-    const c = this.game.sheet.toStage({ x: 0, y: 0 });
+    const c = game.sheet.toStage({ x: 0, y: 0 });
     kit.sparkle(c.x, c.y, { n: 24 });
     pinch.bounce(1.4);
     pinch.rig.glad(1.3);
@@ -375,6 +383,7 @@ class Finale {
     this.phase = 'present';
     const centre = () => game.sheet.origin;
     gift.place({ ...centre(), scale: 0.3 });
+    this.dressGift(1);
     gift.el.style.display = '';
     pinch.rig.cheeks.target = 1;
     pinch.rig.mouth('m-smile');
@@ -384,13 +393,14 @@ class Finale {
     await kit.tween(900, k => {
       const a = centre(), b = reef.places.frame;
       gift.place({ x: mixNum(a.x, b.x, k), y: mixNum(a.y, b.y, k), scale: mixNum(1.45, 0.25, k) });
+      this.dressGift(1 - k);
     }, 'inOut');
     kit.onLayout(() => gift.place(reef.places.frame));
     kit.sfx('ding');
     reef.swing.kick(30);
     pinch.bounce(1.2);
     pinch.clack(true);
-    kit.say(LINES.hungUp);
+    game.voice.say(LINES.hungUp);
     const f = reef.places.frame;
     kit.sparkle(f.x, f.y);
     await kit.wait(1500);
@@ -400,11 +410,12 @@ class Finale {
   frame(ctx, dt) {
     this.time += dt;
     const { shoal } = this;
-    if (this.phase === 'wave') this.waveStep(dt);
+    if (this.wave !== null) this.waveStep(dt);
     if (this.phase === 'lead') this.leadStep();
     if (!this.game.takeover) return;
     for (const [name, spring] of Object.entries(this.springs || {})) this.bends[name] = Math.max(-0.1, spring.step(dt));
     if (shoal.layout) shoal.layout = GIANTS[this.giantName](this.bends);
+    shoal.paperShown = shoal.eager * (1 - Math.min(1, Math.max(0, (this.bends.burst || 0) * 2)));
     shoal.lookAt = shoal.still ? this.pinch.middle : this.game.finger.down ? this.game.finger.at : this.pinch.middle;
     shoal.step(dt, this.goal(dt), this.phase === 'wave' ? 1.25 : 1);
     shoal.draw(ctx, dt);
@@ -415,7 +426,7 @@ class Finale {
   // For the hint hand and the robot.
   nextMove() {
     if (this.phase === 'lead') return circle();
-    if (this.phase === 'giant') return { tap: this.pinch.middle };
+    if (this.phase === 'giant') return this.moving ? null : { tap: this.pinch.middle }; // one move at a time
     if (this.phase !== 'armed' && this.phase !== 'giggle') return null;
     const eye = this.shoal.fish.map(f => f.eye).filter(e => dist(e, STAGE) > 150).sort((a, b) => dist(a, STAGE) - dist(b, STAGE))[0];
     return { tap: eye || { x: -150, y: 0 } };

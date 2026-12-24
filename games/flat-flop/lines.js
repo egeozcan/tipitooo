@@ -9,6 +9,7 @@ export const LINES = {
   bits: 'Four bits still show! Can you find them?',
   stillShows: "Look, he's still showing there!",
   rubHim: 'Rub right over him!',
+  rubStars: 'Rub the starfish! They are ticklish!',
   coming: ['Shhh! Pinch is coming!', 'Pinch again! Nobody move!', 'Not yet, Pinch!'],
   cheer: {
     flop: 'Your picture swam away!',

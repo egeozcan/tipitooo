@@ -4,6 +4,7 @@ import { FISH_EYE, OUTLINE } from './outlines.js';
 import { Cells } from './cells.js';
 import { clamp, mixNum } from './rigs.js';
 import { drawEye } from './eyes.js';
+import { BEAK, PLAIN } from './giants.js';
 
 const RIM = 9;
 const FISH_SIZE = { round: [120 + RIM * 2, 96 + RIM * 2], long: [168 + RIM * 2, 78 + RIM * 2], tall: [106 + RIM * 2, 126 + RIM * 2] };
@@ -15,11 +16,14 @@ const DEG = 180 / Math.PI;
 // Everybody swims by the same rules; only how they are drawn differs.
 class Swimmer {
   constructor(shoal, who, x, y, i) {
-    Object.assign(this, { shoal, who, x, y, vx: 0, vy: 0, angle: 0, face: 1, flip: 1, scale: 1, fat: 1, spin: 0, loose: false, phase: i * 1.7, orbit: i * 2.399, big: 0.84, far: 105 + ((i * 53) % 240) });
+    Object.assign(this, { shoal, who, x, y, vx: 0, vy: 0, angle: 0, face: 1, flip: 1, scale: 1, fat: 1, spin: 0, turned: 0, dim: 0, loose: false, phase: i * 1.7, orbit: i * 2.399, big: 0.84, far: 105 + ((i * 53) % 240) });
   }
 
   // How it is drawn when it turns over: quickly, and never so thin that only its eye is left.
   get tilt() { return this.face * Math.max(0.4, Math.abs(this.flip)); }
+
+  // Showing its other side is a turn too: thin in the middle of it.
+  get thin() { return Math.max(0.08, Math.abs(Math.cos(this.turned * Math.PI))); }
 
   turnOver(dt) { this.flip = mixNum(this.flip, this.face, Math.min(1, dt / 80)); }
 
@@ -56,6 +60,8 @@ class Swimmer {
     this.turnOver(dt);
     this.scale = mixNum(this.scale, place.scale, k);
     this.fat = mixNum(this.fat, place.fat ?? 1, k);
+    this.turned = mixNum(this.turned, place.plain || place.beak ? 1 : 0, k);
+    this.dim = mixNum(this.dim, place.dim || 0, k);
   }
 
   startle(from) {
@@ -102,17 +108,41 @@ class Fish extends Swimmer {
 
   draw(ctx, dt) {
     const { game, time, lookAt } = this.shoal, [w] = FISH_SIZE[this.who];
-    const angle = this.spinStep(dt), c = Math.cos(angle), s = Math.sin(angle), { scale, tilt: flip, fat } = this;
+    const angle = this.spinStep(dt), c = Math.cos(angle), s = Math.sin(angle), { scale, tilt: flip } = this, fat = this.fat * this.thin;
     const at = (x, y) => ({ x: this.x + (x * c - y * s) * scale, y: this.y + (x * s + y * c) * scale });
     const wag = Math.sin(time / 85 + this.phase) * (this.shoal.still ? 3 : 8);
     const points = Array.from({ length: SLICES + 1 }, (_, i) => at((i / SLICES - 0.5) * w, wag * [1, 0.35, -0.12, 0][i]));
-    game.skins.swim(ctx, this.slot, points, { flip, fat: scale * fat, shadow: this.shoal.still ? 0.22 : 0.5 });
+    if (this.turned > 0.5) this.drawBack(ctx, angle, flip * fat);
+    else {
+      game.skins.swim(ctx, this.slot, points, { flip, fat: scale * fat, shadow: this.shoal.still ? 0.22 : 0.5 });
+      if (this.dim > 0.02) this.fillShape(ctx, 0, 0, angle, flip * fat, `rgba(43,35,80,${this.dim})`);
+    }
     const [ex, ey] = FISH_EYE[this.who], eye = at(ex, ey * flip);
     if (lookAt) {
       const dx = lookAt.x - eye.x, dy = lookAt.y - eye.y, d = Math.hypot(dx, dy) || 1;
       this.look = { x: mixNum(this.look.x, dx / d, 0.2), y: mixNum(this.look.y, dy / d, 0.2) };
     }
     drawEye(ctx, game.sheet, eye, { r: 15 * Math.max(0.55, scale), look: this.look, open: (time + this.phase * 900) % 3400 < 110 ? 0 : 1, happy: this.spin > 0, angle, flip });
+  }
+
+  // Nobody has painted the other side of the paper.
+  drawBack(ctx, angle, flip) {
+    this.fillShape(ctx, 2, 6, angle, flip, 'rgba(43,35,80,.16)');
+    this.fillShape(ctx, 0, 0, angle, flip, PLAIN, '#FFFFFF');
+    this.shoal.game.sheet.touched(this.x, this.y, 110 * this.scale);
+  }
+
+  fillShape(ctx, dx, dy, angle, flip, fill, rim) {
+    const { sheet } = this.shoal.game, path = PATHS[this.who];
+    sheet.turnedSpace(ctx, this.x + dx, this.y + dy, angle, this.scale, this.scale * flip);
+    if (rim) {
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = RIM * 1.6;
+      ctx.stroke(path);
+    }
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+    sheet.unitSpace(ctx);
   }
 }
 
@@ -129,6 +159,32 @@ class Friend extends Swimmer {
 
   cut() { this.guest.cutSkin(); }
 
+  // Tiny's other shape, out of the middle of him.
+  cutBeak() {
+    const { skins } = this.shoal.game, { left, top, w, h } = BEAK.box, { x, y } = this.guest.at, middle = { x: x + 90, y };
+    const path = new Path2D(), shape = d => new Path2D(d);
+    path.addPath(shape(BEAK.outline), new DOMMatrix([BEAK.size, 0, 0, BEAK.size, middle.x, middle.y]));
+    this.beak = skins.slot(w, h);
+    skins.cut(this.beak, path, middle.x + left, middle.y + top);
+    skins.into(this.beak, left, top, ctx => {
+      ctx.scale(BEAK.size, BEAK.size);
+      ctx.clip(shape(BEAK.outline));
+      ctx.fillStyle = 'rgba(43,35,80,.88)';
+      ctx.fill(shape(BEAK.tip));
+      ctx.fillStyle = 'rgba(255,255,255,.42)';
+      ctx.fill(shape(BEAK.shine));
+      ctx.strokeStyle = '#2B2350';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.stroke(shape(BEAK.nostril));
+    });
+  }
+
+  drawBeak(ctx, angle) {
+    const { w } = this.beak, half = (w / 2) * this.scale, dx = Math.cos(angle) * half, dy = Math.sin(angle) * half;
+    this.shoal.game.skins.swim(ctx, this.beak, [{ x: this.x - dx, y: this.y - dy }, { x: this.x + dx, y: this.y + dy }], { fat: this.scale * this.thin });
+  }
+
   steer(dt) {
     super.steer(dt);
     if (!this.fishy) this.flip = this.face = 1;
@@ -141,7 +197,8 @@ class Friend extends Swimmer {
     if (guest.kind === 'eel') this.tow(dt);
     else spine.lay(q => ({ x: this.x + c * (q - half), y: this.y + s * (q - half) }));
     guest.grow = this.scale;
-    guest.fatness = this.fat;
+    if (this.beak && this.turned > 0.5) return this.drawBeak(ctx, angle);
+    guest.fatness = this.fat * this.thin;
     guest.flip = this.tilt;
     guest.calm = this.shoal.still ? 1.2 : 10;
     guest.lift = !this.shoal.still ? 0.6 : guest.kind === 'tiny' ? 0 : 0.22;
@@ -178,7 +235,7 @@ function bow([a, m, b], k) {
 
 export class Shoal {
   constructor(game) {
-    Object.assign(this, { game, kit: game.kit, time: 0, fish: [], friends: [], still: false, lookAt: null, layout: null, eager: 0 });
+    Object.assign(this, { game, kit: game.kit, time: 0, fish: [], friends: [], paper: null, paperShown: 0, still: false, lookAt: null, layout: null, eager: 0 });
   }
 
   // Finds a place for every fish: first round the eyes that are open already, then wherever there is enough paint.
@@ -223,7 +280,7 @@ export class Shoal {
       const [w, h] = FISH_SIZE[shape], [ex, ey] = FISH_EYE[shape];
       for (const side of this.kit.shuffle([1, -1])) {
         const x = at.x - ex * side, y = at.y - ey;
-        const inside = Cells.where(c => Math.abs(c.x - x) < w * 0.45 && Math.abs(c.y - y) < h * 0.42);
+        const inside = Cells.where({ x: x - w * 0.45, y: y - h * 0.42, w: w * 0.9, h: h * 0.84 }, () => true);
         if (Math.abs(x) < 345 && Math.abs(y) < 350 && cells.share(inside) >= 0.7) return { shape, side };
       }
     }
@@ -234,7 +291,10 @@ export class Shoal {
 
   get all() { return [...this.friends.filter(f => f.guest.kind === 'tiny'), ...this.fish, ...this.friends.filter(f => f.guest.kind !== 'tiny')]; }
 
-  cutAll() { for (const s of [...this.fish, ...this.friends]) s.cut(); }
+  cutAll({ beak }) {
+    for (const s of [...this.fish, ...this.friends]) s.cut();
+    if (beak) this.friends.find(f => f.who === 'tiny').cutBeak();
+  }
 
   release(s, from) {
     s.loose = true;
@@ -247,11 +307,12 @@ export class Shoal {
   }
 
   // Hands out the places of a giant picture.
-  arrange(layout) {
+  arrange(layout, paper) {
     const queue = {};
     for (const s of [...this.fish, ...this.friends]) (queue[s.who] ||= []).push(s);
     this.order = layout.map(place => queue[place.who].shift());
     this.layout = layout;
+    this.paper = paper;
   }
 
   // Everybody keeps a little room, so that no fish is hidden for long behind the others.
@@ -289,18 +350,47 @@ export class Shoal {
       for (const s of this.all) if (s.loose) s.draw(ctx, dt);
       return;
     }
+    if (this.paper && this.paperShown > 0.02) this.drawPaper(ctx, this.paperShown);
     this.order.forEach((s, i) => {
       if (this.layout[i].glow) this.drawGlow(ctx, s, this.layout[i].glow);
       s.draw(ctx, dt);
     });
-    if (this.still) this.order.forEach((s, i) => { if (this.layout[i].eye) this.drawGiantEye(ctx, s, this.layout[i].eye); });
+    if (this.still) this.order.forEach((s, i) => { const { eye, eyeAt, ring } = this.layout[i]; if (eye) this.drawGiantEye(ctx, eyeAt || s, eye, ring); });
   }
 
-  drawGiantEye(ctx, s, r) {
-    const { sheet } = this.game, to = this.lookAt || { x: 0, y: 0 };
+  // Spreads out from the middle.
+  drawPaper(ctx, k) {
+    const { sheet } = this.game;
+    const whole = this.paper[0].path;
+    sheet.turnedSpace(ctx, 12, 20, 0, k);
+    ctx.fillStyle = 'rgba(43,35,80,.14)';
+    ctx.fill(whole);
+    sheet.turnedSpace(ctx, 0, 0, 0, k);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 16;
+    ctx.stroke(whole);
+    for (const { path, fill } of this.paper) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    sheet.unitSpace(ctx);
+    sheet.touched(0, 0, 390);
+  }
+
+  drawGiantEye(ctx, s, r, ring) {
+    const { sheet } = this.game;
+    if (ring) {
+      for (const [far, fill] of [[ring + 8, '#FFFFFF'], [ring, '#7FE0E4']]) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, far, 0, TURN);
+        ctx.fill();
+      }
+    }
+    const to = this.lookAt || { x: 0, y: 0 };
     const dx = to.x - s.x, dy = to.y - s.y, d = Math.hypot(dx, dy) || 1;
     drawEye(ctx, sheet, s, { r, look: { x: dx / d, y: dy / d }, open: this.time % 3700 < 130 ? 0 : 1 });
-    sheet.touched(s.x, s.y, r + 12);
+    sheet.touched(s.x, s.y, (ring || r) + 12);
   }
 
   // The light of the candle.

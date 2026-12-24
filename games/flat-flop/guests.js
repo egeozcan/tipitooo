@@ -5,6 +5,7 @@ import { TURN, dist } from './geometry.js';
 import { EEL, eelV } from './outlines.js';
 import { Spring, eyesOf, place } from './rigs.js';
 import { FIVE } from './sounds.js';
+import { pointsAlong } from './walk.js';
 import { eelFace, eelHat, flopFace, flopHat, paintBody, starFace, starHat, tinyFace, tinyFin, tinyHat, tinyPeek } from './art-guests.js';
 
 // ---------------------------------------------------------------- Flop
@@ -12,9 +13,9 @@ const FIN = { rest: [0, 0, 0], hush: [76, 62, -18], pat: [-20, 26, 10] };
 
 export class Flop extends Guest {
   constructor(game) {
-    super(game, 'flop', { at: { x: -195, y: -255 }, box: { left: -194, top: -130, w: 374, h: 260 }, slices: 12, need: { count: 2000 } });
+    super(game, 'flop', { at: { x: -195, y: -255 }, box: { left: -194, top: -130, w: 374, h: 260 }, slices: 12, covers: { from: 0.32, to: 0.85, half: 105 }, need: { count: 2000 } });
     this.addRider(flopHat(this.kit), { at: 34, shift: [0, -90], rot: -30, name: 'hat' });
-    this.addFace(flopFace(), { at: 90 });
+    this.addFace(flopFace(), { at: 90, r: 60 });
     this.fin = { el: this.face.el.querySelector('.fin'), x: new Spring(0, 3.5, 0.35), y: new Spring(0, 3.5, 0.35), rot: new Spring(0, 3.5, 0.3) };
     this.nextPeek = 2500;
   }
@@ -146,13 +147,14 @@ export class Flop extends Guest {
 // ---------------------------------------------------------------- a starfish
 export class Star extends Guest {
   constructor(game, index, at, rowAt) {
-    super(game, 'star', { at, box: { left: -84, top: -84, w: 168, h: 168 }, slices: 1, stretch: 40 });
+    super(game, 'star', { at, box: { left: -84, top: -84, w: 168, h: 168 }, slices: 1, stretch: 40, covers: { from: 0, to: 1, half: 40 } });
     this.index = index;
     this.rowAt = rowAt;
     this.centre = { ...rowAt };
     this.angle = 0;
+    this.leap = new Spring(0, 1.7, 0.3);
     this.addRider(starHat(this.kit, index), { at: 0, shift: [0, -54], name: 'hat' });
-    this.addFace(starFace(), { at: 0 });
+    this.addFace(starFace(), { at: 0, r: 26 });
   }
 
   sing(vol = 0.45) { this.kit.note(FIVE[this.index], { type: 'marimba', vol }); }
@@ -189,6 +191,15 @@ export class Star extends Guest {
     this.state = 'row';
   }
 
+  // Over here!
+  beckon() {
+    if (this.state !== 'row') return;
+    this.leap.kick(13);
+    this.sing(0.5);
+    this.kit.sfx('squeak', { pitch: 1.1 + this.index * 0.08, vol: 0.4 });
+    this.hats().forEach(r => r.swing.kick(260));
+  }
+
   // Far too ticklish: at the first dab it squeaks its note and tumbles up to its own place.
   async tumble() {
     this.state = 'coming';
@@ -217,9 +228,9 @@ export class Star extends Guest {
   draw(ctx, dt) {
     if (this.state === 'row') {
       // Impatient little hops, one after the other.
-      const hop = Math.max(0, Math.sin(this.time / 260 - this.index * 0.9)) ** 6;
-      this.put({ x: this.rowAt.x, y: this.rowAt.y - hop * 14 }, Math.sin(this.time / 520 + this.index) * 0.09);
-      this.lift = hop * 0.5;
+      const hop = Math.max(0, Math.sin(this.time / 260 - this.index * 0.9)) ** 6, leap = Math.max(0, this.leap.step(dt));
+      this.put({ x: this.rowAt.x, y: this.rowAt.y - hop * 14 - leap * 70 }, Math.sin(this.time / 520 + this.index) * 0.09 + Math.sin(this.time / 50) * leap * 0.35);
+      this.lift = hop * 0.5 + leap;
     }
     super.draw(ctx, dt);
   }
@@ -265,10 +276,10 @@ const FACE_R = 62;
 
 export class Eel extends Guest {
   constructor(game) {
-    super(game, 'eel', { at: { x: 0, y: 0 }, box: { left: 0, top: -66, w: lengthAt(EEL.to + EEL.head + 10), h: 132 }, slices: 40, bend: lineAt });
+    super(game, 'eel', { at: { x: 0, y: 0 }, box: { left: 0, top: -66, w: lengthAt(EEL.to + EEL.head + 10), h: 132 }, slices: 40, bend: lineAt, covers: { from: 0.1, to: 1, half: 46 } });
     this.curveSlot = game.skins.slot(this.frame.w, this.frame.h);
     [-215, -45, 130].forEach((u, i) => this.addRider(eelHat(this.kit, i), { at: lengthAt(u), shift: [0, -42], name: 'hat' }));
-    this.addFace(eelFace(), { at: lengthAt(EEL.to), shift: [0, 0] });
+    this.addFace(eelFace(), { at: lengthAt(EEL.to), r: 50, shift: [0, 0] });
     this.faceSpot = HEAD;
     this.faceCells = this.inside.filter(i => dist(Cells.centre(i), HEAD) < 50);
     this.inside = this.inside.filter(i => dist(Cells.centre(i), HEAD) >= FACE_R - 6);
@@ -384,6 +395,17 @@ export class Eel extends Guest {
 
   hideMouth() {}
 
+  // Everything but his cross face is hidden.
+  get onlyFace() { return this.state === 'lying' && this.stamped && this.share >= this.need.inside && this.edge.gone >= this.need.edge; }
+
+  // Somebody do something about this face! The whole picture glares at it.
+  beckon() {
+    this.cheeks.kick(12);
+    this.faceRider.swing.kick(320);
+    this.kit.sfx('squeak', { pitch: 0.8, vol: 0.7 });
+    this.game.everyoneGlares(HEAD);
+  }
+
   // Under the paint, but about to burst: only his cheeks and his cross eyes show.
   holdBreath(i) {
     this.face.set(i ? 'wide' : 'open');
@@ -414,7 +436,7 @@ export class Eel extends Guest {
     this.calm = 8;
     await kit.tween(430, k => { this.lift = k * 0.9; });
     const nose = this.home(this.spine.length);
-    const path = kit.samplePath(`M${nose.x} ${nose.y}C480-160 420-330 160-330C-200-330-420-240-360 0C-300 240-40 330 240 300C520 270 760 160 1500 90`, 12);
+    const path = pointsAlong(`M${nose.x} ${nose.y}C480-160 420-330 160-330C-200-330-420-240-360 0C-300 240-40 330 240 300C520 270 760 160 1500 90`, 12);
     await this.swim(1650, k => this.lure(path[Math.min(path.length - 1, Math.floor(k * path.length))], k), 1);
     kit.sfx('slide', { pitch: 1.5, vol: 0.7 });
     game.sounds.fff();
@@ -436,15 +458,15 @@ const EYES = [200, 290];
 
 export class Tiny extends Guest {
   constructor(game) {
-    super(game, 'tiny', { at: { x: 0, y: 238 }, box: { left: -384, top: -164, w: 758, h: 328 }, slices: 18, need: { inside: 0.9, count: 6000 } });
+    super(game, 'tiny', { at: { x: 0, y: 238 }, box: { left: -384, top: -164, w: 758, h: 328 }, slices: 18, covers: { from: 0.3, to: 0.9, half: 130 }, need: { inside: 0.9, count: 6000 } });
     this.addRider(tinyHat(this.kit), { at: 96, shift: [0, -145], rot: 8, name: 'hat' });
-    this.addFace(tinyFace(), { at: 245 });
+    this.addFace(tinyFace(), { at: 245, r: 95 });
     this.fins = EYES.map((at, i) => {
-      const r = this.addRider(tinyFin(), { at, shift: [0, 78], rot: i ? -24 : 24, name: 'fin' });
+      const r = this.addRider(tinyFin(), { at, shift: [0, 78], rot: i ? -24 : 24, name: 'fin', r: 95 });
       return { r, up: new Spring(0, 3, 0.35), side: i ? 1 : -1 };
     });
     this.bulge.strength = 0.7;
-    this.peek = this.addRider(tinyPeek(), { at: 245, shift: [0, -8], name: 'peek' });
+    this.peek = this.addRider(tinyPeek(), { at: 245, shift: [0, -8], name: 'peek', r: 95 });
     this.peek.size.jump(0);
     this.peekEye = eyesOf(this.peek.el)[0];
   }
@@ -468,6 +490,13 @@ export class Tiny extends Guest {
 
   // Is he still invisible? He has to look.
   showPeek(visible) { this.peek.size.target = visible ? 1 : 0; }
+
+  beckon() {
+    this.peek.swing.kick(260);
+    this.peek.size.kick(3);
+    this.game.sounds.eep(0.4);
+    this.kit.sfx('hum', { pitch: 0.7, vol: 0.6 });
+  }
 
   onGiggle(step) {
     this.game.sounds.giggle(Math.min(8, step - 1), true);

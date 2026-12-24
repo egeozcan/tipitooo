@@ -20,12 +20,14 @@ export class Sheet {
     this.dirty = [];
 
     kit.stage.defs('<clipPath id="flat-flop-sand"><rect class="sand-edge" x="-2000" y="-2000"/></clipPath>');
-    this.under = kit.stage.add('', { layer: 'back' }); // behind the reef
-    this.under.el.setAttribute('clip-path', 'url(#flat-flop-sand)'); // or she would show in the picture frame
+    // The guests' bodies are on the canvas, which the reef hides, so their faces and hats go behind it too.
+    this.under = kit.stage.add('', { layer: 'back' });
+    this.under.el.setAttribute('clip-path', 'url(#flat-flop-sand)'); // or they would show in the picture frame
     this.over = kit.stage.add('', { layer: 'main' });
     this.top = kit.stage.add('', { layer: 'front' });
     this.groups = {};
-    for (const name of ['edges', 'guests', 'bits', 'crab']) this.groups[name] = this.addGroup(this.over);
+    for (const name of ['peeping', 'edges', 'guests']) this.groups[name] = this.addGroup(this.under);
+    for (const name of ['bits', 'crab']) this.groups[name] = this.addGroup(this.over);
     kit.onLayout(() => this.layout());
   }
 
@@ -55,8 +57,8 @@ export class Sheet {
     this.origin = this.kit.pos({ x: 410, y: 400 }, { x: 400, y: 410 });
     for (const s of [this.under, this.over, this.top]) s.set(this.origin);
     const edge = this.kit.stage.defsEl.querySelector('.sand-edge'), { portrait } = this.kit.stage;
-    edge.setAttribute('width', portrait ? 4000 : 2430);
-    edge.setAttribute('height', portrait ? 2430 : 4000);
+    edge.setAttribute('width', portrait ? 4000 : 2438);
+    edge.setAttribute('height', portrait ? 2438 : 4000);
     const centre = { x: this.origin.x + AREA.left + AREA.w / 2, y: this.origin.y + AREA.top + AREA.h / 2 };
     for (const p of Object.values(this.papers)) p.place(centre);
   }

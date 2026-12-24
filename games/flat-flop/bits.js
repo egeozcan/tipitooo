@@ -1,6 +1,7 @@
 // Something plain that sticks out of the paint again: rub it and it whips back under.
 import { looseBit, starArm } from './art-guests.js';
 import { dist, segmentDistance } from './geometry.js';
+import { LINES } from './lines.js';
 import { rub } from './moves.js';
 import { Spring, mixNum, place } from './rigs.js';
 
@@ -33,6 +34,11 @@ export class Bit {
   }
 
   move() { return rub(this); }
+
+  // For a child who is busy elsewhere, see Help.
+  get leftOver() {
+    return { at: this, progress: this.work + this.touches, line: LINES.stillShows, call: () => this.call(), rolled: () => { this.work = Math.max(this.work, WORK * 0.6); } };
+  }
 
   // Wags once and squeaks.
   call() {

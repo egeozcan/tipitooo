@@ -16,7 +16,7 @@ export default async function start(kit) {
   const plays = kit.load('n', 0), show = plays % SHOWS.length;
   const paints = kit.shuffle(paperSet(kit, plays + Math.floor(plays / 4)));
   const game = new Game(kit, paints);
-  const { reef, pinch, eyes, help } = game;
+  const { reef, pinch, eyes, help, voice } = game;
   const gagFor = { flop: 0, stars: 1, eel: 2 };
 
   const flop = new FlopAct(game), stars = new StarsAct(game), eel = new EelAct(game), tiny = new TinyAct(game);
@@ -31,7 +31,11 @@ export default async function start(kit) {
 
   function nextMove() {
     if (game.finale) return game.finale.nextMove();
-    if (game.gag) return game.gag.playing ? { tap: game.gag.gag.things()[0] } : null;
+    if (game.gag) {
+      // What is just flying past the edge of the sheet comes back by itself.
+      const thing = game.gag.playing && game.gag.gag.things().find(({ x, y }) => Math.abs(x) < 395 && Math.abs(y) < 340);
+      return thing ? { tap: thing } : null;
+    }
     const bit = game.act !== tiny && game.bits.find(b => !b.hidden);
     return bit ? bit.move() : game.act?.move();
   }
@@ -61,7 +65,7 @@ export default async function start(kit) {
     game.act = flop;
     game.choose(reef.clams[0]);
     pinch.slipIn();
-    kit.after(300, () => kit.instruction(LINES.flop));
+    kit.after(300, () => voice.instruction(LINES.flop, { fits: () => game.act === flop }));
     await flop.enter();
     help.watch(flop);
     await kit.wait(350);
@@ -82,7 +86,7 @@ export default async function start(kit) {
     help.over();
     game.act = null;
     if (act === flop) kit.save('n', plays + 1);
-    kit.say(LINES.coming[round]);
+    voice.say(LINES.coming[round], { within: 1500 });
     const joke = Number(SHOWS[show][gagFor[act.key]] === 'B');
     const home = await playGag(game, GAGS[act.key][joke]);
     pinch.goHome(home.ms, home.how);
@@ -90,22 +94,25 @@ export default async function start(kit) {
     kit.progress(round + 1, ROUNDS);
     eyes.awake = true;
     const last = round === ROUNDS - 2;
-    if (last) kit.cheer(LINES.cheer[act.key]);
-    kit.after(550, () => act.leave({ upsideDown: act === flop }).then(() => { if (act === stars) mentionClams(); }));
-    if (!last) kit.after(1450, () => kit.cheer(LINES.cheer[act.key]));
-    kit.after(last ? 2300 : 2800, () => kit.instruction(greeting[next.key]));
+    if (last) voice.cheer(LINES.cheer[act.key]);
+    kit.after(550, () => act.leave({ upsideDown: act === flop }).then(() => { if (act === stars) mentionClams(next); }));
+    if (!last) kit.after(1450, () => voice.cheer(LINES.cheer[act.key]));
+    kit.after(last ? 2300 : 2800, async () => {
+      await voice.instruction(greeting[next.key], { fits: () => game.act === next });
+      next.introduced = true;
+    });
     nextPaint(round + 1);
     game.act = next;
     await next.enter();
     help.watch(next);
   }
 
-  // For a child who has never touched a clam, once nobody has anything else to do.
-  function mentionClams() {
-    const stop = kit.frame(() => {
-      if (!game.saidClams && !game.finale && game.now - help.lastTouch < 3000) return;
-      stop();
-      if (!game.finale) game.sayClams();
+  // For a child who has never touched a clam and has a quiet moment right after the stars have left. A child
+  // who is busy with the next guest never hears it.
+  function mentionClams(next) {
+    game.tellAboutClams({
+      rest: 3000, within: 12000, fits: () => game.act === next,
+      ready: () => !game.finger.down && game.now - help.lastTouch > 3000,
     });
   }
 

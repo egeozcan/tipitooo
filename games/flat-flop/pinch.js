@@ -1,5 +1,6 @@
 // Pinch the crab, out and about: she scuttles, looks everywhere except down, and goes home again.
 import { DAB_SPOTS, pinchArt } from './art-pinch.js';
+import { dist } from './geometry.js';
 import { CrabRig, Spring, mixNum, place, show } from './rigs.js';
 
 const PEEP_OUT = 34; // how far behind the edge of the reef she stands when only her eyes show
@@ -29,10 +30,7 @@ export class Pinch {
     show(this.el, true);
   }
 
-  layer(name) {
-    const { sheet } = this.game;
-    (name === 'under' ? sheet.under.artEl : sheet.groups.crab).append(this.el);
-  }
+  layer(name) { this.game.sheet.groups[name].append(this.el); }
 
   // --- walking ---
   // to: a point, or a function giving one, asked again every frame.
@@ -56,7 +54,7 @@ export class Pinch {
   // Two stalks lean out over the edge of the reef.
   peep(beside) {
     this.show();
-    this.layer('under');
+    this.layer('peeping');
     this.peeping = true;
     this.peepAt = far => (this.kit.stage.portrait ? { x: beside.x, y: 412 + far, rot: 0 } : { x: 418 + far, y: beside.y, rot: -74 });
     this.rig.glad(0.35);
@@ -64,6 +62,10 @@ export class Pinch {
     this.peepOut.target = PEEP_OUT;
     this.kit.sfx('bubble', { pitch: 0.7, vol: 0.5 });
   }
+
+  // Whether something as long as an arm at p gets in the way of her eyes and claws while she peeps at `beside`,
+  // whichever way the screen is turned.
+  peepsOver(beside, p) { return [{ x: 372, y: beside.y + 40 }, { x: beside.x, y: 370 }].some(q => dist(p, q) < 165); }
 
   async comeOut(to, ms) {
     if (!this.peeping) this.peep(to);
@@ -76,13 +78,13 @@ export class Pinch {
     // She changes layers only when she is clear of the reef, so nobody sees the paper being swapped.
     const watch = this.kit.frame(() => {
       if (portrait ? this.y < 330 : this.x < 300) {
-        this.layer('main');
+        this.layer('crab');
         watch();
       }
     });
     await this.go(to, ms);
     watch();
-    this.layer('main');
+    this.layer('crab');
   }
 
   // The very first thing there is to see: she goes in and shuts her door.
@@ -98,7 +100,7 @@ export class Pinch {
 
   comeOutOfDoor() {
     this.show();
-    this.layer('main');
+    this.layer('crab');
     Object.assign(this, this.doorstep(), { size: 0.55, rot: 0 });
     this.game.reef.openDoor(true);
     return this.kit.tween(300, k => { this.size = mixNum(0.55, 1, k); });
@@ -110,7 +112,7 @@ export class Pinch {
   }
 
   async goHome(ms = 1100, how = {}) {
-    this.layer('main');
+    this.layer('crab');
     this.game.reef.openDoor(true);
     await this.go(() => this.doorstep(), ms * 0.8, how);
     await this.enter(ms * 0.2);

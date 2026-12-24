@@ -5,6 +5,7 @@ import { Bulge } from './bulge.js';
 import { Face } from './face.js';
 import { PaperEdge } from './edge.js';
 import { dist, segmentDistance } from './geometry.js';
+import { pointsAlong } from './walk.js';
 import { OUTLINE } from './outlines.js';
 import { paintBody } from './art-guests.js';
 import { Spine } from './skins.js';
@@ -18,16 +19,18 @@ const PASS = 90;
 const TAIL_SLICES = 4; // only Tiny ever goes without his
 
 export class Guest {
-  constructor(game, kind, { at, box, slices, need, stretch = 60, bend }) {
-    Object.assign(this, { game, kind, at, box, bend, need: { inside: 0.8, edge: 0.6, count: 0, ...need }, stretch });
+  // covers: the part of him that hides what he swims over: from and to along his body, 0 to 1, and half its width.
+  constructor(game, kind, { at, box, slices, need, stretch = 60, bend, covers }) {
+    Object.assign(this, { game, kind, at, box, bend, covers, need: { inside: 0.8, edge: 0.6, count: 0, ...need }, stretch });
     this.kit = game.kit;
     this.spine = new Spine(slices, box.w);
     this.slot = game.skins.slot(box.w, box.h);
     this.outline = new Path2D();
     this.outline.addPath(new Path2D(OUTLINE[kind]), new DOMMatrix([1, 0, 0, 1, at.x, at.y]));
-    this.points = this.kit.samplePath(OUTLINE[kind], 10).map(p => ({ x: p.x + at.x, y: p.y + at.y }));
-    this.inside = Cells.where(c => this.contains(c));
-    this.zone = new Set(Cells.where(c => this.contains(c) || this.points.some(p => dist(p, c) < CLOSE)));
+    this.points = pointsAlong(OUTLINE[kind]).map(p => ({ x: p.x + at.x, y: p.y + at.y }));
+    this.inside = Cells.where(this.frame, c => this.contains(c));
+    this.zone = new Set(this.inside);
+    for (const p of this.points) for (const i of Cells.around(p, p, CLOSE)) this.zone.add(i);
     this.state = 'away';
     this.riders = [];
     this.group = game.sheet.addGroupTo(game.sheet.groups.guests);
@@ -53,17 +56,17 @@ export class Guest {
   get giggling() { return this.state === 'lying' && this.covered; }
 
   // --- hats, faces and fins ride on the spine ---
-  // at: which point of his body it is fixed to, in his own units; shift: from there to the art's 0,0.
-  addRider(art, { at, shift = [0, 0], rot = 0, name }) {
+  // at: which point of his body it is fixed to, in his own units; shift: from there to the art's 0,0; r: its size.
+  addRider(art, { at, shift = [0, 0], rot = 0, name, r = 22 }) {
     this.group.insertAdjacentHTML('beforeend', `<g><g>${art}</g></g>`);
     const el = this.group.lastElementChild;
-    const rider = { el, inner: el.firstElementChild, s: at - this.box.left, shift, rot, name, size: new Spring(1, 4.5, 0.32), swing: new Spring(0, 3, 0.18) };
+    const rider = { el, inner: el.firstElementChild, s: at - this.box.left, shift, rot, name, r, seen: 1, size: new Spring(1, 4.5, 0.32), swing: new Spring(0, 3, 0.18) };
     this.riders.push(rider);
     return rider;
   }
 
-  addFace(art, { at, shift = [-at, 0] }) {
-    this.faceRider = this.addRider(art, { at, shift, name: 'face' });
+  addFace(art, { at, r, shift = [-at, 0] }) {
+    this.faceRider = this.addRider(art, { at, shift, r, name: 'face' });
     this.face = new Face(this.faceRider.el);
     this.faceSpot = shift[0] ? { x: this.at.x + at, y: this.at.y } : null;
     return this.face;
@@ -71,11 +74,24 @@ export class Guest {
 
   poseRiders(dt, points) {
     for (const r of this.riders) {
-      const p = this.spine.at(r.s, points), size = Math.max(0, r.size.step(dt));
+      const p = this.spine.at(r.s, points);
+      r.seen += ((this.isUnderSomebody(p, r.r) ? 0 : 1) - r.seen) * Math.min(1, dt / 45);
+      const size = Math.max(0, r.size.step(dt)) * r.seen;
       show(r.el, size > 0.03);
       place(r.el, p.x, p.y, (p.angle * 180) / Math.PI, this.grow, this.grow * this.flip);
       place(r.inner, r.shift[0], r.shift[1], r.rot + r.swing.step(dt), size);
     }
+  }
+
+  // Riders lie above the canvas, so when somebody swims over him they have to go out of sight by themselves.
+  isUnderSomebody(p, r) { return this.state !== 'loose' && this.game.guests.some(g => g.state === 'loose' && g.screens(p, r)); }
+
+  // Does his body hide a disc of radius r at p completely?
+  screens(p, r) {
+    const { from, to, half } = this.covers, { points } = this.spine, n = points.length - 1;
+    const first = Math.floor(from * n), last = Math.max(first + 1, Math.ceil(to * n));
+    for (let i = first; i < last; i++) if (segmentDistance(p, points[i], points[i + 1]) < half - r) return true;
+    return false;
   }
 
   hats() { return this.riders.filter(r => r.name === 'hat'); }

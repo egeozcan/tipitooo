@@ -15,7 +15,7 @@ export const sand = kit => {
   return `<rect x="-1500" y="-1500" width="4200" height="4200" fill="#EAE2BF"/>
     <g fill="none" stroke="#F3EDD3" stroke-width="12" stroke-linecap="round">${ripples.join('')}</g>
     <g fill="#D3C79B">${grains.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${4 + (i % 3)}"/><circle cx="${x + 16}" cy="${y + 9}" r="3"/>`).join('')}</g>
-    <g transform="translate(-190 420) rotate(-20)">${shellPebble(kit.color.berry)}</g><g transform="translate(-330 130) rotate(30)">${shellPebble(kit.color.tangerine)}</g>
+    <g transform="translate(-185 700) rotate(-20)">${shellPebble(kit.color.berry)}</g><g transform="translate(-345 545) rotate(30)">${shellPebble(kit.color.tangerine)}</g>
     <g transform="translate(250 -110) rotate(12)">${shellPebble(kit.color.tangerine)}</g>`;
 };
 const shellPebble = c => `<g opacity=".55"><path d="M-34 14C-40-18-18-36 0-36C18-36 40-18 34 14Q0 30-34 14Z" fill="${c.light}"/>

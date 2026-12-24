@@ -1,15 +1,17 @@
 // The three giant pictures the whole shoal swims together into. A layout is a list, drawn in order:
-// { who, x, y, angle (degrees), scale } for fish and guests, { who: 'eel', through, width } for Shush.
+// { who, x, y, angle (degrees), scale } for fish and guests, { who: 'eel', through, width } for Shush. `plain`
+// shows a fish's unpainted back, `dim` darkens it, `beak` is Tiny as a beak, `eye` puts one giant eye there.
 // `moves` are numbers between 0 and 1 that bend the picture when Pinch does something.
 
 // How many fish of each outline a giant needs; forty in all.
 export const FISH_FOR = {
   pinch: { round: 24, long: 16 },
   cupcake: { round: 13, long: 27 },
-  tipi: { tall: 36, long: 4 },
+  tipi: { tall: 33, long: 7 },
 };
 
 const DEG = 180 / Math.PI;
+export const PLAIN = '#FFF4D2'; // paper without paint
 const fish = (who, scale, x, y, angle = 0, more) => ({ who, scale, x, y, angle, ...more });
 
 // A crab as big as the sheet. Her claws lift and clack.
@@ -72,34 +74,71 @@ function dodge(p, x, y, k) {
   return { ...p, x: p.x + inwards * push * 0.8 + (dx / d) * push * 0.3, y: p.y + (dy / d) * push * 0.5, angle: p.angle + inwards * k * 40 };
 }
 
-// Tipi himself. His beak opens; at the last toot he puffs apart.
+// Tipi himself, with the outlines of the Tipi who talks in every game, so that a child knows him at once: a dark
+// back, a pale bib, a tuft, and a beak like no other. His beak opens; at the last toot he puffs apart.
+const TIPI = { size: 2.95, x: -74, y: 32 }; // from his own drawing to the sheet
+const onTipi = d => {
+  const path = new Path2D();
+  path.addPath(new Path2D(d), new DOMMatrix([TIPI.size, 0, 0, TIPI.size, TIPI.x, TIPI.y]));
+  return path;
+};
+const at = (x, y) => [x * TIPI.size + TIPI.x, y * TIPI.size + TIPI.y];
+
+// The paper that his fish lie on, which makes one outline of them all: what shows between them is dark on his back
+// and pale on his bib.
+const tipiPaper = () => [
+  { path: onTipi('M-62 26C-62-6-58-18-48-32C-60-76-32-108 2-108C40-108 60-76 52-40C48-22 56-4 56 24C56 70 32 96-4 96C-40 96-62 70-62 26Z'), fill: '#3D3478' },
+  { path: onTipi('M-14-20C-18 20-12 74 14 82C40 74 56 54 56 24C56 0 50-14 50-26Z'), fill: PLAIN },
+];
+
+// His upper beak is a piece of Tiny, cut to shape: hooked, with a dark tip and a shine along the top.
+// The parts are in Tipi's own units about the middle of the beak.
+const BEAK_MIDDLE = [85, -62], HINGE = [30, -45];
+export const BEAK = {
+  size: TIPI.size,
+  box: { left: -210, top: -165, w: 420, h: 330 },
+  outline: 'M-61-18C-25-48 43-40 57 14C62 36 47 50 37 46C27 20-13 16-59 28Z',
+  tip: 'M27-40C48-24 56-8 60 14C66 38 47 54 35 50C32 36 28 30 13 25C24 10 30-14 27-40Z',
+  shine: 'M-52-18C-27-38 4-39 22-32C4-30-26-24-54-6Z',
+  nostril: 'M-44-6Q-38-13-30-13',
+};
+
+// Rows of fish with their noses up lie on each other like feathers.
+const ROWS = [
+  [258, 3, 78], [200, 4, 110], [138, 4, 122], [76, 4, 122], [14, 4, 108], // his body
+  [-50, 4, 100], [-112, 4, 108], [-174, 3, 98], [-232, 3, 62], // his head
+];
+
 function tipi({ beak = 0, notes = 0, burst = 0 }) {
   const list = [];
-  for (const k of [0, 1 / 3, 2 / 3, 1]) list.push(fish('long', 0.6, -292 - 58 * k, 245 + 85 * k, 126));
-  const rows = (cx, all) => all.forEach(([y, n, half]) => {
-    for (let i = 0; i < n; i++) list.push(fish('tall', 0.78, cx + (-half + (2 * half * i) / (n - 1)) * 0.75, y, -90));
-  });
-  rows(-170, [[240, 4, 115], [175, 5, 150], [110, 5, 170], [45, 5, 175], [-20, 5, 165], [-85, 4, 135], [-150, 3, 95]]);
-  list.push(fish('star1', 0.7, -210, 335), fish('star2', 0.7, -120, 335));
-  rows(-140, [[-235, 3, 85], [-300, 2, 45]]);
-  list.push({ who: 'eel', through: [[-30, -165], [150, -138 + beak * 26], [320, -150 + beak * 40]], width: 46 });
+  for (const [k, side] of [[0.8, -1], [0.8, 1], [0.3, -1], [0.3, 1]]) list.push(fish('long', 0.66, -205 - 118 * k + side * 17, 215 + 106 * k + side * 19, -42 + side * 7));
+  for (const [x, y, angle] of [[-146, -290, 52], [-62, -302, 104], [-104, -312, 78]]) list.push(fish('long', 0.52, x, y, angle));
+  list.push(fish('star1', 0.62, -125, 335), fish('star2', 0.62, -32, 335));
+  for (const [y, n, half] of ROWS) {
+    const cx = y < 0 ? -71 : -83;
+    for (let i = 0; i < n; i++) {
+      const x = cx - half + (2 * half * i) / (n - 1);
+      list.push(fish('tall', 0.8, x, y, -90, x > -100 && y > 0 && y < 230 ? { plain: true } : { dim: 0.24 }));
+    }
+    if (y === 14) list.push({ who: 'eel', through: [at(118, -14 + beak * 9), at(70, -6 + beak * 5), at(20, -30)], width: 64 });
+  }
   const out = Math.sin(notes * Math.PI);
-  list.push(fish('star3', 0.55, 180 - notes * 330, -160 - out * 190, notes * 360), fish('star4', 0.5, 220 - notes * 400, -150 - out * 150, -notes * 360));
+  [[150, -100, 330, 190], [200, -92, 420, 150], [110, -96, 240, 240]].forEach(([x, y, far, high], i) => list.push(fish(['star3', 'star4', 'star0'][i], 0.5, x - notes * far, y - out * high, notes * 360 * (i % 2 ? -1 : 1))));
   // The upper beak opens about a point inside his head.
-  const a = (6 - beak * 17) / DEG, hinge = [-40, -190], c = Math.cos(a), si = Math.sin(a);
-  const beakAt = [hinge[0] + 150 * c + 40 * si, hinge[1] + 150 * si - 40 * c];
-  list.push(fish('tiny', 0.68, ...beakAt, a * DEG));
-  list.push(fish('flop', 0.72, -215, 60, -105), fish('star0', 1, -120, -265, 0, { eye: 34 }));
+  const a = (-beak * 20) / DEG, c = Math.cos(a), s = Math.sin(a), [hx, hy] = at(...HINGE), [eyeX, eyeY] = at(8, -62);
+  const dx = (BEAK_MIDDLE[0] - HINGE[0]) * TIPI.size, dy = (BEAK_MIDDLE[1] - HINGE[1]) * TIPI.size;
+  list.push(fish('tiny', 1, hx + dx * c - dy * s, hy + dx * s + dy * c, a * DEG, { beak: true, eye: 43, ring: 70, eyeAt: { x: eyeX, y: eyeY } }));
+  list.push(fish('flop', 0.74, -208, 150, -100));
   if (!burst) return list;
   return list.map(p => puffApart(p, burst));
 }
 
 // Everybody a little further out and head over heels; only the beak stays on, wide open.
 function puffApart(p, k) {
-  if (p.through) return p;
-  if (p.who === 'tiny') return { ...p, angle: p.angle - 24 * k };
-  const within = v => Math.max(-352, Math.min(352, v));
-  return { ...p, x: within(p.x + (p.x + 100) * k * 0.5), y: within(p.y + p.y * k * 0.4), angle: p.angle + k * 90 };
+  if (p.through || p.beak) return p;
+  const far = p.who === 'flop' ? 250 : 335, within = v => Math.max(-far, Math.min(far, v));
+  return { ...p, x: within(p.x + (p.x + 80) * k * 0.6), y: within(p.y + p.y * k * 0.4), angle: p.angle + k * 90 };
 }
 
 export const GIANTS = { pinch, cupcake, tipi };
+export const PAPERS = { tipi: tipiPaper };

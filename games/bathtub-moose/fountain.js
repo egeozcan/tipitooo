@@ -14,7 +14,7 @@ const smooth = k => k * k * (3 - 2 * k);
 
 export async function fountain(g, show) {
   const { kit, bus, moon } = g, name = kit.pick(Object.keys(GIANTS)), giant = { name, art: GIANTS[name] };
-  const column = (show.column = new Column(g)), heavens = new Heavens(g, giant), ride = new Ride();
+  const column = (show.column = new Column(g)), heavens = (show.heavens = new Heavens(g, giant)), ride = new Ride();
   kit.sfx('pop', { pitch: 0.6 });
   bus.fright = false;
   bus.gaze = null;
@@ -42,7 +42,7 @@ export async function fountain(g, show) {
     touch: () => false,
     advice: () => (ride.bank < TOP ? LINES.rattle : null),
     next: () => (ride.bank < TOP ? upFromTheTub(g) : null),
-    nearer: () => true,
+    gain: () => ride.pulled, // any pull up counts, also one the fountain has no room for
     flow: () => 260 + ride.v * 0.9 + (ride.swell > 0 ? 380 : 0),
     rumble: () => 0.1,
     tick: dt => {
@@ -53,7 +53,7 @@ export async function fountain(g, show) {
       show.drawMoon(dt);
       placeTub(g, show, ride);
       column.draw(dt, ride.rise, ride.v);
-      heavens.tick(ride.alt, dt);
+      heavens.tick(ride.alt, dt, bus.y + g.cam.y);
     },
   });
   await g.until(() => ride.alt >= READY);
@@ -61,10 +61,11 @@ export async function fountain(g, show) {
 }
 
 class Ride {
-  constructor() { Object.assign(this, { alt: 0, v: 0, bank: 0, wasted: 0, swell: 0, rise: 0, hand: new Spring(0, 150, 12) }); }
+  constructor() { Object.assign(this, { alt: 0, v: 0, bank: 0, pulled: 0, wasted: 0, swell: 0, rise: 0, hand: new Spring(0, 150, 12) }); }
   // Pays an upward move in. True when so much was too much that the fountain spurts.
   pay(up) {
     if (up <= 0) return false;
+    this.pulled += up;
     const paid = clamp(Math.min(TOP, this.alt + AHEAD) - this.bank, 0, up * GAIN);
     this.bank += paid;
     this.wasted += up - paid / GAIN;

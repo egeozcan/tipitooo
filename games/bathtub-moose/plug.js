@@ -124,7 +124,7 @@ async function lastWater(g) {
 // --- there is no water left to lift, so now the child pulls the plug ---
 async function pullThePlug(g) {
   const { kit, bus, tide, moon, chain, finger } = g;
-  const s = { got: 0, v: 0, tugs: 0, up: 0, gain: 0, droop: 0, clonked: false, creak: 0, before: 0, done: false };
+  const s = { got: 0, v: 0, tugs: 0, up: 0, gain: 0, droop: 0, clonked: false, creak: 0, done: false };
   const wanted = () => clamp(s.got - SLACK, 0, STRETCH);
   const add = up => {
     const old = s.got;
@@ -143,7 +143,7 @@ async function pullThePlug(g) {
     s.up = s.gain = 0;
   };
   finger.use({
-    grab: () => { s.droop = 0; s.before = s.got; s.up = s.gain = 0; },
+    grab: () => { s.droop = 0; s.up = s.gain = 0; },
     drag: (p, d) => { if (d.y < 0) { s.droop = 0; add(-d.y); } else if (d.y > 3) { endTug(); if (s.got < FULL) s.droop = 18; } },
     release: () => { endTug(); if (s.got < FULL && s.got > 0) { s.droop = 18; kit.sfx('click', { pitch: 0.4 }); } },
   });
@@ -155,7 +155,7 @@ async function pullThePlug(g) {
     limits: () => [-3000, g.L.deep],
     advice: () => (s.got < FULL ? LINES.pull : null),
     next: () => (s.got < FULL ? pathUp() : null),
-    nearer: () => s.got > s.before + 2,
+    gain: () => s.got,
     tick: dt => {
       if (s.done) return;
       const goal = wanted();

@@ -2,9 +2,11 @@
 import { ghostMoon } from './art-moon.js';
 import { clamp, fade, place } from './rig.js';
 
+const ENOUGH = 12; // so much closer is a move in the right direction
+
 export class Help {
   constructor(g) {
-    Object.assign(this, { g, kit: g.kit, lost: 0, counted: -1e9, shown: false, outsideSince: null, handDue: null, alpha: 0 });
+    Object.assign(this, { g, kit: g.kit, lost: 0, counted: -1e9, shown: false, outsideSince: null, handDue: null, alpha: 0, beat: null });
     this.ring = g.moonLayer.find('.behind').appendChild(g.child('bubbles'));
   }
   setLayout(L) { this.L = L; this.ring.innerHTML = ghostMoon(L.moon.r); }
@@ -15,22 +17,28 @@ export class Help {
     const { g } = this;
     if (g.tide.wiggled) { g.tide.wiggled = false; return; }
     this.count(this.nearer(), moved);
-    this.reach = this.gap();
   }
   gap() {
     const goal = this.g.goal();
     return goal ? Math.abs(this.g.tide.gapTo(goal, this.g.tide.want)) : null;
   }
+  // Has this very touch helped? What an earlier one did never counts, or a child who once got it
+  // right would be left alone for good. A beat without a sea to level says by `gain` how far she is.
   nearer() {
-    if (this.g.beat.nearer) return this.g.beat.nearer();
+    const { beat } = this.g;
+    if (beat.next !== this.scene) return true; // the story moved on under her finger
+    if (beat.gain) return beat.gain() - this.had >= ENOUGH;
     const now = this.gap();
-    return now === 0 || (this.start !== null && now !== null && this.start - now >= 12);
+    return now === 0 || (this.start !== null && now !== null && this.start - now >= ENOUGH);
   }
-  // Called when a finger starts to pull.
-  mark() { this.start = this.gap(); }
+  // Called whenever a finger takes hold of something.
+  mark() {
+    const { beat } = this.g;
+    Object.assign(this, { scene: beat.next, start: this.gap(), had: beat.gain?.() ?? 0 });
+  }
   count(nearer, moved) {
-    if (!this.g.beat.next?.()) return;
     if (nearer) { this.lost = 0; return; }
+    if (!this.g.beat.next?.()) return;
     if (this.g.now - this.counted < 600) return; // drumming fingers are one touch
     this.counted = this.g.now;
     this.lost += moved < 20 ? 1 : 2;
@@ -56,6 +64,7 @@ export class Help {
 
   tick(dt, t) {
     const { g } = this, goal = g.goal();
+    if (g.beat !== this.beat) { this.beat = g.beat; this.reset(); } // every round starts without help
     const outside = goal && !g.inside(goal) && !g.finger.on;
     if (!outside) this.outsideSince = null;
     else this.outsideSince ??= g.now;

@@ -34,7 +34,7 @@ const WORLD = `<clipPath id="bathtub-moose-cove"><path/></clipPath>${layer('wall
 
 export class Cove {
   constructor(kit) {
-    Object.assign(this, { kit, stage: kit.stage, cam: { x: 0, y: 0 }, t: 0, now: 0, pace: 1, beat: CALM, wiggles: kit.shuffle(['nose', 'fish', 'cap']), slam: null });
+    Object.assign(this, { kit, stage: kit.stage, cam: { x: 0, y: 0 }, t: 0, now: 0, sandAt: 0, pace: 1, beat: CALM, wiggles: kit.shuffle(['nose', 'fish', 'cap']), slam: null });
     kit.stage.defs(defs());
     this.sounds = new Sounds(kit);
     this.voice = new Voice(kit, () => this.beat.advice?.() ?? null);
@@ -160,7 +160,7 @@ export class Cove {
   // --- the finger pulls the Moon ---
   pulling() {
     const { tide } = this;
-    return { grab: p => { this.help.mark(); tide.grab(p); }, drag: (p, d) => { tide.drag(p, d); this.beat.dragged?.(p, d); }, release: () => tide.release() };
+    return { grab: p => tide.grab(p), drag: (p, d) => { tide.drag(p, d); this.beat.dragged?.(p, d); }, release: () => tide.release() };
   }
   // The path that brings the sea to `level`, or null when it is on its way there anyway.
   pull(level) {
@@ -223,11 +223,11 @@ export class Cove {
   }
   afterStorm() {
     if (this.bus.scripted) return;
-    const what = this.wiggles.shift();
-    this.wiggles.push(what);
-    const { bus, kit } = this;
+    const { bus, kit } = this, bareAntler = this.guests[0].place === 'wait' && bus.capSide > 0;
+    const what = this.wiggles.find(gag => gag !== 'cap' || bareAntler);
+    this.wiggles = [...this.wiggles.filter(gag => gag !== what), what];
+    if (what === 'cap') return bus.swapCap();
     if (bus.capSide < 0) bus.swapCap();
-    else if (what === 'cap' && !bus.seats[0]) return bus.swapCap();
     if (what === 'nose') return this.duckOnNose();
     const x = clamp(bus.x, 240, 900);
     this.shoal.leap(0, { x: x - 220, y: this.sea.y }, { x: x + 220, y: this.sea.y }, 950, 330 * this.L.s);
@@ -408,6 +408,7 @@ export class Cove {
       bus.rot.kick(40 * side);
       bus.squash.kick(-1.4);
     }
+    if (i === 0 && bus.capSide < 0) bus.swapCap(); // the cap makes room for her
     await guest.leap(() => bus.seatWorld(i), direct ? 440 : 480, 130 * this.L.s);
     bus.sit(guest, i);
     guest.springs.squash.kick(-5);

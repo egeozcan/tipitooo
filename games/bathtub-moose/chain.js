@@ -96,5 +96,5 @@ export class Chain {
     place(this.body, { x: L.pitX, y: L.plugY + 49 * L.s, rot: this.wobble.x });
     place((this.gum ||= this.body.firstElementChild), { y: -49 * L.s * tall, sx: L.s * thin, sy: L.s * tall });
   }
-  hide() { visible(this.body, false); visible(this.ring.parentNode, false); }
+  hide() { this.dry = false; visible(this.body, false); visible(this.ring.parentNode, false); }
 }

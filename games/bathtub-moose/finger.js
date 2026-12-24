@@ -14,17 +14,21 @@ export class Finger {
   use(mode) {
     if (this.on) this.mode?.release?.(this.at, this.moved);
     this.mode = mode;
-    if (this.on) mode?.grab?.(this.at);
+    if (this.on) this.takeHold();
+  }
+  takeHold() {
+    this.g.help.mark();
+    this.mode?.grab?.(this.at);
   }
   down(p) {
     Object.assign(this, { on: true, at: p, start: p, moved: 0, hit: this.g.touch(p) });
-    this.mode?.grab?.(p);
+    this.takeHold();
   }
   move(p) {
     if (this.stale) { // the screen has turned under the finger: take hold again where it is now
       this.stale = false;
       this.at = p;
-      this.mode?.grab?.(p);
+      this.takeHold();
       return;
     }
     const d = { x: p.x - this.at.x, y: p.y - this.at.y };

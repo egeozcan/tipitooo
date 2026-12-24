@@ -3,13 +3,13 @@ import { LINES } from './lines.js';
 import { clamp } from './rig.js';
 import { lerp } from './layout.js';
 
-const CONTACT = 45, RUB = 60, AGAIN = 900;
+const CONTACT = 45, RUB = 60, AGAIN = 900, TICKLE = 100;
 const ORDER = [0, 2, 1]; // the capped antler last, so somebody tall can always reach his chin
 const NOTES = ['C6', 'E6', 'G6'];
 
 export async function tickle(g, show) {
   const { kit, bus, moon } = g;
-  const s = { state: 'hover', n: 0, seen: 0, lift: 0, rub: 0, on: false, since: 0 };
+  const s = { state: 'hover', n: 0, lift: 0, rub: 0, on: false, since: 0 };
   show.riders = [];
   bus.gaze = () => moon.center();
   g.guests.forEach(guest => { guest.stance('up'); guest.feel('smile'); });
@@ -25,7 +25,7 @@ export async function tickle(g, show) {
     laughNow();
   };
   g.finger.use({
-    grab: p => { s.on = onDisc(p); s.rub = 0; s.since = g.now; if (s.on && s.state === 'hover') { moon.springs.squash.kick(-1.4); moon.mood('open', 'tight', 500); } },
+    grab: p => { s.on = onDisc(p); s.rub = 0; s.since = g.now; if (s.on && s.state === 'hover') moon.mood('open', 'tight', 500); },
     drag: (p, d) => {
       if (s.state !== 'hover') return;
       if (onDisc(p)) { s.on = true; s.rub += Math.hypot(d.x, d.y); }
@@ -34,20 +34,20 @@ export async function tickle(g, show) {
       if (s.lift >= CONTACT) laughNow();
       else if (s.rub > RUB) squirm();
     },
-    release: (p, moved) => { if (s.on && moved < 20) squirm(); s.on = false; },
+    release: () => { if (s.on) squirm(); s.on = false; }, // whatever a finger does on him tickles
   });
 
   await new Promise(resolve => {
     Object.assign(g.beat, {
-      touch: pt => onDisc(pt),
+      touch: pt => { if (!onDisc(pt)) return false; moon.touch(pt); return true; },
       flow: () => 220, rumble: () => 0.05,
       advice: () => (s.n < ORDER.length ? LINES.tickle : null),
-      nearer: () => s.n > s.seen || s.state !== 'hover',
-      next: () => (s.state === 'hover' && Math.abs(show.lift) < 12 ? { path: [moon.center(), { x: moon.x, y: moon.y + 110 }] } : null),
+      gain: () => (s.n + (s.state === 'hover' ? 0 : 1)) * TICKLE,
+      next: () => (s.state === 'hover' ? { path: [moon.center(), { x: moon.x, y: moon.y + 110 }] } : null),
       tick: dt => {
         if (s.state === 'hover') {
           if (!g.finger.on) s.lift += (0 - s.lift) * Math.min(1, dt * 6);
-          if (g.finger.on && s.on && s.n > 0 && g.now - s.since > AGAIN) squirm();
+          if (g.finger.on && s.on && g.now - s.since > AGAIN) squirm();
         }
         show.lift += (s.lift - show.lift) * Math.min(1, dt * 26);
         fountainScene(g, show, dt, g.L.tickle.y);
@@ -58,7 +58,6 @@ export async function tickle(g, show) {
 
   async function laugh() {
     s.state = 'laughing';
-    s.seen = s.n;
     const who = ORDER[s.n], start = s.lift;
     moon.mood('happy', 'laugh', 1150);
     moon.springs.squash.kick(-4);
@@ -110,5 +109,6 @@ export function fountainScene(g, show, dt, tubY) {
   show.tubAt(g.L.whirl.x + Math.sin(t * 1.7) * 8, tubY + Math.sin(t * 2.4) * 6, g.L.scale);
   bus.rot.to = Math.sin(t * 1.9) * 3;
   show.column.draw(dt, 1, 60);
+  show.heavens.tick(show.alt, dt, g.L.tickle.y);
   show.riders.forEach((guest, i) => { if (guest.place === 'moon') guest.pose(show.perch(i), dt, t); });
 }

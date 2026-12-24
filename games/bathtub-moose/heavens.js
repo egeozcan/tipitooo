@@ -29,8 +29,9 @@ export class Heavens {
     return this.home.lastChild;
   }
 
-  tick(alt, dt) {
-    const { g } = this, { L, bus, t } = g, mid = L.whirl.x, heads = bus.y + g.cam.y - 190;
+  // tub: where the waterline of the tub is on the screen
+  tick(alt, dt, tub) {
+    const { g } = this, { L, t } = g, mid = L.whirl.x, heads = tub - 190;
     const yAt = (height, speed = 1) => heads - (height - alt) * speed;
     const small = L.portrait ? 0.66 : 1;
     place(this.perch, { x: mid - this.side * (L.portrait ? 290 : 400), y: yAt(GULLS, 1.6), rot: Math.sin(t) * 2, sx: small, sy: small });

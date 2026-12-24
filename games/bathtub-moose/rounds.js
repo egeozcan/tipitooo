@@ -2,6 +2,7 @@
 import { LINES } from './lines.js';
 import { clamp } from './rig.js';
 
+const SLIP = 12; // a lifting finger may slide this far without meaning it
 const knockGap = (g, goal) => (Math.abs(g.tide.gapTo(goal, g.sea.y)) < 90 ? 600 : 2400);
 
 // Runs `call` every 2.4 s, and every .6 s when the sea is nearly right: warmer, colder.
@@ -46,8 +47,13 @@ export async function ledgeRound(g) {
   guest.tilt = 0;
   g.voice.cheer(LINES.first);
   // The Moon is delighted with his work and bobs up a little, so the next pull is a real one.
-  const aim = g.L.moonAt(g.L.goals.ledge.aim);
-  g.until(() => !g.finger.on || !boarding).then(() => { if (tide.y > aim && g.sea.y < g.L.goals.ledge.max + 30) tide.drift = aim; });
+  // Not once she has begun to pull down: that is the next round's move, and it stays hers.
+  const from = tide.y;
+  const begunDown = () => tide.y > from + SLIP || (tide.leg.dir > 0 && tide.leg.len > SLIP);
+  g.until(() => !g.finger.on).then(() => {
+    const aim = g.L.moonAt(g.L.goals.ledge.aim);
+    if (tide.y > aim && !begunDown()) tide.drift = aim;
+  });
   await g.board(guest, 0);
 }
 function shakesHead(g, guest) {
@@ -112,7 +118,7 @@ function peers(g) {
 // --- round 3, first half: up to the pier ---
 export async function deckRound(g) {
   const { kit, bus } = g, guest = g.guests[2];
-  let aboard = false, sandAt = 0;
+  let aboard = false;
   bus.ring(3);
   kit.after(350, () => wakeUp(g, guest));
   const call = warmer(g, () => { guest.hop(0.7); g.sounds.guest(guest.kind); });
@@ -126,7 +132,7 @@ export async function deckRound(g) {
       if (aboard) return;
       call();
       bus.paddling = 1;
-      if (bus.landed && g.t > sandAt) { sandAt = g.t + 0.34; throwSand(g); }
+      if (bus.landed) throwSand(g);
     },
   };
   bus.gaze = () => guest.at;
@@ -150,7 +156,10 @@ function dangles(g, guest) {
   guest.tilt = -24;
   g.kit.after(1300, () => { guest.tilt = 0; if (guest.place === 'wait') guest.stance('wave'); });
 }
-export function throwSand(g) {
+// The brush paddles on dry ground: sand flies, about three times a second.
+function throwSand(g) {
+  if (g.t < g.sandAt) return;
+  g.sandAt = g.t + 0.36;
   const { bus, kit, L } = g, x = bus.x - 150 * bus.scale;
   kit.sfx('shaker', { pitch: 0.5, vol: 0.5 });
   kit.puff(x + g.cam.x, L.floor - 14 + g.cam.y, { n: 4, color: '#E0C79F' });
@@ -203,10 +212,9 @@ export async function pierRound(g) {
   g.voice.cheer(LINES.between);
   await kit.wait(450);
 }
-let sandTimer = 0;
 function sandy(g, onSand) {
   g.bus.paddling = onSand() ? 1 : 0;
-  if (onSand() && g.t > sandTimer) { sandTimer = g.t + 0.4; throwSand(g); }
+  if (onSand()) throwSand(g);
   return false;
 }
 function squeeze(g) {

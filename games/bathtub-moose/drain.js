@@ -25,7 +25,7 @@ function pop(g, show) {
   g.drained = true;
   moon.free = true;
   show.flight = { angle: 90, out: 40 };
-  g.beat = { busy: true, ...g.beat, tick: null, plugFree: false, limits: null, next: null, advice: null, rumble: null, flow: null, nearer: null };
+  g.beat = { busy: true, ...g.beat, tick: null, plugFree: false, limits: null, next: null, advice: null, rumble: null, flow: null, gain: null };
   kit.sparkle(at.x, at.y, { n: 12, color: c.stone.light });
   g.spray.burst(at.x, at.y, 16, { up: 760, spread: 330, floor: g.L.floor });
   bus.scripted = true;
@@ -195,7 +195,7 @@ async function rattle(g, show) {
       touch: () => false,
       advice: () => LINES.rattle,
       next: () => upFromTheTub(g),
-      nearer: () => s.pulled,
+      gain: () => s.up,
       rumble: () => 0.08 + 0.12 * clamp(s.ms / 1000, 0, 1),
       tick: dt => {
         s.ms += dt * 1000;

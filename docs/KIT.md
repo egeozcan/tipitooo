@@ -170,12 +170,26 @@ and can be sped up by the tests.
 node tools/check.mjs <id>                       # static rules: files, json, forbidden calls, emoji, id prefixes
 node tools/play.mjs <id>                        # robot plays to the end on a tablet, reports, saves screenshots
 node tools/play.mjs <id> --view phone           # also: phone-land, portrait, desktop
+node tools/play.mjs <id> --virtual              # much faster: steps the game's clock instead of waiting for real time
 node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops and taps) + turning the screen + leaving mid-game
      options: --shots <dir>  --seed <n>  --speed <n> (default 3)  --every <ms> extra screenshots at an interval
 ```
 
 Test pages (`?dev`) skip blinking and paint about 20 times a second at any speed, so that many can run side by side; children get the full
 frame rate. Runs queue for a machine-wide test slot, so start one run at a time and let it finish.
+
+`--full` plays the tablet view with real touches on the real clock and everything else on a **manual clock**, which runs a whole game in a
+few seconds even on a busy machine. Use the manual clock for your own scripts too, it is faster, exact and repeatable:
+
+```js
+await page.goto(`http://127.0.0.1:${port}/?dev&clock=manual&seed=1#/play/<id>`);
+await page.waitForFunction(() => window.__tipi);
+await page.evaluate(() => window.__tipi.advance(2500));        // 2.5 s of game time pass now, then it stands still
+await page.screenshot({ path });                               // so this shows exactly t = 2.5 s
+const move = await page.evaluate(() => window.__tipi.move());  // { kind, points (screen px), raw (stage units), ms }
+```
+
+`tools/robot.js` shows how to touch from inside such a page (`hands`), and exports `play` and `mash`.
 
 `play.mjs` prints what was said, every progress step, console errors and the paths of screenshots. **Look at the screenshots**: the robot
 can't tell whether a bear looks like a bear.

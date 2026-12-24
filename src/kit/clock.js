@@ -18,15 +18,25 @@ export const ease = {
 };
 
 export class Clock {
-  constructor(speed = 1, lean = false) {
+  constructor(speed = 1, { lean = false, manual = false } = {}) {
     this.speed = speed;
     this.lean = lean || speed !== 1;
+    this.manual = manual;
     this.t = 0;
     this.stopped = false;
     this.jobs = new Set();
     this.last = null;
     this.loop = this.loop.bind(this);
-    this.raf = requestAnimationFrame(this.loop);
+    if (!manual) this.raf = requestAnimationFrame(this.loop);
+  }
+
+  // Only for tests with a manual clock: runs the game for `ms` as fast as the machine can.
+  async advance(ms) {
+    for (let left = ms; left > 0 && !this.stopped; left -= 33) {
+      this.step(Math.min(left, 33));
+      // Everything that was waiting for this moment gets its turn before the next step.
+      for (let i = 0; i < 60; i++) await null;
+    }
   }
 
   loop(now) {

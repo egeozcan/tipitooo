@@ -22,9 +22,9 @@ function rng(seed) {
 }
 
 // One kit per play. ui: { progress(done, total), won() }
-export function createKit({ root, id, ui, speed = 1, lean = false, seed = (Math.random() * 2 ** 32) >>> 0 }) {
+export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random() * 2 ** 32) >>> 0 }) {
   audio.openBus();
-  const clock = new Clock(speed, lean);
+  const clock = new Clock(speed, test);
   const stage = new Stage(root, clock);
   const fx = new Fx(stage, clock);
   const random = rng(seed);
@@ -129,7 +129,7 @@ export function createKit({ root, id, ui, speed = 1, lean = false, seed = (Math.
     return new Promise(resolve => {
       if (!alive || !text) return resolve();
       said.push(text);
-      const spoken = speed === 1 && speech.speak(text, { queue, onEnd: resolve });
+      const spoken = speed === 1 && !clock.manual && speech.speak(text, { queue, onEnd: resolve });
       const start = queue ? Math.max(clock.t, sayUntil) : clock.t;
       sayUntil = start + speech.estimate(text);
       // With a real voice this is only the safety net.
@@ -238,6 +238,7 @@ export function createKit({ root, id, ui, speed = 1, lean = false, seed = (Math.
       stage.destroy();
     },
     // For the test robot.
+    advance: ms => clock.advance(ms),
     probe: () => ({ won, progress, said: [...said], t: clock.t, frozen: !!input.frozen }),
     move: () => {
       const m = currentMove();

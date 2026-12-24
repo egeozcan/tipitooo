@@ -1,5 +1,5 @@
-// A robot child: plays games with real touches by following each game's own nextMove().
-// Usage: node tools/play.mjs <id>... | --all  [--full] [--view tablet] [--seed 1] [--speed 3] [--shots dir] [--every ms] [--jobs 8] [--quiet]
+// Lets the robot child of tools/robot.js play games in a browser, and reports what went wrong.
+// Usage: node tools/play.mjs <id>... | --all  [--full] [--view tablet] [--seed 1] [--speed 3] [--shots dir] [--every ms] [--virtual | --real] [--jobs 8] [--quiet]
 import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,192 +32,55 @@ const shotsRoot = resolve(flag('shots', fileURLToPath(new URL('.shots', root))))
 const every = Number(flag('every', 0));
 const GAME_LIMIT = 9 * 60e3; // game time
 const WALL_LIMIT = 20 * 60e3; // real time, for a page that hangs
-const STUCK = 25e3;
 
 const { server, port } = await serve();
 const browser = await chromium.launch();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-class Finger {
-  constructor(page, cdp, mouse) { Object.assign(this, { page, cdp, mouse }); }
-  async send(type, p) {
-    if (this.mouse) {
-      if (type === 'touchStart') { await this.page.mouse.move(p.x, p.y); await this.page.mouse.down(); }
-      else if (type === 'touchMove') await this.page.mouse.move(p.x, p.y);
-      else await this.page.mouse.up();
-      return;
+// Sends a series of real touches (or real mouse moves) to the browser: [['down', point], ['move', point], …]
+function realTouch(page, cdp) {
+  let slow = Promise.resolve();
+  const send = async (type, p) => {
+    if (cdp) slow = cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x: p.x, y: p.y, id: 1 }] });
+    else slow = type === 'move' ? page.mouse.move(p.x, p.y) : type === 'up' ? page.mouse.up() : page.mouse.move(p.x, p.y).then(() => page.mouse.down());
+    slow.catch(() => {});
+    // A finger doesn't wait for a slow page: at most 60 ms per step, then it moves on.
+    await (type === 'move' ? Promise.race([slow, sleep(60)]) : slow);
+  };
+  return async (touches, gap = 0) => {
+    for (const [type, p] of touches) {
+      await send(type, p);
+      if (gap) await sleep(type === 'down' ? 0 : gap);
     }
-    await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p.x, y: p.y, id: 1 }] });
-  }
-  async tap(p, ms = 40) { await this.send('touchStart', p); await sleep(ms); await this.send('touchEnd'); }
-  async drag(points, gap = 12) {
-    await this.send('touchStart', points[0]);
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
-      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (points.length > 3 ? 24 : 40)));
-      for (let k = 1; k <= n; k++) {
-        // A finger doesn't wait for a slow page: at most 60 ms per step, then it moves on.
-        const sent = this.send('touchMove', { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
-        sent.catch(() => {});
-        await Promise.race([sent, sleep(60)]);
-        await sleep(gap);
-      }
-    }
-    await sleep(30);
-    await this.send('touchEnd');
-  }
+  };
 }
 
-async function open(id, view, { seed = Number(flag('seed', 1)), at = speed } = {}) {
+async function open(id, view, { seed = Number(flag('seed', 1)), virtual = false, shots = null } = {}) {
   const v = VIEWS[view];
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, hasTouch: !v.mouse });
   const page = await context.newPage();
-  const errors = [];
+  const errors = [], paths = [];
   page.on('pageerror', e => errors.push(`${e.message}\n      ${(e.stack || '').split('\n').slice(1, 4).join('\n      ')}`));
   page.on('console', m => { if (m.type() === 'error') { const at = m.location(); errors.push(`${m.text()}${at?.url ? ` (${at.url.replace(/^.*?\/\/[^/]+/, '')}:${at.lineNumber + 1})` : ''}`); } });
-  await page.goto(`http://127.0.0.1:${port}/?dev&speed=${at}&seed=${seed}#/play/${id}`);
-  await page.waitForFunction(() => window.__tipi, null, { timeout: 10000 }).catch(() => errors.push('the game never started'));
-  await page.evaluate(watchWaits).catch(() => {});
-  const finger = new Finger(page, v.mouse ? null : await context.newCDPSession(page), v.mouse);
-  return { page, context, finger, errors, view };
-}
-
-// Runs in the page, so a slow machine can't make a wait look longer than it is.
-function watchWaits() {
-  if (!window.__tipi) return;
-  const { kit, probe, move } = window.__tipi;
-  const w = (window.__waits = { start: probe().t, first: null, since: null, longest: 0, busy: false });
-  kit.every(100, () => {
-    const { t, won } = probe();
-    const idle = !won && !move();
-    if (!idle) w.first ??= t - w.start;
-    if (idle && !w.busy) w.since ??= t;
-    else { if (w.since !== null && !w.busy) w.longest = Math.max(w.longest, t - w.since); w.since = null; }
+  await page.exposeFunction('__touch', realTouch(page, v.mouse ? null : await context.newCDPSession(page)));
+  await page.exposeFunction('__turn', async () => {
+    const { width, height } = page.viewportSize();
+    await page.setViewportSize({ width: height, height: width });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   });
-}
-
-// Is the thing the child should touch really on top, and big enough for a small thumb?
-const targetReport = (page, m) => page.evaluate(({ p, raw }) => {
-  const { stage } = window.__tipi.kit;
-  if (window.__waits) window.__waits.busy = true;
-  // The scene may have moved on since the move was read.
-  const now = window.__tipi.move();
-  if (!now || Math.hypot(now.raw[0].x - raw.x, now.raw[0].y - raw.y) > 20) return {};
-  const touch = (x, y) => document.elementFromPoint(x, y)?.closest('.touch, button');
-  const centre = touch(p.x, p.y);
-  const out = raw.x < 0 || raw.y < 0 || raw.x > stage.w || raw.y > stage.h;
-  if (!centre) return { out, none: true };
-  const r = 55 * stage.px;
-  let hits = 0;
-  for (let i = 0; i < 8; i++) if (touch(p.x + Math.cos(i * 0.785) * r, p.y + Math.sin(i * 0.785) * r) === centre) hits++;
-  return { out, button: centre.tagName === 'BUTTON', small: hits < 6 };
-}, { p: m.points[0], raw: m.raw[0] });
-
-async function play(run, { label, shots, turn = false, clumsy = false, id }) {
-  const { page, finger, errors } = run;
-  const dir = join(shotsRoot, id);
-  if (shots) mkdirSync(dir, { recursive: true });
-  const paths = [];
-  const shoot = async name => {
+  await page.exposeFunction('__shoot', async name => {
     if (!shots) return;
-    const path = join(dir, `${label}-${name}.png`);
+    if (name === 'won') await sleep(1000); // the card slides in on the browser's own clock
+    const path = join(shotsRoot, id, `${shots}-${name}.png`);
     await page.screenshot({ path });
     paths.push(path);
-  };
-  const warnings = new Set();
-  let moves = 0, quietSince = null, longest = 0, first = 0, lastDone = -1, nextShot = every, doneAt = 0;
-  const rounds = [];
-  let repeats = 0, lastKey = '';
-  for (;;) {
-    if (errors.length > 5) break;
-    const state = await page.evaluate(() => { const waits = window.__waits; if (waits?.busy) Object.assign(waits, { busy: false, since: null }); return { ...window.__tipi.probe(), waits, move: window.__tipi.move(), nodes: document.querySelectorAll('.stage *').length }; }).catch(e => { errors.push(e.message); return null; });
-    if (!state) break;
-    if (state.waits) { longest = state.waits.longest; first = state.waits.first ?? 0; }
-    if (state.nodes > 2500) warnings.add('over 2500 SVG elements on stage: too heavy for an old tablet');
-    if (state.progress[0] !== lastDone) {
-      if (lastDone >= 0) rounds.push(((state.t - doneAt) / 1000).toFixed(0));
-      doneAt = state.t;
-      lastDone = state.progress[0];
-      if (!state.won) { await sleep(500 / Math.min(speed, 2)); await shoot(`round${lastDone}`); }
-    }
-    if (every && state.t > nextShot) { await shoot(`t${String(Math.round(state.t / 1000)).padStart(3, '0')}`); nextShot = state.t + every; }
-    if (state.won) {
-      await sleep(2400);
-      await shoot('won');
-      return { won: true, seconds: Math.round(state.t / 1000), moves, longest, first, rounds, warnings, paths, said: state.said };
-    }
-    if (state.t > GAME_LIMIT * (clumsy ? 1.7 : 1)) { errors.push(`still not won after ${Math.round(state.t / 60e3)} minutes of game time`); return { won: false, moves, warnings, paths, said: state.said, longest, first, rounds }; }
-    const m = state.move;
-    if (!m) {
-      quietSince ??= state.t;
-      if (state.t - quietSince > STUCK) { errors.push(`stuck: nextMove returned nothing for ${STUCK / 1000} s of game time`); await shoot('stuck'); return { won: false, moves, warnings, paths, said: state.said, longest, first, rounds }; }
-      await sleep(40);
-      continue;
-    }
-    quietSince = null;
-    const key = JSON.stringify(m.raw.map(p => [Math.round(p.x / 8), Math.round(p.y / 8)])) + state.progress[0];
-    repeats = key === lastKey ? repeats + 1 : 0;
-    lastKey = key;
-    if (repeats > 30) { errors.push(`stuck: the same ${m.kind} was tried 30 times at ${JSON.stringify(m.raw[0])}`); await shoot('stuck'); return { won: false, moves, warnings, paths, said: state.said, longest, first, rounds }; }
-
-    const t = await targetReport(page, m);
-    const where = `${m.kind} at ${Math.round(m.raw[0].x)},${Math.round(m.raw[0].y)} (round ${state.progress[0]})`;
-    if (t.out) warnings.add(`outside the safe box: ${where}`);
-    if (t.button) warnings.add(`hidden under a button: ${where}`);
-    if (t.small && m.kind !== 'drag') warnings.add(`touch target under 110 units: ${where}`);
-
-    if (m.kind === 'tap') await finger.tap(m.points[0]);
-    else if (m.kind === 'hold') await finger.tap(m.points[0], (m.ms || 1000) / speed + 60);
-    else await finger.drag(m.points);
-    moves++;
-    if (clumsy && moves % 2 === 0) await getItWrong(run, m);
-    if (turn && moves % 3 === 0) {
-      const { width, height } = page.viewportSize();
-      await page.setViewportSize({ width: height, height: width });
-      await sleep(120);
-    }
-    await sleep(60);
-  }
-  await shoot('error');
-  return { won: false, moves, warnings, paths, said: [], longest, first, rounds };
-}
-
-let chaos = 7;
-const r = n => { chaos = (chaos * 16807) % 2147483647; return (chaos / 2147483647) * n; };
-const anywhere = page => { const { width, height } = page.viewportSize(); return { x: 20 + r(width - 40), y: 90 + r(height - 110) }; };
-
-// What a small child does between two right moves: drops things nowhere, pokes at the others.
-async function getItWrong({ page, finger }, m) {
-  const others = await page.evaluate(() => {
-    window.__waits && (window.__waits.busy = true);
-    return [...document.querySelectorAll('.touch')].map(el => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })
-      .filter(p => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && document.elementFromPoint(p.x, p.y)?.closest('.touch'));
   });
-  const other = others[Math.floor(r(others.length))] || anywhere(page);
-  const k = r(4);
-  if (k < 1) await finger.drag([m.points[0], anywhere(page)], 4);
-  else if (k < 2) await finger.tap(other);
-  else if (k < 3) await finger.drag([other, m.points.at(-1)], 4);
-  else await finger.drag([other, anywhere(page), anywhere(page)], 4);
-  await sleep(100);
+  await page.goto(`http://127.0.0.1:${port}/?dev&seed=${seed}&${virtual ? 'clock=manual' : `speed=${speed}`}#/play/${id}`);
+  await page.waitForFunction(() => window.__tipi, null, { timeout: 30000 }).catch(() => errors.push('the game never started'));
+  return { page, context, errors, paths, how: { virtual, mouse: !!v.mouse, speed } };
 }
 
-async function mash(run, seconds) {
-  const { page, finger } = run;
-  const spot = () => anywhere(page);
-  await page.evaluate(() => { window.__waits && (window.__waits.busy = true); });
-  const end = Date.now() + seconds * 1000;
-  while (Date.now() < end) {
-    const state = await page.evaluate(() => ({ won: window.__tipi?.probe().won, move: window.__tipi?.move() }));
-    if (state.won !== false) return;
-    const k = r(10);
-    if (k < 4) await finger.tap(spot(), 15);
-    else if (k < 6) await finger.drag([spot(), spot(), spot()], 4);
-    // Grabbing the right thing and dropping it anywhere, or tapping it over and over.
-    else if (k < 8 && state.move) await finger.drag([state.move.points[0], spot()], 4);
-    else if (state.move) for (let i = 0; i < 5; i++) await finger.tap(state.move.points[0], 10);
-  }
-}
+const robot = (run, fn, ...args) => run.page.evaluate(async ({ fn, args }) => (await import('/tools/robot.js'))[fn](...args), { fn, args });
 
 function report(id, label, run, r) {
   const ok = r.won && !run.errors.length;
@@ -291,30 +154,31 @@ async function pool(jobs, width) {
 
 async function leaving(id) {
   const l = await open(id, 'phone', { seed: 13 });
-  for (const pause of [300, 1500, 4000]) {
-    await mash(l, pause / 1000);
+  for (const mashing of [900, 4500, 12000]) {
+    await robot(l, 'mash', mashing, l.how);
     await l.page.evaluate(() => { location.hash = '#/'; });
     await sleep(500);
     if (await l.page.evaluate(() => !!window.__tipi || document.querySelectorAll('.play').length)) l.errors.push('the game is still there after leaving');
     await l.page.evaluate(id => { location.hash = `#/play/${id}`; }, id);
-    await l.page.waitForFunction(() => window.__tipi, null, { timeout: 8000 }).catch(() => l.errors.push('could not start again after leaving'));
+    await l.page.waitForFunction(() => window.__tipi, null, { timeout: 30000 }).catch(() => l.errors.push('could not start again after leaving'));
   }
   await l.context.close();
   const ok = !l.errors.length;
   return { ok, lines: [`${ok ? 'ok  ' : 'FAIL'} ${id} [leaving and coming back]`, ...l.errors.slice(0, 5).map(e => `     error: ${e}`)], said: [], paths: [] };
 }
 
-async function scenario(id, label, { view = 'tablet', seed, shots = false, turn = false, clumsy = false, mashing = 0 }) {
-  const run = await open(id, view, { seed });
-  if (mashing) await mash(run, mashing);
+async function scenario(id, label, { view = 'tablet', seed, virtual, shots = false, turning = false, clumsy = false, mashing = 0 }) {
+  const run = await open(id, view, { seed, virtual, shots: shots && label });
+  const nothing = { won: false, moves: 0, warnings: [], said: [], longest: 0, first: 0, rounds: [] };
   let hung;
   const r = await Promise.race([
-    play(run, { id, label, shots, turn, clumsy }),
-    new Promise(done => { hung = setTimeout(() => { run.errors.push(`gave up after ${WALL_LIMIT / 60e3} real minutes`); done({ won: false, moves: 0, warnings: [], paths: [], said: [], longest: 0, first: 0, rounds: [] }); }, WALL_LIMIT); }),
+    robot(run, 'play', { how: run.how, limit: GAME_LIMIT * (clumsy ? 1.7 : 1), clumsy, turning, every, mashing }).catch(e => { run.errors.push(e.message); return nothing; }),
+    new Promise(done => { hung = setTimeout(() => { run.errors.push(`gave up after ${WALL_LIMIT / 60e3} real minutes`); done(nothing); }, WALL_LIMIT); }),
   ]);
   clearTimeout(hung);
+  run.errors.push(...(r.errors || []));
   await run.context.close();
-  return { ...report(id, label, run, r), said: r.said, paths: r.paths };
+  return { ...report(id, label, run, r), said: r.said, paths: run.paths };
 }
 
 const jobs = [];
@@ -323,10 +187,12 @@ for (const id of ids) {
   if (problems.length) jobs.push(async () => ({ id, ok: false, lines: [`FAIL ${id} [check]`, ...problems.map(p => `     ${p}`)], said: [], paths: [] }));
   const views = has('full') ? Object.keys(VIEWS) : [flag('view', 'tablet')];
   const seed = i => Number(flag('seed', 1 + i));
-  views.forEach((view, i) => jobs.push(async () => ({ id, ...await scenario(id, view, { view, seed: seed(i), shots: true }) })));
+  // One play with real touches on the real clock; the others step the clock themselves, which is much faster.
+  const virtual = (view = '') => !has('real') && (has('virtual') || (has('full') && view !== 'tablet'));
+  views.forEach((view, i) => jobs.push(async () => ({ id, ...await scenario(id, view, { view, seed: seed(i), virtual: virtual(view), shots: true }) })));
   if (has('full')) {
-    jobs.push(async () => ({ id, ...await scenario(id, 'mashing, then clumsy play', { seed: 11, mashing: 10, clumsy: true }) }));
-    jobs.push(async () => ({ id, ...await scenario(id, 'turning the screen', { seed: 12, turn: true }) }));
+    jobs.push(async () => ({ id, ...await scenario(id, 'mashing, then clumsy play', { seed: 11, virtual: virtual(), mashing: 30e3, clumsy: true }) }));
+    jobs.push(async () => ({ id, ...await scenario(id, 'turning the screen', { seed: 12, virtual: virtual(), turning: true }) }));
     jobs.push(async () => ({ id, ...await leaving(id) }));
   }
 }

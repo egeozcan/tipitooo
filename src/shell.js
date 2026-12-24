@@ -21,7 +21,7 @@ const badge = src => {
 };
 
 // Runs one game inside `host` until the child leaves.
-export function openGame(host, game, { onExit, speed, seed, lean }) {
+export function openGame(host, game, { onExit, speed, seed, test }) {
   const view = document.createElement('section');
   view.className = 'play';
   view.setAttribute('aria-label', game.title);
@@ -45,7 +45,7 @@ export function openGame(host, game, { onExit, speed, seed, lean }) {
     const dots = hud.querySelector('.dots');
 
     session = createKit({
-      root, id: game.id, speed, seed, lean,
+      root, id: game.id, speed, seed, test,
       ui: {
         progress(done, total) {
           dots.setAttribute('aria-label', `${done} of ${total}`);
@@ -58,7 +58,7 @@ export function openGame(host, game, { onExit, speed, seed, lean }) {
     // stage.destroy() clears the root, so the HUD lives and dies with each play.
     hud.querySelector('.home').addEventListener('click', () => { sfx('tap'); onExit(); });
     hud.querySelector('.voice').addEventListener('click', () => { sfx('tap'); session.repeat(); });
-    window.__tipi = { game: game.id, probe: session.probe, move: session.move, kit: session.kit };
+    window.__tipi = { game: game.id, probe: session.probe, move: session.move, advance: session.advance, kit: session.kit };
     // Awaiting here would swallow nothing: a game that throws must be loud in the console.
     Promise.resolve(module.default(session.kit)).catch(err => reportError(err));
   }

@@ -53,7 +53,7 @@ function route() {
     menu.refresh();
     return;
   }
-  close = openGame(app, game, { speed, seed, lean: dev, onExit: () => { location.hash = '#/'; } });
+  close = openGame(app, game, { speed, seed, test: { lean: dev, manual: dev && params.get('clock') === 'manual' }, onExit: () => { location.hash = '#/'; } });
 }
 addEventListener('hashchange', route);
 route();

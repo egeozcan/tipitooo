@@ -1,0 +1,32 @@
+// Everything Tipi says. Comments may queue; a task interrupts nothing and is what the voice button repeats.
+export const LINES = {
+  start: "A baby house! It's hungry. Feed it!",
+  play: ['It wants the duck. Give it!', 'It wants a toy. Give it one!'],
+  think: ['', 'Look at that face. What does it need?', "Oh dear! What's the matter now?", "Look closely at its face. What's the matter?"],
+  lonely: 'Nobody lives in there. Who could move in?',
+  door: { slug: "What's giggling in there? Tap it!", dog: "He's stuck! Give him a push!" },
+  coda: "Tap a window! Who's in there?",
+  after: {
+    hungry: "It was hungry. Now it's full!",
+    cold: "It was cold. Now it's cosy!",
+    sore: "It was sore. Now it's better!",
+    sleepy: "It was sleepy. Now it's wide awake!",
+    scared: "It was scared. It's only the postman!",
+    lonely: "It was lonely. Now it's a home!",
+  },
+  hup: { 0: 'It grew a floor!', 3: 'Taller than the grannies!' },
+  dropped: 'It dropped it! On purpose!',
+  again: ['Again! Again!', 'From even higher!', 'Cheeky house!', 'Look out below!'],
+  hug: { sore: 'Nice hug! But something still hurts.', other: 'Nice hug! But look...' },
+  miss: {
+    cold: "It's shivering. Brr, brr, brr!",
+    sore: 'It keeps looking up at that bump.',
+    sleepy: 'Its eyes keep falling shut.',
+    scared: "It's hiding. It can't see who's there.",
+  },
+  clue: 'Look where its eyes are looking.',
+  notSomebody: "That's nice. But it isn't somebody.",
+  noHouse: { slug: 'Mrs Slug has no house!', dog: 'That dog has no house!' },
+  flood: { slug: 'Babies! Babies everywhere!', dog: 'What a long, long dog!' },
+  joke: 'Oh no. Now they ALL do it!',
+};

@@ -5,7 +5,8 @@ const HIT = [82, 78];
 const NOT_A_DROP = 60; // let go this close to its own peg, a piece just goes home
 
 export class Pegs {
-  // hooks: { targets(item), onDrop(item, target), onGrab(item), onMove(item, pt, over) }
+  // hooks: { targets(item), onDrop(item, target), onGrab(item), onMove(item, pt, over), onRelease(item) }.
+  // An onDrop that returns false sends the piece back to its peg.
   constructor(kit, place, hooks) {
     Object.assign(this, { kit, place, hooks, items: [] });
   }
@@ -29,8 +30,8 @@ export class Pegs {
     item.ctl = kit.drag(item.sprite, {
       hit: HIT[kit.stage.portrait ? 1 : 0] / item.size, home: { x, y }, lift: 1.22,
       targets: () => (item.state === 'held' ? this.hooks.targets(item) : []),
-      onGrab: () => { item.state = 'held'; this.string(item, false); this.hooks.onGrab(item); },
-      onMove: (pt, over) => this.hooks.onMove(item, pt, over),
+      onGrab: () => { item.state = 'held'; this.string(item, false); this.onTouch?.(); this.hooks.onGrab(item); },
+      onMove: (pt, over) => { if (item.state === 'held') this.hooks.onMove(item, pt, over); },
       onDrop: target => this.letGo(item, target),
       onEnd: () => this.released(item),
     });
@@ -50,13 +51,18 @@ export class Pegs {
     const home = this.spot(item.i);
     if (this.kit.near(item.sprite, home, NOT_A_DROP)) return false;
     item.state = 'worn';
-    this.hooks.onDrop(item, target);
-    return true;
+    if (this.hooks.onDrop(item, target) !== false) return true;
+    item.state = 'peg';
+    return false;
   }
+
+  get held() { return this.items.some(i => i.state === 'held'); }
 
   // The finger is gone, whatever comes next: a drop, a glide home, or nothing at all after a mere tap.
   released(item) {
+    if (item.state === 'gone') return; // the shop has opened meanwhile
     item.state = 'peg';
+    this.onTouch?.();
     this.kit.after(300, () => { if (item.state === 'peg') this.string(item, true); });
     this.hooks.onRelease?.(item);
   }
@@ -98,21 +104,25 @@ export class Pegs {
     item.sprite.pop();
   }
 
-  // Leftovers ride up with the shutter and vanish under the awning.
+  // Leftovers ride up with the shutter and vanish under the awning, wherever they are just now: on the peg, on their way
+  // back to it, or in a small hand. Only pictures of them go up; the pieces themselves are gone at once, so none can stay behind.
   rollUp(distance, top, ms) {
-    this.items.filter(i => i.state === 'peg').forEach(item => {
-      item.state = 'gone';
-      item.ctl.off();
-      const from = item.sprite.y;
-      this.kit.tween(ms, k => {
-        const y = from - distance * k;
-        item.sprite.set({ y, opacity: Math.max(0, Math.min(1, (y - top) / 70)) });
-      }, 'inOut').then(() => item.sprite.remove());
-    });
+    const { kit } = this;
+    for (const item of this.items.filter(i => i.sprite && i.state !== 'gone')) {
+      const { x, y, scale } = item.sprite, home = this.spot(item.i);
+      const picture = kit.stage.add(hanging(item.piece), { x, y, scale, layer: 'front' });
+      picture.el.setAttribute('pointer-events', 'none');
+      if (!kit.near({ x, y }, home, 20)) picture.find('.hanger')?.setAttribute('visibility', 'hidden');
+      kit.tween(ms, k => {
+        const now = y + (home.y - distance - y) * k;
+        picture.set({ x: x + (home.x - x) * k, y: now, opacity: Math.max(0, Math.min(1, (now - top) / 70)) });
+      }, 'inOut').then(() => picture.remove());
+    }
+    this.clear();
   }
 
   clear() {
-    this.items.forEach(i => i.sprite?.remove());
+    this.items.forEach(i => { i.state = 'gone'; i.sprite?.remove(); });
     this.items = [];
   }
 }

@@ -152,7 +152,7 @@ const INSIDE = {
     return (counter > 300 ? shelf(counter * 0.42) + shelf(counter * 0.68) : '') + desk;
   },
   driver: ({ w, floor, counter, desk }) => at(w > 500 ? -w * 0.18 : 0, counter > 300 ? counter - 24 : floor - 30, engine(), `scale(${counter > 300 ? 1 : 0.86})`) + (counter > 300 ? desk : `<g transform="translate(${w * 0.36} 0)"><rect x="-90" y="${counter}" width="${w * 0.14 + 90}" height="${floor - counter}" fill="${color.cocoa.base}"/><rect x="-96" y="${counter - 12}" width="${w * 0.14 + 96}" height="20" fill="${color.cocoa.light}"/></g>`),
-  florist: ({ w, counter, desk }) => desk + [-0.34, -0.02, 0.3].map((k, i) => at(k * w, counter - 12, bucket(i), `scale(${w > 500 ? 1 : 0.86})`)).join(''),
+  florist: ({ w, counter, desk }) => desk + [-0.34, -0.02, 0.3].map((k, i) => at(k * w, counter - 12, bucket(i), `scale(${w > 500 ? 1.15 : 0.86})`)).join(''),
   band: ({ w, floor }) => {
     const swag = (x, sw) => `<path d="M${x} 0H${x + sw}C${x + sw} 60 ${x + sw * 0.7} 74 ${x + sw / 2} 74C${x + sw * 0.3} 74 ${x} 60 ${x} 0Z" fill="${color.berry.base}"/>` + line(`M${x + 6} 34Q${x + sw / 2} 92 ${x + sw - 6} 34`, color.sun.base, 7);
     return `<path d="M${-w / 2} 0H${-w * 0.3}C${-w * 0.34} ${floor * 0.4} ${-w * 0.4} ${floor * 0.7} ${-w * 0.42} ${floor}H${-w / 2}ZM${w / 2} 0H${w * 0.3}C${w * 0.34} ${floor * 0.4} ${w * 0.4} ${floor * 0.7} ${w * 0.42} ${floor}H${w / 2}Z" fill="${color.berry.shade}"/>` +
@@ -166,10 +166,13 @@ export const engine = () => mirror(`<rect x="-92" y="-30" width="34" height="30"
   paper('M-88-134C-88-184-48-222 0-222C48-222 88-184 88-134C88-84 48-48 0-48C-48-48-88-84-88-134Z', color.lagoon, { depth: 12 }) + oval(0, -135, 62, 62, color.lagoon.shade) + oval(-3, -138, 56, 56, color.lagoon.base) +
   mirror(oval(-46, -178, 6, 6, color.lagoon.light) + oval(-70, -134, 6, 6, color.lagoon.light) + oval(-46, -88, 6, 6, color.lagoon.light)) + oval(0, -138, 30, 30, color.sun.shade) + oval(0, -138, 25, 25, '#FFF3C4');
 const carrot = () => `<path d="M-4-30L-12-52M2-30L2-56M8-30L16-50" stroke="${color.leaf.base}" stroke-width="7" stroke-linecap="round"/>` + paper('M-14-26C-8-34 12-34 17-26C18-6 10 18 2 34C-6 18-16-6-14-26Z', color.tangerine, { depth: 5 });
-export const bucket = i => at(0, 0, [
-  at(-20, -70, lettuce(), 'scale(.62)') + at(24, -74, lettuce(), 'scale(.62)'), at(-22, -78, carrot(), 'rotate(-14)') + at(18, -80, carrot(), 'rotate(10)') + at(0, -88, carrot()),
-  at(-20, -86, flower()) + at(20, -80, flower()) + at(2, -104, flower()),
-][i] + paper('M-44-58H44L34 0H-34Z', color.stone, { depth: 7 }) + `<path d="M-48-64H48V-52H-48Z" fill="${color.stone.light}"/>`);
+// Full to the brim, from the back to the front: with every bunch sold, one lettuce, one carrot and one daisy go.
+const STEMS = [
+  [[4, -116], [-22, -98], [25, -96], [-23, -72], [22, -74]].map(([x, y]) => () => at(x, y, lettuce(), 'scale(.62)')),
+  [[2, -100, 2], [-19, -92, -12], [23, -90, 13], [-29, -76, -24], [6, -78, 5]].map(([x, y, turn]) => () => at(x, y, carrot(), `rotate(${turn})`)),
+  [[3, -120], [-23, -106], [27, -100], [-27, -78], [6, -82]].map(([x, y]) => () => at(x, y, flower(), 'scale(1.1)')),
+];
+export const bucket = i => at(0, 0, `<g class="wares">${STEMS[i].map(draw => `<g class="ware">${draw()}</g>`).join('')}</g>` + paper('M-44-58H44L34 0H-34Z', color.stone, { depth: 7 }) + `<path d="M-48-64H48V-52H-48Z" fill="${color.stone.light}"/>`);
 const flower = () => line('M0 0V34', color.leaf.shade, 6) + Array.from({ length: 7 }, (_, i) => `<ellipse cy="-13" rx="7" ry="10" fill="#fff" transform="rotate(${i * 51.4})"/>`).join('') + oval(0, 0, 8, 8, color.sun.base);
 
 // --- goods ---

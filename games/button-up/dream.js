@@ -107,10 +107,13 @@ export class Dream {
   }
 }
 
+const LIFE = 6000;
+
 // Every snore blows one bubble with a missing piece in it; it drifts along and pops, then comes the next.
 export class Bubbles {
-  constructor(kit, place, { missing, onTap }) {
-    Object.assign(this, { kit, place, missing, onTap, piece: null, sprite: null, age: 0, held: false, sticky: 0 });
+  // held(): should the bubble on show stop where it can be seen well? It never keeps the next one from coming.
+  constructor(kit, place, { missing, held, onTap }) {
+    Object.assign(this, { kit, place, missing, held, onTap, piece: null, sprite: null, age: 0, sticky: 0 });
     this.stop = kit.frame(dt => this.drift(dt));
     this.wait = 0;
   }
@@ -160,13 +163,13 @@ export class Bubbles {
     if (this.over || this.hidden) return;
     if (!this.sprite) {
       this.wait -= dt;
-      if (this.wait <= 0 && !this.held) this.blow();
+      if (this.wait <= 0) this.blow();
       return;
     }
     if (!this.missing().some(p => p.slot === this.piece.slot)) return this.vanish(300);
-    const LIFE = 6000 + this.sticky;
-    // It stops where it can be seen well while the child is thinking or needs help.
-    if (!(this.held && this.age > 1500 && this.age < 4500)) this.age += dt;
+    const stop = this.age > 1500 && this.age < 4500;
+    if (stop && this.sticky > 0) this.sticky -= dt;
+    else if (!stop || !this.held()) this.age += dt;
     const path = this.place('bubblePath'), k = Math.min(1, this.age / LIFE);
     const s = k < 0.18 ? k / 0.18 : 1 + ((k - 0.18) / 0.82) * 2;
     const i = Math.min(2, Math.floor(s)), q = s - i;
@@ -177,6 +180,8 @@ export class Bubbles {
   }
 
   vanish(wait) { this.pop(); this.wait = wait; this.sticky = 0; }
-  next() { this.pop(); this.wait = 0; this.blow(); }
+  next() { if (this.hidden) return; this.pop(); this.blow(); }
+  // The bubble with this very piece, unless that is the one on show.
+  show(piece) { if (!this.sprite || this.piece.slot !== piece.slot) this.blow(piece); }
   end() { this.over = true; this.pop(); this.stop(); }
 }

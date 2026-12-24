@@ -8,7 +8,7 @@ const ORDER = ['hat', 'boots', 'coat'];
 export class Dressing {
   // right: the three pieces of the dream; pegged: everything that will hang on the pegs.
   constructor(game, { round, right, pegged, buttons }) {
-    Object.assign(this, { game, round, pegged, buttons, misses: 0, on: {}, wrong: null, wish: null });
+    Object.assign(this, { game, round, pegged, buttons, misses: 0, on: {}, wrong: null, wish: null, idle: false });
     this.right = Object.fromEntries(right.map(p => [p.slot, p]));
     this.inBubbles = round === 3;
   }
@@ -21,7 +21,7 @@ export class Dressing {
     pegs.hooks = this.hooks();
     if (this.inBubbles) {
       dream.hide();
-      this.bubbles = new Bubbles(kit, this.game.place, { missing: () => this.missing(), onTap: () => this.bubbles.next() });
+      this.bubbles = new Bubbles(kit, this.game.place, { missing: () => this.missing(), held: () => this.idle || this.misses >= 2, onTap: () => this.bubbles.next() });
       this.bubbles.blow(this.right.hat);
     }
     await pegs.hang(this.pegged, 30);
@@ -57,9 +57,6 @@ export class Dressing {
     if (this.round === 0) this.game.pegs.hop(this.nextItem());
   }
 
-  // Nobody has touched anything for a while: keep the bubble where it can be seen.
-  setIdle(idle) { if (this.bubbles) this.bubbles.held = idle || this.misses >= 2; }
-
   hooks() {
     const { game: { place, tower, kit } } = this;
     const slotPig = { hat: 'nutmeg', coat: 'pickle', boots: 'crumb' };
@@ -82,6 +79,23 @@ export class Dressing {
         this.unwelcome();
         this.dropped(item, target);
         kit.ring(item.sprite.x, item.sprite.y);
+      },
+    };
+  }
+
+  // Everything is on, and nothing may come undone again. What still hangs there can be tried, but three pigs in a coat
+  // are full: it bounces off and hops back to its peg.
+  leftovers() {
+    const { game: { place, tower } } = this;
+    this.unwelcome();
+    return {
+      targets: () => [place('body'), place('head')],
+      onGrab: () => tower.quiet(),
+      onMove: () => {},
+      onDrop: ({ sprite, piece }) => {
+        tower.bounceOff(piece, sprite);
+        sprite.react(420, k => ({ y: -130 * Math.sin(k * Math.PI), rot: 24 * Math.sin(k * Math.PI * 2) }));
+        return false;
       },
     };
   }
@@ -111,7 +125,6 @@ export class Dressing {
   async dropped(item, target) {
     const { game: { kit, dream, street, place, pegs, tell } } = this;
     this.endCompare();
-    this.current = item;
     if (target.to !== 'tower') {
       // A kind thought, but the guinea pigs need it more.
       if (target.to === 'sleeper') street.snort();
@@ -137,12 +150,14 @@ export class Dressing {
   async wearRight(item, from) {
     const { game: { kit, tower, dream, tell } } = this;
     const { slot } = item.piece;
+    this.endCompare(); // something else may have been put on while this one was on its way
     item.state = 'gone';
     this.on[slot] = true;
     this.wish = null;
     dream.mark(slot);
     const last = !this.missing().length;
-    if (!last) tell(kit.pick(LINES.found[slot]));
+    if (last) this.game.pegs.hooks = this.leftovers();
+    else tell(kit.pick(LINES.found[slot]));
     kit.sfx('ding');
     const landing = tower.wear(item.piece, { from, buttons: this.buttons });
     if (!last) return;
@@ -151,12 +166,16 @@ export class Dressing {
   }
 
   async wearWrong(item, from) {
-    const { game: { tower, tell }, buttons } = this;
+    const { game: { tower, tell, pegs }, buttons } = this;
     const { slot } = item.piece;
     this.endCompare();
+    if (!this.missing().length) return pegs.sendHome(item); // too late: the last right piece was quicker
     this.wrong = item;
     this.misses++;
-    if (!this.on[slot]) this.wish = slot;
+    if (!this.on[slot]) {
+      this.wish = slot;
+      this.bubbles?.show(this.right[slot]);
+    }
     if (this.misses === 2) this.offerHelp();
     tell(missLine(item.piece));
     await tower.wear(item.piece, { from, buttons });
@@ -166,12 +185,12 @@ export class Dressing {
 
   // From the second miss on, the pieces that don't match step back a little.
   offerHelp() {
-    const { game: { kit, pegs, tell } } = this;
+    const { game: { kit, pegs, tellNext } } = this;
     pegs.items.filter(i => !i.piece.right).forEach(i => {
       i.shy = true;
       if (i.state === 'peg') i.sprite.to({ scale: i.size * 0.85 }, 300);
     });
-    kit.after(2600, () => { if (this.missing().length) tell(LINES.help); });
+    kit.after(2600, () => tellNext(LINES.help, () => this.missing().length));
   }
 
   // The piece from the dream and the piece just tried, next to each other and big.
@@ -183,9 +202,9 @@ export class Dressing {
     tower.pigs.nutmeg.face('up', 1600);
     tower.pigs.nutmeg.tilt.kick(-60);
     const spot = tower.takeOff(piece);
-    if (this.inBubbles) { dream.blank(); if (this.bubbles.piece?.slot !== slot) this.bubbles.next(); }
-    else dream.fade(0.2);
-    const start = this.inBubbles && this.bubbles.sprite ? { x: this.bubbles.sprite.x, y: this.bubbles.sprite.y } : dream.spotOf(slot);
+    if (this.inBubbles) dream.blank(); else dream.fade(0.2);
+    const bubble = this.bubbles?.piece?.slot === slot && this.bubbles.sprite;
+    const start = bubble ? { x: bubble.x, y: bubble.y } : dream.spotOf(slot);
     const a = (mine.sprite = kit.stage.add(hanging(wanted), { ...start, scale: scaleOf(wanted, 'dream') * 0.8, layer: 'front' }));
     a.el.setAttribute('pointer-events', 'none');
     a.find('.hanger').setAttribute('visibility', 'hidden');

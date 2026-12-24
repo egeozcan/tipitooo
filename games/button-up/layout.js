@@ -14,6 +14,7 @@ const PLACES = {
   pavement: [{ y: 722, depth: 66 }, { y: 780, depth: 48 }],
   house: [{ x: 400, ground: 722 }, { x: 400, ground: 780 }],
   shop: [{ x: 1010, y: 40, w: 360, awning: 70, floor: 682, counter: 474 }, { x: 400, y: 850, w: 760, awning: 35, floor: 345, counter: 150 }],
+  flowerShop: [{}, { counter: 245 }],
   counter: [{ x: 870, y: 500 }, { x: 720, y: 960 }],
   pegs3: [[{ x: 1010, y: 215 }, { x: 1010, y: 400 }, { x: 1010, y: 585 }], [{ x: 145, y: 1030 }, { x: 400, y: 1030 }, { x: 655, y: 1030 }]],
   // Pairs share a row in landscape and a column in portrait.

@@ -514,6 +514,21 @@ export class Tower {
     }
   }
 
+  // Three pigs in a coat have no room for anything more: whatever comes along bounces off, and the loose buttons say what is next.
+  bounceOff(piece, from) {
+    const { kit, sounds, coat } = this;
+    const body = this.bodyAt(this.toLocal(from)[1]);
+    body.squash.kick(5);
+    body.face('startled', 500);
+    this.stack.forEach((b, i) => b.sway.kick(-60 * (i + 1)));
+    coat.puff.kick(2.4);
+    coat.wriggle(2, 380);
+    coat.buttons.filter(b => b.state === 'loose').forEach(b => b.size.kick(8));
+    kit.sfx('boing', { pitch: 1.2 });
+    if (piece.kind === 'saucepan') sounds.dong();
+    sounds.giggle(1);
+  }
+
   quiet() {
     this.whispering = null;
     if (!this.coat) this.stack.forEach(b => { b.tilt.target = 0; b.dip.target = 0; b.rest?.(); });
@@ -525,15 +540,16 @@ export class Tower {
     const mine = (this.whispering = {});
     const over = () => this.whispering !== mine;
     for (const p of [nutmeg, pickle]) {
+      const free = !coat || p === nutmeg; // in the coat Pickle's paws may be holding the goods out
       p.tilt.target = 13;
       p.dip.target = 12;
       p.face('whisper', 520);
-      if (!coat || p === nutmeg) p.reach(30, 34, 1);
+      if (free) p.reach(30, 34, 1);
       sounds.whisper();
       await kit.wait(460);
       p.tilt.target = p.dip.target = 0;
+      if (free) p.rest();
       if (over()) return;
-      p.rest();
     }
     crumb.face('startled', 380);
     await kit.wait(360);

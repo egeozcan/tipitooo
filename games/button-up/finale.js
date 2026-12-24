@@ -195,7 +195,7 @@ export class Finale {
     }), 'back');
     kit.sfx('slide', { pitch: 1.2 });
     kids.forEach((k, i) => { k.sprite.art(tiny(inside, 'laugh')); k.sprite.to({ y: -46 - i * 76, scale: 1 }, 620, 'elastic'); sounds.little(inside, 1.5 + i * 0.25); });
-    game.tell(LINES.finale.reveal(`${inside}s`));
+    game.tellNext(LINES.finale.reveal(`${inside}s`));
     [queue.frog, queue.mole].forEach(n => n.laugh(2500));
     tower.giggle();
     await kit.wait(1100);

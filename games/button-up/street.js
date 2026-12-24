@@ -21,7 +21,7 @@ class House {
   build() {
     const { kit, place, kind, root } = this;
     const { stage } = kit;
-    const wall = place('house'), shop = place('shop'), win = place('window'), lamp = place('lantern');
+    const wall = place('house'), shop = this.shopSpot(), win = place('window'), lamp = place('lantern');
     [this.shop, this.pane, this.lamp, this.shutter].forEach(s => s?.remove());
     root.art(at(wall.x, 0, house({ kind, ground: wall.ground })) + (stage.portrait ? at(0, place('pavement').y + place('pavement').depth + 18, terrace({ kind })) : ''));
 
@@ -30,6 +30,7 @@ class House {
       ${awning({ w: shop.w + 34, h: shop.awning, kind })}${at(0, stage.portrait ? 6 : 34, sign(kind))}`, { x: shop.x, y: shop.y, parent: root });
     this.shutter = stage.add(shutter({ w: shop.w, h: shop.floor - shop.awning, pegs: this.pegSpots(shop) }), { parent: this.shop.find('.opening') });
     this.setOpen(this.open);
+    this.showWares();
 
     this.lamp = stage.add(lantern(this.lit), { ...lamp, parent: root }).sway(1.5, 3400);
     this.pane = stage.add('', { ...win, parent: root });
@@ -38,6 +39,9 @@ class House {
     kit.tap(this.lamp, () => { this.switchLamp(); }, { hit: 70 });
     kit.tap(this.pane, () => { this.onSleeper?.(); });
   }
+
+  // Behind the flower seller's awning there must be room for whole plants.
+  shopSpot() { return { ...this.place('shop'), ...(this.kind === 'florist' && this.place('flowerShop')) }; }
 
   // Three pegs in the first round, six later; the hooks show where the pieces hang.
   pegSpots(shop) {
@@ -49,12 +53,16 @@ class House {
     const ware = WARES[this.kind];
     if (!ware || this.kind === 'florist') return '';
     const wide = shop.w > 500, from = wide ? shop.w * 0.19 : -118, step = wide ? 62 : 47;
-    return Array.from({ length: 6 }, (_, i) => at(from + (i % 3) * step * (wide ? 1 : 1.9), shop.counter - 32 - Math.floor(i / 3) * 40, `<g class="ware">${ware()}</g>`, 'scale(.8)')).reverse().join('');
+    return `<g class="wares">${Array.from({ length: 6 }, (_, i) => at(from + (i % 3) * step * (wide ? 1 : 1.9), shop.counter - 32 - Math.floor(i / 3) * 40, `<g class="ware">${ware()}</g>`, 'scale(.8)')).reverse().join('')}</g>`;
   }
 
+  // One thing less on the counter, or in every bucket.
   takeWare() {
     this.taken++;
-    this.shop.findAll('.ware').forEach((el, i) => { if (i < this.taken) el.setAttribute('visibility', 'hidden'); });
+    this.showWares();
+  }
+  showWares() {
+    this.shop.findAll('.wares').forEach(all => all.querySelectorAll('.ware').forEach((el, i) => el.setAttribute('visibility', i < this.taken ? 'hidden' : 'visible')));
   }
 
   drawWindow() {

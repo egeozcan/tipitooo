@@ -46,7 +46,8 @@ export default async function start(kit) {
     await game.shop.run();
     if (round === shops.length - 1) break;
     await game.shop.ping();
-    kit.cheer(kit.pick(LINES.done[kind]));
+    await game.silence(); // meanwhile the Mayor hides the button
+    game.cheer(kit.pick(LINES.done[kind]));
     await moveOn(game, round, shops[round + 1]);
   }
   game.finale = new Finale(game, { coins, extras });
@@ -92,12 +93,22 @@ function createGame(kit) {
     // --- voice: nobody talks over a joke ---
     speaking: Promise.resolve(),
     tell(text) { return (game.speaking = kit.say(text)); },
-    // An instruction waits for the line before it, and is dropped if its moment has passed.
-    async instruct(text, stillTrue = () => true) {
-      const before = game.speaking;
-      await before;
-      if (stillTrue()) game.speaking = kit.instruction(text);
+    // Resolves when Tipi has finished speaking, also any line that was started in the meantime.
+    async silence() {
+      for (let line; line !== game.speaking;) await (line = game.speaking);
     },
+    // Waits for the line before it, and is dropped if its moment has passed.
+    async tellNext(text, stillTrue = () => true) {
+      await game.silence();
+      if (stillTrue()) game.speaking = kit.say(text, { queue: true });
+    },
+    // The voice button knows the new task at once, even while the last line is still being spoken.
+    instruct(text, stillTrue) {
+      kit.instruction(text, { silent: true });
+      return game.tellNext(text, stillTrue);
+    },
+    // The kit's cheer is over before its line is, so its length is worked out here; the next line queues up behind it anyway.
+    cheer(line) { game.speaking = Promise.all([kit.cheer(line), kit.wait(420 + line.length * 62)]); },
 
     introduce(round, kind) {
       const { first, again, second, third, fourth } = LINES.dress;
@@ -145,18 +156,20 @@ function chooseInside(kit, plays) {
 function wire(game) {
   const { kit, tower, street, pegs, queue } = game;
   let touchedAt = 0, now = 0, whisperAt = 6000;
-  const touched = () => { touchedAt = now; whisperAt = now + 6000; tower.whispering = null; game.dressing?.setIdle(false); };
+  const touched = () => { touchedAt = now; whisperAt = now + 6000; tower.whispering = null; };
 
   kit.tap(tower.sprite, pt => { touched(); poke(game, pt); });
   kit.pointer({ down: pt => { touched(); kit.sfx('tap'); kit.ring(pt.x, pt.y); } });
   street.onSleeper = () => { touched(); street.snort(); game.dressing?.bubbles?.next(); };
   street.onRattle = () => { touched(); street.rattle(); pegs.items.forEach(i => pegs.hop(i)); };
+  pegs.onTouch = touched;
   queue.all.forEach(n => { n.onPoke = () => { touched(); return game.finale?.pokeNeighbour?.(n); }; });
 
   kit.frame((dt, t) => {
     now = t;
     game.shop?.follow();
-    if (now - touchedAt > 6000) game.dressing?.setIdle(true);
+    if (pegs.held) touched(); // thinking with a piece in the hand is not doing nothing
+    if (game.dressing) game.dressing.idle = now - touchedAt > 6000;
     if (now > whisperAt && !game.finale && ['dress', 'open'].includes(game.phase) && !tower.rolling) {
       whisperAt = now + 6000;
       tower.whisper();

@@ -9,9 +9,12 @@ export function createLodger(g, kind) {
   const lodger = { kind, sprite, home: () => view.spot('lodger'), standing: false, away: false, poked: false };
   let act = 0; // what the next poke makes her do
 
+  // Mrs Slug lifts her hat. The dog's hat is a kennel with his head in it, so he stretches his long neck instead.
+  const hats = sprite.findAll('.slugHat');
+  const reach = kind === 'dog' ? 1.5 : 1;
   const hatUp = (ms = 700, height = 30) => kit.tween(ms, k => {
     const a = Math.sin(Math.PI * k);
-    one('.slugHat').setAttribute('transform', `translate(${(6 * a).toFixed(1)} ${(-height * a).toFixed(1)}) rotate(${(10 * a).toFixed(1)})`);
+    for (const el of hats) el.setAttribute('transform', `translate(${(6 * a).toFixed(1)} ${(-height * reach * a).toFixed(1)}) rotate(${(10 * a).toFixed(1)})`);
   }, 'linear');
   // The suitcase giggles, and somebody looks out of it for a moment.
   const giggle = (swell = 1, ms = 620) => {

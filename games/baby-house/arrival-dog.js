@@ -13,9 +13,14 @@ export function createDogArrival(g) {
   const { sfx, wait } = kit;
   const { ocean, sun } = kit.color;
   const step = createDoorstep(g);
-  const backAt = () => { const p = view.P(0, 0); return { x: p.x, y: p.y - 88 * BACK_SCALE * zoom(), scale: BACK_SCALE * zoom() }; };
   const zoom = () => view.now.S / view.layout().door.S;
   let back = null;
+  // His bottom belongs to the door, and is put there afresh every frame, so a turn of the screen takes it along.
+  const plug = { in: false, up: 0, size: 1 };
+  const backAt = () => {
+    const p = view.P(0, 0);
+    return { x: p.x, y: p.y - 88 * BACK_SCALE * zoom() - plug.up, scale: BACK_SCALE * zoom() * plug.size };
+  };
   let tail = null;
   const arrival = {
     waiting: () => step.waiting,
@@ -54,17 +59,18 @@ export function createDogArrival(g) {
   }
   // The last of him hops out of the suitcase, and does not fit.
   async function getStuck() {
-    const from = { x: step.suitcase.x, y: step.suitcase.y - 40 };
-    back = g.stage.add(friends.dogBottom(), { ...from, scale: 0.5, layer: 'front' });
+    const suitcase = () => ({ x: step.suitcase.x, y: step.suitcase.y - 40 });
+    back = g.stage.add(friends.dogBottom(), { ...suitcase(), scale: 0.5, layer: 'front' });
     kit.tap(back, () => {
       g.touched();
       push();
     }, { hit: 88 });
     sfx('boing');
     await kit.tween(380, k => {
-      const to = backAt();
+      const [from, to] = [suitcase(), backAt()];
       back.set({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * 130, scale: 0.5 + (to.scale - 0.5) * k });
     }, 'linear');
+    plug.in = true;
     sfx('thud', { pitch: 0.7 });
     rig.squash();
     back.squash();
@@ -84,12 +90,12 @@ export function createDogArrival(g) {
 
   arrival.everybodyIn = async ride => {
     // Squash, and in he goes like a cork.
-    await kit.tween(170, k => back.set({ scale: backAt().scale * (1 + 0.12 * k) }), 'out');
+    await kit.tween(170, k => { plug.size = 1 + 0.12 * k; }, 'out');
     sfx('pop', { pitch: 0.6 });
     sounds.voice([[260, 40], [420, 120]], 700, 1200, 0.2);
     kit.ring(back.x, back.y);
     rig.to({ w: 56, t: 64 }, 70);
-    await kit.tween(190, k => { const p = backAt(); back.set({ y: p.y - 26 * k, scale: p.scale * (1.12 - 0.62 * k) }); }, 'in');
+    await kit.tween(190, k => { plug.up = 26 * k; plug.size = 1.12 - 0.62 * k; }, 'in');
     back.remove();
     // His tail still wags in the hall.
     tail = house.add('.hall', `<g>${friends.dogTail()}</g>`);
@@ -105,7 +111,10 @@ export function createDogArrival(g) {
   const wag = (el, t, speed) => el?.setAttribute('transform', `translate(8 -34) rotate(${(Math.sin(t / speed) * 24).toFixed(1)})`);
   arrival.frame = (dt, t) => {
     step.frame(dt, t);
-    if (back && !back.removed) back.find('.tail').setAttribute('transform', `translate(6 -30) rotate(${(Math.sin(t / 90) * 26).toFixed(1)})`);
+    if (back && !back.removed) {
+      if (plug.in) back.set(backAt());
+      back.find('.tail').setAttribute('transform', `translate(6 -30) rotate(${(Math.sin(t / 90) * 26).toFixed(1)})`);
+    }
     wag(tail, t, 110);
   };
   return arrival;

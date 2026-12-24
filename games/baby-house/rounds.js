@@ -174,14 +174,12 @@ export function createRounds(g) {
     thing.sprite.to({ rot: 0 }, 300);
     sfx('slide', { pitch: 1.2, vol: 0.5 });
     hands.open = 0;
-    let mine = true;
-    const at = () => {
-      if (thing.sprite.dragging) mine = false;
-      return mine ? view.local(thing.sprite) : { x: -120, y: house.attic + 70 };
-    };
-    hands.go(at, 60, 'linear', { spread: thing.width * 0.5 });
-    await cart.track(thing, () => cart.place(thing), 450, { easing: 'inOut' });
-    if (g.follow.has(thing.sprite)) cart.land(thing);
+    const laidDown = cart.track(thing, () => cart.place(thing), 450, { easing: 'inOut' });
+    const way = g.follow.current(thing.sprite);
+    const mine = () => g.follow.current(thing.sprite) === way;
+    hands.go(() => (mine() ? view.local(thing.sprite) : { x: -120, y: house.attic + 70 }), 60, 'linear', { spread: thing.width * 0.5 });
+    await laidDown;
+    if (mine()) cart.land(thing);
   }
   rounds.handBack = handBack;
 

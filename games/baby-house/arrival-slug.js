@@ -69,10 +69,11 @@ export function createSlugArrival(g) {
     kit.note('C6', { vol: 0.4 });
     const smallest = baby(color.lime.light, 0.62);
     rig.look(g.drop.lookAt(smallest));
-    await kit.tween(240, k => { const p = view.P(STEP, -26 - 18 * k); smallest.set({ x: p.x, y: p.y, scale: 0.62 * view.now.S * k }); }, 'back');
+    const lookOut = k => { const p = view.P(STEP, -26 - 18 * k); smallest.set({ x: p.x, y: p.y, scale: 0.62 * view.now.S * k }); };
+    await kit.tween(240, lookOut, 'back');
     sounds.voice([[620, 40], [780, 120]], 900, 1800, 0.1);
     smallest.nod();
-    await wait(420);
+    await kit.tween(420, () => lookOut(1));
     await toDoor(smallest, 420, 40);
     smallest.remove();
     sfx('pop', { pitch: 1.6 });

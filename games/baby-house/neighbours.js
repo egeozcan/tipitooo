@@ -30,11 +30,10 @@ export function createNeighbours(g) {
   };
   const curb = () => { const p = view.spot('lodger'); return { x: p.x - kit.pos(120, 190), y: p.y + kit.pos(62, 72) }; };
   const offRight = () => stage.view.x + stage.view.w + 160;
-  // `to` is read every frame, so he finds his way when the screen turns.
+  // `to` is read every frame, there and afterwards, so he finds his way when the screen turns.
   async function glide(sprite, to, ms) {
     const steps = kit.every(240, () => { if (!sprite.removed) sprite.squash(); });
     await g.follow.to(sprite, to, ms, { easing: 'inOut' });
-    g.follow.stop(sprite);
     steps();
   }
   // He brings the duck: in from the right, a toss, and off again.
@@ -51,8 +50,9 @@ export function createNeighbours(g) {
   n.leave = async () => {
     const him = postman;
     if (!him) return;
+    const street = sitting ? () => view.layout().postman.y : () => curb().y;
     postman = sitting = null;
-    await glide(him, () => ({ x: offRight() + 60, y: him.y }), 1300);
+    await glide(him, () => ({ x: offRight() + 60, y: street() }), 1300);
     him.remove();
   };
   // In the evening he goes home, and a light goes on in his shell.

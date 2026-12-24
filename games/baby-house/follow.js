@@ -14,6 +14,8 @@ export function createFollowers(g) {
   };
   follow.stop = sprite => tracks.delete(sprite);
   follow.has = sprite => tracks.has(sprite);
+  // The glide a sprite is on now. Whoever started one compares it later, to see if something else has taken the sprite.
+  follow.current = sprite => tracks.get(sprite);
   follow.frame = () => {
     for (const [sprite, { where, from, k, height }] of tracks) {
       if (sprite.removed) { tracks.delete(sprite); continue; }

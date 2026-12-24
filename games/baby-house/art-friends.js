@@ -94,14 +94,18 @@ export function friendArt({ color, mix, art }) {
     cut('M-66 -22C-74 -26 -72 -36 -66 -40L-6 -86Q0 -90 6 -86L66 -40C72 -36 74 -26 66 -22L58 -22L0 -62L-58 -22Z', KENNEL, { dx: 4, dy: 8 }) + '</g>';
   const jumper = (x, y, w, h, n) => cut(box(x, y, w, h, 10), ocean, { dx: 9, dy: 0, inner: fill(each(n, i => `M${x - 5} ${y + (i + 0.5) * (h / n)}h${w + 10}v${h / n / 2}h${-w - 10}Z`), sun.base) + fill(`M${x + w - 14} ${y}h20v${h}h-20Z`, ink.base, 'opacity=".12"') });
 
+  // When he greets, kennel and head go up together on a neck that is as long as the rest of him. Folded away,
+  // it is hidden behind his front.
+  const ON_NECK = 'translate(-20 -20) scale(.94)';
   function dogLodger() {
     return `<g class="slug">` +
+      `<g class="slugHat"><g transform="${ON_NECK}">${kennel()}</g>${jumper(-46, -8, 52, 90, 5)}</g>` +
       // His back half is packed.
       `<g class="lap" transform="translate(52 95)">${at(0, 0, suitcase(), { scale: 0.92 })}</g>` +
       cut('M-10 34C20 26 52 26 60 52L44 62C34 54 14 60 -6 74Z', ocean, { dx: 4, dy: 5, inner: line(each(5, i => `M${4 + i * 13} 20L${-4 + i * 13} 80`), sun.base, 7) }) +
       cut('M-54 20C-54 8 14 8 16 22L22 92H-58Z', ocean, { dx: 9, dy: 0, inner: fill(each(4, i => `M-70 ${26 + i * 18}H40V${35 + i * 18}H-70Z`), sun.base) }) +
       cut('M-54 76H-28V88C-28 95 -34 95 -40 95H-56C-68 95 -66 82 -54 82Z', fur, { dx: 4, dy: 4 }) + cut('M-12 76H16V95H-16C-28 95 -26 82 -12 82Z', fur, { dx: 5, dy: 4 }) +
-      `<g class="slugHat"><g transform="translate(-20 -20) scale(.94)">${kennel()}${at(0, 6, dogHead())}</g></g></g>`;
+      `<g class="slugHat"><g transform="${ON_NECK}">${at(0, 6, dogHead())}</g></g></g>`;
   }
   // Stuck in the door, seen from behind: 150 wide, the ground at y 95.
   const dogTail = () => line('M0 0C-6 -26 10 -44 26 -50', fur.shade, 21) + line('M-2 -1C-8 -27 8 -46 24 -52', fur.base, 16);

@@ -31,16 +31,16 @@ export function createWorld(g) {
     snow: { haze: ['#E9F0FA', 0.42], clouds: 0.5 },
     noon: { haze: ['#ffffff', 0], clouds: 0.95 },
     sunset: { haze: ['#F27C6B', 0.24], clouds: 0.55 },
-    storm: { haze: [color.ink.base, 0.56], clouds: 0 },
-    dusk: { sky: 'evening', haze: [mix(color.ink.base, color.ocean.shade, 0.35), 0.42], clouds: 0.06 },
-    evening: { haze: [mix(color.ink.base, color.ocean.shade, 0.35), 0.52], clouds: 0.06, night: true },
+    storm: { haze: [color.ink.base, 0.56], clouds: 0, moon: true },
+    dusk: { sky: 'evening', haze: [mix(color.ink.base, color.ocean.shade, 0.35), 0.42], clouds: 0.06, moon: true },
+    evening: { haze: [mix(color.ink.base, color.ocean.shade, 0.35), 0.52], clouds: 0.06, moon: true, night: true },
   };
   const world = { time: 'morning', bend: 0 };
   let spin = 0; // turns of the wheel that carries sun and moon
 
   world.sky = (time, ms = 600) => {
     world.time = time;
-    const { sky = time, haze: [tone, amount], clouds: puffs, night } = TIMES[time];
+    const { sky = time, haze: [tone, amount], clouds: puffs, moon, night } = TIMES[time];
     // The new sky fades in on top of the old one, so nothing shows through in between.
     const next = one(`.sky-${sky}`);
     if (next.nextElementSibling?.classList.contains('sky')) {
@@ -54,7 +54,7 @@ export function createWorld(g) {
     const haze = one('.haze');
     if (amount) haze.setAttribute('fill', tone);
     fade('haze', haze, amount, ms);
-    const half = night ? 0.5 : 0;
+    const half = moon ? 0.5 : 0;
     const from = spin;
     const to = Math.floor(spin) + half + (Math.floor(spin) + half < spin - 0.01 ? 1 : 0);
     if (to !== from) kit.tween(ms * 1.6, k => { spin = lerp(from, to, k); }, 'inOut');

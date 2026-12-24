@@ -19,7 +19,7 @@ export function createDoorstep(g) {
     putDownSuitcase();
     await slide(46, 260, 'in');
     sfx('thud', { pitch: 1.4, vol: 0.6 });
-    house.sprite.squash();
+    rig.squash();
     await slide(66, 170, 'back');
     sounds.voice([[420, 40], [820, 240]], 800, 1500, 0.12);
     await narrow(0.62, 260);
@@ -34,7 +34,7 @@ export function createDoorstep(g) {
     sfx('pop', { pitch: 0.8 });
     kit.ring(guest.x, guest.y);
     rig.to({ w: 40 }, 260);
-    house.sprite.squash();
+    rig.squash();
     // Removed, not hidden: an invisible sprite would still swallow every touch on the door.
     guest.remove();
   };
@@ -46,11 +46,16 @@ export function createDoorstep(g) {
     sprite.hitEl.setAttribute('cy', -28);
     kit.tap(sprite, () => {
       g.touched();
-      sfx('giggle', { pitch: 1.9 });
-      sprite.wiggle();
-      step.onSuitcase?.();
+      step.touchSuitcase();
     }, { hit: 72 });
   }
+  step.touchSuitcase = () => {
+    sfx('giggle', { pitch: 1.9 });
+    step.suitcase.wiggle();
+    step.onSuitcase?.();
+  };
+  // Its middle; the sprite itself stands on its feet.
+  step.suitcaseAt = () => ({ x: step.suitcase.x, y: step.suitcase.y - 36 * step.suitcase.scale });
   step.openSuitcase = () => {
     sfx('click', { pitch: 1.2 });
     const lid = step.suitcase.find('.caseLid');

@@ -231,7 +231,7 @@ export function createDropper(g) {
     hands.held = thing;
     thing.where = 'hands';
     hands.open = 0;
-    house.sprite.squash();
+    rig.squash();
     rig.to(FACES.astonished, 90);
     sounds.sniff();
     await hands.go(() => ({ x: FALL_X * 0.6, y: house.attic + 8 }), 130, 'back', { spread: thing.width * 0.5 });
@@ -288,7 +288,7 @@ export function createDropper(g) {
   // The whole joke, from taking to letting go. The fall then runs by itself.
   // `hurry`: more toys are waiting, so there is no time to look at this one.
   drop.run = async (thing, gag = 'plain', { hurry = false } = {}) => {
-    house.sprite.squash();
+    rig.squash();
     await hands.take(thing);
     await haul();
     if (!hurry && gag !== 'boomerang') await study();
@@ -303,7 +303,7 @@ export function createDropper(g) {
     if (gag === 'avalanche') avalanche();
     rig.look(() => (hands.busy ? null : drop.lookAt(thing.sprite)()));
     kit.after(260, () => { if (!hands.busy) rig.to(FACES.happy, 200); });
-    falling.then(() => { if (g.phase === 'play' && !hands.busy) house.sprite.squash(); });
+    falling.then(() => { if (g.phase === 'play' && !hands.busy) rig.squash(); });
     hands.free();
     talk.comment(g.dropLine(), { within: 1500 });
   };

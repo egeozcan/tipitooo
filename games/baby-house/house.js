@@ -80,7 +80,7 @@ export function createHouse(g, set, gadgetOrder) {
     house.roofTilt = Math.sin(k * 14) * 1.6 * (1 - k);
   }, 'linear');
   house.jump = height => {
-    kit.tween(360, k => { rig.hop = Math.sin(Math.PI * k) * height; }, 'linear').then(() => { kit.sfx('thud', { vol: 0.5 }); sprite.squash(); });
+    kit.tween(360, k => { rig.hop = Math.sin(Math.PI * k) * height; }, 'linear').then(() => { kit.sfx('thud', { vol: 0.5 }); rig.squash(); });
   };
 
   // --- glass: by day a reflection, at night the dark room behind it ---
@@ -134,7 +134,7 @@ export function createHouse(g, set, gadgetOrder) {
     return { part: 'wall' };
   };
 
-  // Where a point of the house is while its body leans, squats or shivers.
+  // Where a point of the house is while its body leans, squats, squashes or shivers.
   house.onBody = (x, y) => {
     const { lean, wide, tall, shake, hop } = rig.now;
     const a = lean * Math.PI / 180;

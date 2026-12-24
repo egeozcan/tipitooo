@@ -20,7 +20,8 @@ export function createDogArrival(g) {
   const arrival = {
     waiting: () => step.waiting,
     tapped: step.tapped,
-    near: pt => back && Math.hypot(pt.x - back.x, pt.y - back.y) < 110,
+    near: pt => kit.near(pt, back, 140),
+    touch: push,
     nextMove: () => (step.waiting ? { tap: back } : null),
   };
 
@@ -57,9 +58,7 @@ export function createDogArrival(g) {
     back = g.stage.add(friends.dogBottom(), { ...from, scale: 0.5, layer: 'front' });
     kit.tap(back, () => {
       g.touched();
-      sfx('squeak', { pitch: 0.7 });
-      back.squash();
-      step.tap();
+      push();
     }, { hit: 88 });
     sfx('boing');
     await kit.tween(380, k => {
@@ -67,14 +66,19 @@ export function createDogArrival(g) {
       back.set({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * 130, scale: 0.5 + (to.scale - 0.5) * k });
     }, 'linear');
     sfx('thud', { pitch: 0.7 });
-    house.sprite.squash();
+    rig.squash();
     back.squash();
     rig.to({ w: 48 }, 90).then(() => rig.to({ w: 42 }, 200));
+  }
+  function push() {
+    sfx('squeak', { pitch: 0.7 });
+    back.squash();
+    step.tap();
   }
   function struggle() {
     sfx('hum', { pitch: 1.5, vol: 0.6 });
     back.shake();
-    house.sprite.squash();
+    rig.squash();
     rig.glance(() => [0, 0.9], 700);
   }
 

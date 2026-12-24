@@ -104,7 +104,15 @@ function setTheStage(kit) {
     g.cart.layout();
     g.lodger.layout();
   });
-  kit.nextMove(() => nextMove(g));
+  // The kit shows its hand for one move, and it would run on into the next question. Asking for a hint while there is
+  // no move takes it away.
+  let handAway = false;
+  g.hideHand = () => {
+    handAway = true;
+    kit.showHint();
+    handAway = false;
+  };
+  kit.nextMove(() => (handAway ? null : nextMove(g)));
   return g;
 }
 

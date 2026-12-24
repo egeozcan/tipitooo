@@ -4,6 +4,7 @@ import { FACES } from './faces.js';
 
 const LID_TOP = -300;
 const HINGE = -276;
+const SQUASH_MS = 340;
 const mix = (a, b, k) => a + (b - a) * k;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -108,6 +109,7 @@ export function createRig(kit, draw) {
   // A second face laid over the first: relief before the gift is given, or a brave little smile.
   const overlay = { face: FACES.curious, amount: 0, wanted: 0, until: 0 };
   const slurp = { at: -1e4, ms: 1, side: 1 };
+  let squashAt = -1e4;
   let mood = null;
   let moodAt = 0;
   let now = 0;
@@ -139,6 +141,8 @@ export function createRig(kit, draw) {
   rig.glance = (fn, ms) => { gaze.glance = fn; gaze.glanceUntil = now + ms; };
   // The mat licks whoever tickles it.
   rig.slurp = (ms = 460) => { slurp.at = now; slurp.ms = ms; slurp.side *= -1; };
+  // Like the kit's squash(), but as part of the body, so the arms in the attic window go along with it.
+  rig.squash = () => { squashAt = now; };
   rig.squint = () => { blinkAt = now; rig.blinkFor = 260; };
   rig.soften = (amount, name = 'curious') => {
     if (now < overlay.until) return;
@@ -175,6 +179,12 @@ export function createRig(kit, draw) {
     if (overlay.amount > 0.01) {
       for (const key in overlay.face) v[key] = mix(v[key], overlay.face[key], overlay.amount);
       for (const key of ['shake', 'lick', 'cross']) v[key] *= 1 - overlay.amount;
+    }
+    const k = (now - squashAt) / SQUASH_MS;
+    if (k < 1) {
+      const a = Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.22;
+      v.wide *= 1 + a;
+      v.tall *= 1 - a;
     }
     if (t > blinkAt) {
       const len = rig.blinkFor || 150;

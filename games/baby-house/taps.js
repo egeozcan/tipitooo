@@ -31,13 +31,14 @@ export function createTaps(g) {
       kit.puff(chimney.x, chimney.y, { n: 5 });
       house.hiccup();
     },
-    wall() { sfx('tap', { pitch: 0.7 }); house.sprite.squash(); },
+    wall() { sfx('tap', { pitch: 0.7 }); rig.squash(); },
   };
 
   kit.tap(house.sprite, pt => {
     g.touched();
     if (g.atHome) return g.tapWindow(pt);
-    if (g.phase === 'door') return g.knock(pt);
+    if (g.tapsGuest(pt)) return;
+    if (g.phase === 'door') return g.knock();
     const p = house.partAt(pt);
     PARTS[p.part](p);
     brave();
@@ -48,6 +49,7 @@ export function createTaps(g) {
   kit.tap(ground, pt => {
     g.touched();
     if (g.atHome) return g.tapWindow(pt);
+    if (g.tapsGuest(pt)) return;
     const side = world.grannyAt(pt);
     if (side) return world.ooh(side);
     sfx('pop', { vol: 0.5, pitch: 0.9 });

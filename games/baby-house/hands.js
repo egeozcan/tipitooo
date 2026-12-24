@@ -104,10 +104,13 @@ export function createHands(g) {
     h.thumb.setAttribute('transform', `translate(14 0) rotate(${lerp(34, -28, h.open).toFixed(1)}) translate(-14 0)`);
   }
 
+  let sill = house.onBody(0, house.attic);
   hands.frame = (dt, t) => {
     const { x, y, S } = view.now;
     arms.set({ x, y, scale: S });
     mitts.set({ x, y, scale: S });
+    const before = sill;
+    sill = house.onBody(0, house.attic);
     const ease = 1 - Math.exp(-dt / 85);
     const poses = route ? null : idlePose(t);
     pair.forEach((h, i) => {
@@ -117,8 +120,9 @@ export function createHands(g) {
         h.x = p.x;
         h.y = p.y;
       } else {
-        h.x = lerp(h.x, poses[i].x, ease);
-        h.y = lerp(h.y, poses[i].y, ease);
+        // Free hands hang from the window, so they go up and down with it at once.
+        h.x = lerp(h.x + sill.x - before.x, poses[i].x, ease);
+        h.y = lerp(h.y + sill.y - before.y, poses[i].y, ease);
       }
       const open = hands.open ?? poses?.[i].open ?? 0;
       h.open = lerp(h.open, open, 1 - Math.exp(-dt / 45));

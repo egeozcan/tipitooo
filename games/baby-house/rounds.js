@@ -154,7 +154,7 @@ export function createRounds(g) {
     hands.go(() => ({ x: 0, y: -120 }), 200);
     rig.look(() => [0, 0.5]);
     rig.face('smile', { ms: 160 });
-    house.sprite.squash();
+    rig.squash();
     sfx('squeak', { pitch: 1.2 });
     await wait(720);
     rig.look(f.look);
@@ -207,7 +207,7 @@ export function createRounds(g) {
       sfx('bubble', { pitch: 0.55 + i * 0.12 });
       bottle.spin.innerHTML = cart.art.bottle(0.66 - i * 0.33);
       rig.to({ bloom: 0.5 + i * 0.25 }, 200);
-      house.sprite.squash();
+      rig.squash();
       await wait(290);
     }
     // The empty bottle stays, as a vase.
@@ -263,10 +263,16 @@ export function createRounds(g) {
     rig.look(begging);
     talk.task(LINES.play[round ? 1 : 0], () => g.phase === 'play' && drops === 0);
     serve();
+    // Once it has had a toy, the next feeling comes by itself. Then the kit's idle clock starts with the 5 s below,
+    // so its hand never turns up just before they are over.
+    const stopWaking = kit.frame(() => { if (drops && g.now <= begsSince()) kit.thaw(); });
     await g.until(playIsOver);
+    stopWaking();
     Object.assign(g, { phase: 'between', open: false });
     talk.taskDone();
   };
+  // From here on it only begs: the hands are free, and Tipi has said her line.
+  const begsSince = () => Math.max(g.freeAt, talk.quietAt);
   // Looks at a toy, then at the child, then at the toy.
   function begging() {
     const toy = cart.inHand || cart.lying()[0];
@@ -276,7 +282,7 @@ export function createRounds(g) {
   function playIsOver() {
     if (!drops || hands.busy || tongue.length || cart.inHand || g.lodger.inHand || g.lodger.away) return false;
     if (drop.landsAt - g.now > 1500) return false;
-    const from = Math.max(g.freeAt, talk.quietAt);
+    const from = begsSince();
     return drops >= DROPS_WANTED || g.now - Math.max(from, g.lastTouch) > 5000 || g.now - from > 12000;
   }
   async function playDrop(thing) {

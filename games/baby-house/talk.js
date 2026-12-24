@@ -27,10 +27,11 @@ export function createTalk(g) {
     kit.instruction(line);
     await g.until(() => g.now >= talk.quietAt || mine !== latestTask);
   };
-  // The question is answered: the voice button has nothing to repeat.
+  // The task is over: the voice button has nothing to repeat, and the hint hand nothing to show.
   talk.taskDone = () => {
     latestTask++;
     kit.instruction('');
+    g.hideHand();
   };
   talk.cheer = line => {
     talk.quietAt = g.now + estimate(line);

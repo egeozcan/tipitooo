@@ -245,7 +245,7 @@ export function createDollsHouse(g, { isDog }) {
         if (isDog) {
           // Right on his own tail.
           sfx('thud');
-          house.sprite.squash();
+          rig.squash();
           kit.after(120, () => tickle(1));
         } else {
           sfx('squeak');

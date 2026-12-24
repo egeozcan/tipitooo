@@ -167,10 +167,15 @@ export function createFinale(g) {
     arrival.frame(dt, t);
     home.frame(dt, t);
   };
-  g.knock = pt => {
-    if (arrival.waiting() && arrival.near(pt)) return;
+  g.knock = () => {
     sfx('giggle', { pitch: 1.1, vol: 0.5 });
     rig.squint();
+  };
+  // A finger that lands a little beside the one thing to tap means that thing. Returns true if it did.
+  g.tapsGuest = pt => {
+    if (g.phase !== 'door' || !arrival.waiting() || !arrival.near(pt)) return false;
+    arrival.touch();
+    return true;
   };
   return finale;
 }

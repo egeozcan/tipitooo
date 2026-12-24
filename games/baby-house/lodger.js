@@ -35,11 +35,21 @@ export function createLodger(g, kind) {
     sprite.nod();
   }
   const acts = [() => { sfx('hum'); hatUp(); }, () => giggle(), wistful];
+  const squeal = () => {
+    if (kind === 'slug') sounds.voice([[500, 40], [760, 120]], 900, 1700, 0.09);
+    else sfx('hum', { pitch: 1.5 });
+  };
+  // On the doorstep she has her hands full, so she only lifts her hat to the child.
+  function hello() {
+    squeal();
+    hatUp(420, 26);
+    lodger.gazeAt = { x: 0, y: 0.5, until: g.now + 500 };
+  }
 
   lodger.tap = kit.tap(sprite, () => {
     g.touched();
-    if (g.phase === 'door') return;
-    acts[act++ % acts.length]();
+    if (g.phase === 'door') hello();
+    else acts[act++ % acts.length]();
   }, { hit: 95 });
 
   lodger.ctl = kit.drag(sprite, {
@@ -49,8 +59,7 @@ export function createLodger(g, kind) {
     onGrab: () => {
       g.touched();
       Object.assign(lodger, { poked: true, inHand: true, from: { x: sprite.x, y: sprite.y } });
-      if (kind === 'slug') sounds.voice([[500, 40], [760, 120]], 900, 1700, 0.09);
-      else sfx('hum', { pitch: 1.5 });
+      squeal();
     },
     onMove: () => {
       g.touched();
@@ -64,30 +73,32 @@ export function createLodger(g, kind) {
     },
   });
 
+  // Glides to a place that is read afresh every frame, so a turn of the screen takes her along.
+  const glide = (where, ms, easing) => g.follow.to(sprite, () => ({ ...where(), scale: 1 }), ms, { easing });
+  const besideDoor = lx => () => { const p = view.P(lx, 0); return { x: p.x, y: p.y - 76 }; };
+
   // In rounds 1 to 4 the picture itself says: not yet, too small.
   async function showSuitcase() {
     lodger.ctl.enabled = false;
-    const beside = () => { const p = view.P(150, 0); return { x: p.x, y: p.y - 76 }; };
     sfx('slide', { vol: 0.5, pitch: 0.8 });
     rig.glance(g.drop.lookAt(sprite), 700);
-    await sprite.to(beside(), 260);
+    await glide(besideDoor(150), 260);
     sprite.squash();
     kit.after(300, () => rig.glance(() => [0, -1], 600));
     if (kind === 'slug') await giggle(1.9, 640);
     else {
       sfx('thud', { pitch: 1.6 });
-      await sprite.to({ x: beside().x - 34 * view.now.S }, 130, 'in');
+      await glide(besideDoor(116), 130, 'in');
       sfx('tap', { pitch: 0.6 });
       sprite.shake();
       hatUp(420, 20);
-      await sprite.to(beside(), 240, 'back');
+      await glide(besideDoor(150), 240, 'back');
     }
     await sprite.wiggle();
-    await goHome(420);
-  }
-  async function goHome(ms) {
-    await sprite.to(lodger.home(), ms, 'inOut');
+    await glide(lodger.home, 420, 'inOut');
+    g.follow.stop(sprite);
     lodger.away = false;
+    lodger.layout();
     lodger.ctl.enabled = true;
   }
 
@@ -101,25 +112,29 @@ export function createLodger(g, kind) {
   let bobbed = 0;
   lodger.stop = () => { lodger.ctl.off(); lodger.settled = true; };
 
+  // Stalks lean back when she flies, and look where she looks.
   let vx = 0;
   let lastX = sprite.x;
-  lodger.frame = (dt, t) => {
-    if (sprite.removed || lodger.settled) return;
-    if (lodger.inHand && !sprite.dragging) {
-      lodger.inHand = false;
-      g.touched();
-      if (lodger.poked) kit.after(2000, () => { if (!lodger.inHand) lodger.poked = false; });
-    }
-    lodger.ctl.home = lodger.home();
+  function moveStalks(dt, t) {
     vx += ((sprite.x - lastX) / Math.max(dt, 1) - vx) * 0.25;
     lastX = sprite.x;
-    // Stalks lean back when she flies, and look where she looks.
     const gaze = lodger.gazeAt && t < lodger.gazeAt.until ? lodger.gazeAt : sprite.dragging ? { x: -0.7, y: -0.6 } : { x: -0.35, y: 0.05 };
     sprite.findAll('.stalk').forEach((el, i) => {
       const rest = Number(el.dataset.rot);
       el.setAttribute('transform', `rotate(${(rest * (sprite.dragging ? 1.6 : 1) + Math.max(-34, Math.min(34, -vx * 22)) + Math.sin(t / 460 + i * 1.4) * 5).toFixed(1)})`);
       el.querySelector('.eyeball').style.translate = `${(gaze.x + 0.35) * 5}px ${gaze.y * 5}px`;
     });
+  }
+  lodger.frame = (dt, t) => {
+    if (sprite.removed) return;
+    moveStalks(dt, t);
+    if (lodger.settled) return;
+    if (lodger.inHand && !sprite.dragging) {
+      lodger.inHand = false;
+      g.touched();
+      if (lodger.poked) kit.after(2000, () => { if (!lodger.inHand) lodger.poked = false; });
+    }
+    lodger.ctl.home = lodger.home();
     if (lodger.standing && !sprite.dragging && !lodger.away && t - bobbed > 1500) {
       bobbed = t;
       const home = lodger.home();

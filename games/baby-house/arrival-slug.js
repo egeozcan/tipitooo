@@ -12,8 +12,9 @@ export function createSlugArrival(g) {
     waiting: () => step.waiting,
     tapped: step.tapped,
     frame: step.frame,
-    near: pt => Math.hypot(pt.x - step.suitcase.x, pt.y - step.suitcase.y) < 100,
-    nextMove: () => (step.waiting ? { tap: { x: step.suitcase.x, y: step.suitcase.y - 36 * step.size } } : null),
+    near: pt => kit.near(pt, step.suitcaseAt(), 140),
+    touch: step.touchSuitcase,
+    nextMove: () => (step.waiting ? { tap: step.suitcaseAt() } : null),
   };
 
   arrival.comeIn = async () => {
@@ -97,7 +98,7 @@ export function createSlugArrival(g) {
     one.to({ rot: i % 2 ? -360 : 20 }, 440, 'linear');
     await toDoor(one, 440, 70 + (i % 4) * 34, (i % 3 - 1) * 16);
     sfx('pop', { pitch: 1 + (i % 6) * 0.1, vol: 0.5 });
-    if (i % 2) house.sprite.squash();
+    if (i % 2) rig.squash();
     one.remove();
   }
   return arrival;

@@ -84,6 +84,7 @@ export function createFeelings(g) {
       },
       async hat() {
         const top = () => ({ x: 141, y: house.roofY - 186 });
+        kit.tween(460, k => { view.hatOn = k; }, 'inOut');
         await h.go(top, 260);
         const el = wear(cart.art.hat(), '.roofWorn');
         g.hatOn = el;
@@ -173,7 +174,7 @@ export function createFeelings(g) {
   function ballHits(onHit) {
     world.sky('noon');
     neighbours.ball(() => {
-      house.sprite.squash();
+      rig.squash();
       rig.look(sore.look);
       onHit();
     });

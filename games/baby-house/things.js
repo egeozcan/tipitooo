@@ -27,6 +27,7 @@ export function createCart(g) {
   const cart = { art, things: [], count: 1, front, back, inHand: null };
 
   kit.tap(front, () => {
+    g.touched();
     kit.sfx('ding', { pitch: 1.1 });
     front.nod();
     cart.things.filter(t => t.where === 'cart').forEach((t, i) => kit.after(i * 60, () => t.sprite.nod()));

@@ -31,7 +31,7 @@ export default async function start(kit) {
     kit.progress(index, STEPS);
     if (index) {
       mup.changeCoat(spec.colour);
-      world.tell([lines.next, lines.find, lines.big][index - 1]);
+      world.tell([lines.next, lines.find, lines.big][index - 1], { queue: true }); // the last creature may still be being named
     }
     const hung = await stringUp(world, spec);
     if (index === 3) await playFinale(world, { spec, hung, pants: picks.pants, steps: STEPS });

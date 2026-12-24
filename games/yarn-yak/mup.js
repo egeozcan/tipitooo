@@ -1,5 +1,5 @@
 // Mup in motion. All her comedy is in her body; her face never moves.
-import { FULL, coatSvg, backSvg, hornsSvg, hoovesSvg, faceSvg } from './mup-art.js';
+import { FULL, HORN_SPOTS, coatSvg, backSvg, hornsSvg, hoovesSvg, faceSvg } from './mup-art.js';
 import { treasureNames, treasureSvg } from './art.js';
 import { clamp, lerp } from './shapes.js';
 import { slices, spring, unit } from './motion.js';
@@ -36,9 +36,12 @@ export function makeMup(world, { colour, radius }) {
     part.face.innerHTML = faceSvg(kit, next);
   }
 
+  // Her horns, face and hooves shrink more slowly than her wool.
+  const headSize = () => Math.max(0.62, 0.45 + 0.55 * (me.radius / FULL));
+
   function draw() {
     const wide = me.radius / FULL;
-    const head = Math.max(0.62, 0.45 + 0.55 * wide);
+    const head = headSize();
     const R = me.radius;
     const nod = `rotate(${chin.toFixed(2)} 0 ${(R * 0.5).toFixed(1)})`;
     const stretch = pull ? clamp(pull.far / 700, 0, 1) * 0.1 : 0;
@@ -69,6 +72,10 @@ export function makeMup(world, { colour, radius }) {
     return { x: spot.x, y: spot.y - LEGS - me.radius };
   };
 
+  const stand = () => {
+    if (!me.flying) root.set(home());
+  };
+
   const stop = kit.frame(dt => {
     slices(dt, s => {
       lean.goal = me.flying ? clamp(speed.x * 0.05, -60, 60) : pull ? clamp(pull.x * 12, -12, 12) : 0;
@@ -76,13 +83,17 @@ export function makeMup(world, { colour, radius }) {
       jelly.step(s);
       if (me.flying) tow(s);
     });
-    if (!me.flying) Object.assign(root, home());
+    stand();
     root.render();
     draw();
   });
 
   Object.assign(me, {
     place: () => ({ x: root.x, y: root.y }),
+    // On her cloud, wherever she may be flying about right now.
+    home,
+    horns: at => HORN_SPOTS.map(([x, y]) => ({ x: at.x + x * headSize(), y: at.y - 0.86 * me.radius + y * headSize() })),
+    relayout: stand,
     // Where the yarn leaves her wool, on the side of p.
     edge(p) {
       const d = unit(root, p);
@@ -139,6 +150,7 @@ export function makeMup(world, { colour, radius }) {
     rollOver: () => kit.tween(1500, k => { roll = 360 * k; }, 'inOut').then(() => { roll = 0; }),
     remove() {
       me.removed = true;
+      me.relayout = () => {};
       stop();
       root.remove();
     },
@@ -152,15 +164,18 @@ export function makeMup(world, { colour, radius }) {
     last = pocket.shift();
     tumble(world, last, root.x, root.y, me.radius);
   }
-  kit.tap(root, () => {
+  me.poke = () => {
     world.quiet();
     me.wobble(1.5);
     kit.sfx('rustle');
     dropTreasure();
     me.chinUp();
-  }, { hit: 75 });
+  };
+  kit.tap(root, me.poke, { hit: 75 });
 
   dress(colour);
+  stand();
+  draw();
   return me;
 }
 

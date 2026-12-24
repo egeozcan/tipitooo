@@ -2,6 +2,7 @@
 // what the yarn catches on is decided by the round, which hears every movement of the finger.
 import { pomSvg, fluffSvg } from './art.js';
 import { makeStrand, crosses } from './yarn.js';
+import { makeGrip } from './grip.js';
 import { slices, unit } from './motion.js';
 import { clamp, dist, lerp } from './shapes.js';
 import { tick, twang } from './sounds.js';
@@ -9,6 +10,11 @@ import { tick, twang } from './sounds.js';
 const SNAP = 110; // stiffness of the rubber band
 const CALM = 11;
 const STEP = 90; // units of stretch per note of the scale
+
+// Beckoning: the pom-pom reaches out as if somebody pulled it, strains for a moment and snaps back.
+const REACH = 125;
+const REACH_OUT = 480;
+const STRAIN = 1050;
 
 // from: where the live strand starts, given the pom-pom. rest: where the pom-pom hangs, and round what it swings.
 export function makePull(world, { colour, from, rest, strands, onGrab, onFinger, onRelease }) {
@@ -22,14 +28,19 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
   const speed = { x: 0, y: 0 };
   const pull = { pom, live, rest, held: false, finger: null, still: 0, removed: false };
   let grabbedAt = null;
+  let touch = null; // where a finger came down on the pom-pom
+  let beckon = null;
+  let grip = null;
   let slide = 0;
   let notes = 0;
   let time = 0;
 
-  function grab() {
+  function grab(p) {
     world.quiet();
     if (pull.held) letGo();
     pull.held = true;
+    pull.finger = p;
+    beckon = null;
     grabbedAt = { x: pom.x, y: pom.y };
     slide = 0;
     notes = stretchStep();
@@ -66,12 +77,30 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
     if (!pull.removed) onRelease(pull.finger || pom);
   }
 
+  // How far the beckoning pom-pom is from where it hangs, right now.
+  function reaching(dt) {
+    if (!beckon) return { x: 0, y: 0 };
+    beckon.time += dt;
+    if (beckon.time > STRAIN) {
+      beckon = null;
+      mup.letGo();
+      mup.wobble(0.5);
+      live.shake(22);
+      twang(kit, 0, 0.14);
+      return { x: 0, y: 0 };
+    }
+    mup.leanTo(pom);
+    const k = 1 - (1 - clamp(beckon.time / REACH_OUT, 0, 1)) ** 2;
+    return { x: beckon.x * k, y: beckon.y * k };
+  }
+
   function hang(dt) {
     time += dt;
     const spot = rest();
+    const out = reaching(dt);
     const sway = Math.sin(time / 520) * 6 * (Math.PI / 180);
     const dx = spot.x - spot.round.x, dy = spot.y - spot.round.y;
-    const goal = { x: spot.round.x + dx * Math.cos(sway) - dy * Math.sin(sway), y: spot.round.y + dx * Math.sin(sway) + dy * Math.cos(sway) };
+    const goal = { x: spot.round.x + dx * Math.cos(sway) - dy * Math.sin(sway) + out.x, y: spot.round.y + dx * Math.sin(sway) + dy * Math.cos(sway) + out.y };
     slices(dt, s => {
       speed.x += ((goal.x - pom.x) * SNAP - speed.x * CALM) * s;
       speed.y += ((goal.y - pom.y) * SNAP - speed.y * CALM) * s;
@@ -79,11 +108,11 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
       pom.y += speed.y * s;
     });
     pom.set({ x: pom.x, y: pom.y, rot: clamp(speed.x * 0.03, -40, 40) });
-    pull.still = Math.hypot(speed.x, speed.y) < 90 ? pull.still + dt : 0;
+    pull.still = !beckon && Math.hypot(speed.x, speed.y) < 90 ? pull.still + dt : 0;
   }
 
   const stop = kit.frame(dt => {
-    if (pull.held && !pom.dragging) letGo();
+    if (pull.held && !pom.dragging && !grip.holding()) letGo();
     if (pull.removed) return;
     if (pull.held) {
       slide = Math.min(1, slide + dt / 150);
@@ -99,10 +128,13 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
     const far = stretch();
     live.width = lerp(16, 8, clamp(far / 700, 0, 1));
     live.sag = 40 * clamp((170 - far) / 40, 0, 1);
-    live.shiver = far > 170 && pull.held ? 3 : 0;
+    live.shiver = far > 170 && (pull.held || beckon) ? 3 : 0;
   });
 
-  kit.tap(pom, p => { pull.finger = p; });
+  kit.tap(pom, p => {
+    grip.giveWay();
+    touch = p;
+  });
   kit.drag(pom, {
     keep: true,
     hit: 115,
@@ -110,9 +142,10 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
     // The whole sky is one target, so that letting go stays silent and the rubber band does the rest.
     targets: () => [{ x: 0, y: 0, r: 1e9 }],
     onDrop: () => false,
-    onGrab: grab,
+    onGrab: () => grab(touch),
     onMove: moved,
   });
+  grip = makeGrip(world, { onTug: grab, onMove: moved });
 
   return Object.assign(pull, {
     // Flies back through the open sky.
@@ -122,21 +155,26 @@ export function makePull(world, { colour, from, rest, strands, onGrab, onFinger,
       mup.wobble(1);
       mup.chinUp();
     },
-    // Shows with its whole body where it wants to go.
-    leapTowards(p, reach = 60) {
-      if (pull.held) return;
-      const d = unit(pom, p);
-      speed.x += d.x * reach * 17;
-      speed.y += d.y * reach * 17;
+    // Shows with its whole body where it wants to go, but leaves the last bit to the child.
+    beckon(p) {
+      if (pull.held || beckon) return;
+      const from = rest();
+      const d = unit(from, p);
+      const reach = Math.min(REACH, dist(from, p) - 95);
+      beckon = { x: d.x * reach, y: d.y * reach, time: 0 };
       pom.squash();
-      live.shake(10);
+      tick(kit, 2);
     },
+    beckoning: () => !!beckon,
+    // From the first star on, only the pom-pom itself can be pulled.
+    leaveMup: () => grip.letGo(),
     settle() {
       if (!pull.held) pom.set(rest());
     },
     burst() {
       if (pull.removed) return;
       pull.removed = true;
+      pull.leaveMup();
       mup.letGo();
       stop();
       scatterFluff(world, colour, pom);

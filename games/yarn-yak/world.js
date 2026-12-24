@@ -177,21 +177,43 @@ export function makeWorld(kit) {
 
   // --- voice ---
 
-  let voice = 0;
+  let line = null; // the one being spoken
   let weighty = false;
   const speak = say => {
-    const id = ++voice;
-    return say().then(() => { if (voice === id) { voice = 0; weighty = false; } });
+    const mine = (line = {});
+    return say().then(() => { if (line === mine) { line = null; weighty = false; } });
   };
   Object.assign(world, {
-    talking: () => voice !== 0,
-    talk: (text, options) => speak(() => kit.say(text, options)),
-    tell: text => {
-      const spoken = speak(() => kit.instruction(text));
+    talking: () => line !== null,
+    // weighty: worth hearing to the end, so the next number waits its turn.
+    talk(text, { queue = false, weighty: matters = false } = {}) {
+      const spoken = speak(() => kit.say(text, { queue }));
+      weighty = matters || (queue && weighty);
+      return spoken;
+    },
+    // Tells the child what to do, and makes that what the voice button repeats.
+    tell(text, options) {
+      const spoken = speak(() => kit.instruction(text, options));
       weighty = true;
       return spoken;
     },
-    // True once while an instruction is being spoken, so the next number waits its turn.
+    // kit.cheer resolves before its line is over; 420 ms and 62 a letter is what the kit itself allows for one.
+    cheer: text => speak(() => {
+      kit.cheer(text);
+      return kit.wait(420 + 62 * text.length);
+    }),
+    // Resolves as soon as nobody is speaking, so that one line never cuts another short.
+    hushed(patience = 2600) {
+      const until = kit.now() + patience;
+      return new Promise(resolve => {
+        const stop = kit.frame((_, t) => {
+          if (line && t < until) return;
+          stop();
+          resolve();
+        });
+      });
+    },
+    // True once while something weighty is being spoken.
     important() {
       const was = weighty;
       weighty = false;
@@ -204,6 +226,7 @@ export function makeWorld(kit) {
     chooseSkySpots();
     perches.forEach((c, i) => { if (!c.gliding) c.set(perchSpot(i)()); });
     if (!cloud.gliding) cloud.set(cloudSpots[world.stage]());
+    world.mup?.relayout();
     world.homeStars.forEach(s => s.relayout());
     world.sitters.forEach(c => c.relayout());
   });

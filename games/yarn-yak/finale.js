@@ -70,7 +70,8 @@ export async function playFinale(world, { spec, hung, pants, steps }) {
   async function eyesOpen(small, ready) {
     await ready;
     world.move = () => (moving ? null : { tap: small.holder });
-    kit.after(800, () => world.move && world.tell(lines.eyes));
+    // Not before everybody has heard who the big one is.
+    kit.wait(800).then(() => world.hushed()).then(() => small.waking || world.tell(lines.eyes));
     const flutter = kit.every(1500, () => {
       kit.note('E6', { ms: 300, vol: 0.12 });
       world.sitters.forEach(c => {
@@ -167,7 +168,7 @@ export async function playFinale(world, { spec, hung, pants, steps }) {
   // The last one is a blanket.
   async function curlUp(small) {
     const big = world.sitters[3];
-    world.tell(lines.blanket);
+    world.tell(lines.blanket, { queue: true });
     const calls = kit.every(1500, () => { big.jump(50); big.say(); });
     await new Promise(resolve => {
       kit.tap(big.holder, () => { world.quiet(); resolve(); }, { hit: 150 });

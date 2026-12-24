@@ -52,7 +52,7 @@ export async function puffUp(world, { index, kind, colour }, { stars, strands, e
   await kit.wait(plump + 100);
   if (twins) await split(world, creature, lines.reveal[kind]);
   else {
-    at(200, () => kit.cheer(lines.reveal[kind]));
+    at(200, () => world.cheer(lines.reveal[kind]));
     if (index === 1) await sproutTail(world, creature);
     else await Promise.all([creature.act(), kit.wait(1600)]);
   }
@@ -72,7 +72,7 @@ function reelIn({ kit, mup }, lead, start) {
 }
 
 // The hourglass wriggles at its narrow waist, and then it is two.
-async function split({ kit }, creature, line) {
+async function split({ kit, cheer }, creature, line) {
   const joined = creature.body.find('.joined');
   kit.sfx('squeak', { pitch: 0.6 });
   creature.look(1, 0.2);
@@ -87,7 +87,7 @@ async function split({ kit }, creature, line) {
   kit.sparkle(f.x, f.y, { n: 14, color: kit.color[creature.colour].light });
   creature.eyes[0].look(1, 0);
   creature.eyes[1].look(-1, 0);
-  kit.after(150, () => kit.cheer(line));
+  kit.after(150, () => cheer(line));
   await kit.tween(360, k => [0, 1].forEach(i => creature.setTwin(i, { x: (i ? 1 : -1) * 46 * Math.sin(k * Math.PI), y: -50 * Math.sin(k * Math.PI) })), 'linear');
   await creature.act();
 }

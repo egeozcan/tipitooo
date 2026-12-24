@@ -37,6 +37,9 @@ export function backSvg({ color, mix }, colour) {
 
 const HORNS = ['M-62 10C-120 10-128-60-96-84', 'M62 10C118 0 112-34 150-34C176-34 176-66 160-78'];
 
+// Points along both, for whoever wants to keep clear of them.
+export const HORN_SPOTS = [[-62, 10], [-96, -1], [-113, -28], [-112, -59], [-96, -84], [62, 10], [113, -16], [150, -34], [171, -52], [160, -78]];
+
 export const hornsSvg = ({ color: { sand } }) => HORNS.map((d, i) =>
   line(d, sand.shade, 32) + line(d, sand.base, 21, 'transform="translate(-3 -4)"') +
   line(i ? 'M108-4L100-22M134-24L132-42M162-38L152-52' : 'M-111-15L-98-22M-116-46L-101-46', sand.shade, 6)).join('');

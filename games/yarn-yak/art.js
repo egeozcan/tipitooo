@@ -89,7 +89,8 @@ export const beadPaint = ({ color, mix }, lit) => (lit
   ? { shade: color.sun.shade, ball: color.sun.base, glint: 0.9 }
   : { shade: mix(color.sun.light, NIGHT[1], 0.66), ball: mix(color.sun.light, NIGHT[1], 0.5), glint: 0.25 });
 
-// A ball of cut yarn ends.
+// A ball of cut yarn ends. Their tips are cream, whatever the wool: this is the one thing to pull,
+// and it must stand out from a yak of the same colour.
 export function pomSvg({ color, mix }, colour) {
   const c = color[colour];
   const tufts = (n, r, len, wide, paint, turn = 0) => Array.from({ length: n }, (_, i) => {
@@ -101,6 +102,7 @@ export function pomSvg({ color, mix }, colour) {
   }).join('');
   return line(tufts(24, 16, 26, 14, c), c.shade, 13) + `<circle r="38" fill="${c.shade}"/>` +
     `<g transform="translate(-3 -4)">${line(tufts(20, 14, 23), c.base, 11)}<circle r="32" fill="${c.base}"/>` +
+    line(tufts(20, 32, 7), CREAM, 9) +
     line(tufts(13, 13, 15, 0, 0, 0.4), mix(c.base, c.shade, 0.55), 5) + `</g>` +
     line('M-14-31L-17-41M-24-22L-33-29M-4-28L-5-37M-30-10L-40-13M-15-18L-20-24M-6-14L-8-20', c.light, 7, 'opacity=".9"');
 }

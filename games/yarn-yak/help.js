@@ -42,10 +42,11 @@ export function makeHelp(world, { pull, stars, right, strung, n, eyes, asks }) {
   }
 
   // After a miss the row comes with its answer, and the right star counts itself.
-  function answer(delay) {
+  function answer() {
     points = true;
     world.show(async pause => {
-      if (!await pause(delay)) return;
+      await world.hushed(); // first the star says who it is
+      if (!await pause(150)) return;
       talk(lines.answer(lastTwo().map(s => s.n), right().n));
       if (!await row(pause)) return;
       right().hop(60, 0.45);
@@ -90,7 +91,7 @@ export function makeHelp(world, { pull, stars, right, strung, n, eyes, asks }) {
         kit.miss(star.body);
       }
       if (held) pull.live.shake(24);
-      const help = misses === 1 ? () => answer(held ? 300 : 1400) : () => lead(700);
+      const help = misses === 1 ? answer : () => lead(700);
       if (held) owed = help;
       else help();
     },

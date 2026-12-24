@@ -25,8 +25,10 @@ export function makeStrand(kit, slot, { colour, from, to, note = 0, playable = t
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     if (strand.via) return `M${point(a)}L${point(strand.via())}L${point(b)}`;
     const push = swing * Math.sin(clock * 0.0754) * 2 + strand.shiver * Math.sin(clock * 0.16) * 2;
+    // Slack yarn hangs down; where it leads upwards it bows to the side.
+    const bow = strand.sag * Math.max(0, (a.y - b.y) / d);
     const mid = {
-      x: (a.x + b.x) / 2 - ((b.y - a.y) / d) * push,
+      x: (a.x + b.x) / 2 - ((b.y - a.y) / d) * push + bow,
       y: (a.y + b.y) / 2 + ((b.x - a.x) / d) * push + strand.sag,
     };
     return `M${point(a)}Q${point(mid)} ${point(b)}`;

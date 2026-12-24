@@ -19,7 +19,11 @@ const DWELL = 400; // so is staying this long
 const CLEAR = 110; // after a hook nothing answers until the finger is this far from it
 
 const HOP_EVERY = 1400;
+const INVITE_EVERY = 2600;
 const THREAD = 150; // Mup trails this far behind the pom-pom once she can fly
+const SLACK = [104, 84, 64]; // how far from her wool the pom-pom may hang when a round begins, best first
+const SHOW_AFTER = 5800; // the hint hand comes this soon if the pom-pom has not been pulled to star 1
+const SHOW_AGAIN = 5000;
 export const COAT = [165, 138, 112, 86, 56]; // how thick Mup's wool is when each round begins
 
 // Resolves with everything that is hanging in the sky once the yarn is back at number one.
@@ -36,7 +40,6 @@ export function stringUp(world, { index, kind, colour, step }) {
   let hopping = true;
   let sinceHop = HOP_EVERY - 700;
   let hang = [0, 0];
-  let pulled = false;
   let done = false;
 
   const corner = i => {
@@ -55,10 +58,32 @@ export function stringUp(world, { index, kind, colour, step }) {
 
   // --- where things rest ---
 
-  // Before the first link the pom-pom sits on Mup's side; after it, it dangles from the last star,
-  // at the free spot farthest from the right one, so that every link is a real pull.
+  // Before the first link the pom-pom dangles beside Mup, against the open sky, where it can't be taken for
+  // a part of her: as straight towards star 1 as her horns, the perches and the other stars allow.
+  function besideMup() {
+    const at = mup.home();
+    const [one, ...others] = stars.map(s => s.place());
+    const { w, h } = kit.stage;
+    const inTheWay = [
+      { at: one, need: 170 },
+      ...others.map(p => ({ at: p, need: 160 })),
+      ...mup.horns(at).map(p => ({ at: p, need: 66 })),
+      ...[0, 1, 2].map(i => ({ at: world.seat(i)(), need: 122 })),
+    ];
+    const room = p => Math.min(p.x - 58, w - 58 - p.x, p.y - 58, h - 58 - p.y, ...inTheWay.map(o => dist(p, o.at) - o.need));
+    const straight = Math.atan2(one.y - at.y, one.x - at.x);
+    const spots = Array.from({ length: 41 }, (_, i) => straight + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 36))
+      .flatMap(a => SLACK.map(s => ({ x: at.x + Math.cos(a) * (mup.radius + s), y: at.y + Math.sin(a) * (mup.radius + s) })));
+    const best = spots.find(p => room(p) >= 0) || spots.reduce((a, b) => (room(b) > room(a) ? b : a));
+    return [best.x - at.x, best.y - at.y];
+  }
+  // After it, it dangles from the last star, at the free spot farthest from the right one,
+  // so that every link is a real pull.
   function chooseRest() {
-    if (!strung) return;
+    if (!strung) {
+      hang = besideMup();
+      return;
+    }
     const home = lastStar().place();
     const { w, h } = kit.stage;
     const ways = [[0, 92], [-88, 40], [88, 40], ...(strung === n ? [[0, -92]] : [])];
@@ -76,8 +101,8 @@ export function stringUp(world, { index, kind, colour, step }) {
       return { x: at.x + hang[0], y: at.y + hang[1], round: at };
     }
     const at = mup.place();
-    const d = unit(at, stars[0].place());
-    return { x: at.x + d.x * 130, y: at.y + d.y * 130, round: at };
+    const spot = { x: at.x + hang[0], y: at.y + hang[1] };
+    return { ...spot, round: mup.edge(spot) };
   }
 
   // Where Mup hangs while she flies: on the side away from the next star, so she never sits in the way.
@@ -131,6 +156,7 @@ export function stringUp(world, { index, kind, colour, step }) {
     corner: freshCorner,
     stars, loose, onTap: tapped,
   });
+  chooseRest();
   const pull = makePull(world, {
     colour, strands, rest,
     from: pom => (strung ? lastStar().place() : mup.edge(pom)),
@@ -154,7 +180,7 @@ export function stringUp(world, { index, kind, colour, step }) {
   function reach(p, dt) {
     if (done) return;
     everyEye(e => e.look(p));
-    if (!pulled && dist(p, mup.place()) > 200) firstPull();
+    if (flying && !mup.flying && dist(p, mup.place()) > 200) liftOff();
     if (caught) {
       if (dist(p, caught.place()) <= CLEAR) {
         if (sinceHook >= DWELL) copycats.arrive(p);
@@ -200,11 +226,10 @@ export function stringUp(world, { index, kind, colour, step }) {
     else help.released();
   }
 
-  function firstPull() {
-    pulled = true;
-    if (!flying) return;
-    tell(lines.light);
-    mup.lift(() => towed(pull.pom));
+  // Until star 1 has the yarn she drifts back to her cloud whenever the pom-pom is let go.
+  function liftOff() {
+    talk(lines.light, { weighty: true });
+    mup.lift(() => (strung || pull.held ? towed(pull.pom) : null));
   }
 
   // --- links ---
@@ -214,7 +239,8 @@ export function stringUp(world, { index, kind, colour, step }) {
     const links = strung + 1;
     world.quiet();
     if (strung === n) return close();
-    if (!pulled) firstPull();
+    if (flying && !mup.flying) liftOff();
+    pull.leaveMup();
     const from = strung ? lastStar() : null;
     strung++;
     caught = star;
@@ -241,7 +267,7 @@ export function stringUp(world, { index, kind, colour, step }) {
     kit.sparkle(at.x, at.y, { color: kit.color[colour].base, n: 8 });
     mup.shrinkTo(lerp(COAT[index], COAT[index + 1], links / (n + 1)));
     mup.twirl();
-    if (flying && pulled && kit.chance(0.3)) mup.rollOver();
+    if (flying && kit.chance(0.3)) mup.rollOver();
     pull.pom.pop();
     stars.forEach(s => { if (s.ducked) s.unduck(); });
     everyEye(e => { e.cheer(at, strung); e.moveTo(eyeSpot(waiting(e.side))); });
@@ -249,13 +275,19 @@ export function stringUp(world, { index, kind, colour, step }) {
     if (strung < n && right().asleep) right().wake();
   }
 
+  // Rounds 1 and 4 begin with something about star 1 alone. What to do from then on is what the voice button
+  // repeats at once; it is spoken after the first number that is not overtaken by the next.
+  let news = { 0: lines.next, 3: lines.find }[index];
   function speak(star) {
-    const first = index === 0 && strung === 1;
+    const now = strung;
+    if (news && strung === 1) kit.instruction(news, { silent: true });
     talk(lines.number(star.n), { queue: world.important() }).then(() => {
-      if (first && strung === 1 && !done) tell(lines.next);
+      if (!news || done || strung !== now || strung === n) return;
+      tell(news, { queue: true });
+      news = null;
     });
     const guess = Math.ceil(n / 2) + 1;
-    if (strung === n) talk(kit.pick(lines.close), { queue: true });
+    if (strung === n) tell(kit.pick(lines.close), { queue: true });
     else if (isTwins(kind) && strung === 4) {
       const other = someone(1);
       eyes.push(other);
@@ -315,7 +347,7 @@ export function stringUp(world, { index, kind, colour, step }) {
     }
     world.show(async pause => {
       await star.count(pause);
-      if (star === right() && !pull.held) pull.leapTowards(star.place());
+      if (star === right()) pull.beckon(star.place());
     }, star.settle);
   }
 
@@ -330,19 +362,33 @@ export function stringUp(world, { index, kind, colour, step }) {
       sinceHop = 0;
       right().hop();
     }
-    if (!pulled && index === 0 && !pull.held) invite(dt);
+    if (!strung) invite(dt);
     if (strung === n) pulseHoop(dt);
     help.tick(dt);
   });
 
-  // Until the first pull the pom-pom shows what it is for: two little jumps, every three seconds.
-  let sinceInvite = 1600;
+  // Until star 1 has the yarn the pom-pom shows what it is for: again and again it reaches for that star,
+  // which hops to meet it, and all eyes are on it. The kit's hint hand waits for a child who sits still;
+  // one who keeps tapping about would never see it, so here it comes by itself.
+  let sinceInvite = 1900;
+  let unpulled = 0;
+  const handShows = () => kit.stage.layers.fx.hasChildNodes();
   function invite(dt) {
+    if (pull.held) unpulled = sinceInvite = 0;
+    if (pull.held || handShows()) return;
+    unpulled += dt;
     sinceInvite += dt;
-    if (sinceInvite < 3000) return;
-    sinceInvite = 0;
-    pull.leapTowards(stars[0].place(), 70);
-    kit.after(430, () => !pulled && !done && pull.leapTowards(stars[0].place(), 70));
+    if (pull.beckoning()) return;
+    if (unpulled > SHOW_AFTER) {
+      unpulled = SHOW_AFTER - SHOW_AGAIN;
+      sinceInvite = 0;
+      kit.showHint();
+    } else if (sinceInvite > INVITE_EVERY && !world.showing()) {
+      sinceInvite = 0;
+      sinceHop = HOP_EVERY - 400;
+      pull.beckon(right().place());
+      everyEye(e => e.look(pull.pom));
+    }
   }
 
   let pulse = 0;

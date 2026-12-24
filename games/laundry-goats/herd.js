@@ -1,11 +1,10 @@
 // What the goats do with the washing: catch it, eat it, snatch it from each other, or hiccup it back.
 import { goatDefs } from './goat-art.js';
 import { Goat } from './goat.js';
-import { clamp, distance, lerp } from './shapes.js';
+import { clamp, lerp } from './shapes.js';
 import { LINES } from './talk.js';
 import { TWANG_RADIUS } from './washing.js';
 
-const LINGER = 250; // a goat only tries a piece it doesn't like if that is held at its mouth this long
 const ON_HORNS = 2;
 
 export function createHerd(world) {
@@ -22,25 +21,21 @@ export function createHerd(world) {
   const pace = ms => ms / world.pace;
 
   // --- catching ---
-  function zones(piece) {
-    return goats.filter(g => g.busy !== 'act').flatMap(goat => {
-      const zone = { ...zoneOf(goat), goat };
-      if (welcomes(goat, piece)) return [zone];
-      return (piece.dwell.get(goat) || 0) >= LINGER ? [{ ...zone, r: TWANG_RADIUS }] : [];
-    });
-  }
+  // One rule for the mouth and for the drop, so that an open mouth always bites:
+  // a goat takes what it likes from afar, and anything else that is held or let go right at its mouth.
+  const catches = (goat, piece) => ({ ...zoneOf(goat), r: welcomes(goat, piece) ? zoneOf(goat).r : TWANG_RADIUS });
+  const onStage = () => goats.filter(g => g.busy !== 'act');
+  const zones = piece => onStage().map(goat => ({ ...catches(goat, piece), goat }));
+  const away = (goat, piece) => world.washing.distanceTo(piece, zoneOf(goat));
+  const isNear = piece => onStage().some(g => away(g, piece) <= TWANG_RADIUS);
 
-  const isNear = piece => goats.some(g => g.busy !== 'act' && world.washing.distanceTo(piece, zoneOf(g)) <= TWANG_RADIUS);
-
-  // While a piece is in the child's hand: count how long it lingers, and open the mouth it is near.
-  function watch(piece, dt) {
+  // While a piece is in the child's hand: open the mouth it is near.
+  function watch(piece) {
     for (const goat of goats) {
-      const away = distance(piece.sprite, zoneOf(goat));
-      piece.dwell.set(goat, away <= TWANG_RADIUS ? (piece.dwell.get(goat) || 0) + dt : 0);
       if (goat.busy) continue;
       const shut = tooOften(piece) && !welcomes(goat, piece);
-      const close = world.washing.distanceTo(piece, zoneOf(goat));
-      const wants = !shut && close <= (welcomes(goat, piece) ? zoneOf(goat).r : TWANG_RADIUS);
+      const close = away(goat, piece);
+      const wants = !shut && close <= catches(goat, piece).r;
       goat.gape(wants);
       goat.turnedAway = shut && close < 260;
       goat.pose.ear.goal = shut ? -6 : 22;
@@ -92,12 +87,31 @@ export function createHerd(world) {
   // Not a mistake: this goat has its mouth or its horns full, or has seen this one too often.
   function refuse(goat, piece, politely = false, sendHome = world.washing.flyHome) {
     goat.gape(false);
-    if (politely) {
-      kit.sfx('hum', { pitch: 0.6, vol: 0.7 });
-      kit.after(240, () => kit.sfx('hum', { pitch: 0.5, vol: 0.7 }));
-    } else kit.sfx('boing', { vol: 0.5 });
-    shakeHead(goat);
+    if (politely) notForMe(goat, piece);
+    else {
+      kit.sfx('boing', { vol: 0.5 });
+      shakeHead(goat);
+    }
     sendHome(piece);
+  }
+
+  // "Mm-mm", and whoever wants the piece says so.
+  function notForMe(goat, piece) {
+    kit.sfx('hum', { pitch: 0.6, vol: 0.7 });
+    kit.after(240, () => kit.sfx('hum', { pitch: 0.5, vol: 0.7 }));
+    shakeHead(goat);
+    callFans(piece);
+    talk.light(owner(piece.pattern) ? LINES.clash(piece.pattern) : LINES.onlyLikes(goat.kind, goat.pattern));
+  }
+
+  // Let go on a goat that wears something else, but not at its mouth. Not a mistake: it may have been dropped
+  // on the way to the right one.
+  function decline(piece) {
+    const goat = onStage().filter(g => !welcomes(g, piece) && away(g, piece) <= zoneOf(g).r)
+      .sort((a, b) => away(a, piece) - away(b, piece))[0];
+    if (!goat) return;
+    notForMe(goat, piece);
+    if (++piece.declined >= 2) eagerPiece = piece;
   }
 
   function shakeHead(goat) {
@@ -285,6 +299,11 @@ export function createHerd(world) {
 
   // Whoever would love this piece says so, so that a wrong try shows where it belongs.
   function explain(goat, piece) {
+    callFans(piece);
+    talk.light(owner(piece.pattern) ? LINES.clash(piece.pattern) : LINES.lonelyClash(goat.kind, goat.pattern));
+  }
+
+  function callFans(piece) {
     const boss = owner(piece.pattern);
     const fans = boss ? [boss] : goats.filter(g => !g.pattern);
     fans.filter(g => !g.busy).forEach((fan, i) => {
@@ -293,7 +312,6 @@ export function createHerd(world) {
       if (boss) fan.shimmer();
       kit.after(350 + i * 120, () => fan.call());
     });
-    talk.light(boss ? LINES.clash(piece.pattern) : LINES.lonelyClash(goat.kind, goat.pattern));
   }
 
   // --- longing for the washing, which shows a child who can't hear what to do ---
@@ -424,7 +442,7 @@ export function createHerd(world) {
   }
 
   return {
-    goats, owner, rightGoat, hasRoom, zones, zoneOf, isNear, watch, lookUp, relax, duck, offer, yearn, step, shakeHead, upset, refuse,
+    goats, owner, rightGoat, hasRoom, zones, zoneOf, isNear, watch, lookUp, relax, duck, offer, decline, yearn, step, shakeHead, upset, refuse,
     add(kind) {
       const goat = new Goat(world, kind);
       goats.push(goat);

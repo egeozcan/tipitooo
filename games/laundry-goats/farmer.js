@@ -36,7 +36,9 @@ export function createFarmer(world) {
     el.cap.setAttribute('transform', `translate(0 -20) rotate(${v.cap.toFixed(1)} -40 -300)`);
   }
 
-  async function shuffleIn(ms = 1000) {
+  async function shuffleIn() {
+    const { x, from } = world.layout.farmer;
+    const ms = 850 + 0.65 * Math.abs(x - from.x); // a bit faster when it is far
     walking = 1;
     pose.left.goal = pose.right.goal = 14;
     const slippers = kit.every(170, () => kit.sfx('rustle', { vol: 0.35, pitch: 0.7 }));

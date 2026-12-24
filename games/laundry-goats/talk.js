@@ -11,7 +11,8 @@ export const LINES = {
   round2: 'Here come Muh and Mih! Who wants what?',
   snatch: [pattern => `Cheeky! ${CAP(PLURAL[pattern])} go with ${PLURAL[pattern]}!`, () => 'Ha! Snatched it!'],
   clash: pattern => `${CAP(PLURAL[pattern])}! Who else is ${pattern}?`,
-  lonelyClash: (kind, pattern) => `Hiccup! ${NAMES[kind]} only likes ${PLURAL[pattern]}!`,
+  onlyLikes: (kind, pattern) => `${NAMES[kind]} only likes ${PLURAL[pattern]}!`,
+  lonelyClash: (kind, pattern) => `Hiccup! ${LINES.onlyLikes(kind, pattern)}`,
   round3: dye => `Uh-oh! Everything turned ${dye}!`,
   look: 'Look at the patterns!',
   pileUp: 'All of them at once!',
@@ -28,21 +29,29 @@ export const LINES = {
   loves: 'Meh LOVES it!',
 };
 
+const spoken = text => 420 + text.length * 62; // about how many ms a line takes
+
 // kit.say interrupts, so lines are light or strong. A strong line waits for a strong one and cuts off a light one;
 // a light line gives way to a strong one. An instruction turns light once the child has acted on it.
 export function createTalk(kit) {
   let playing = null;
 
-  function speak(text, strong, say) {
-    const mine = { strong };
+  function speak(text, strong, say, isTask = false) {
+    const mine = { strong, isTask };
     playing = mine;
     mine.done = say(text).then(() => { if (playing === mine) playing = null; });
     return mine.done;
   }
 
-  async function strongLine(text, say) {
+  async function strongLine(text, say, isTask) {
     while (playing?.strong) await playing.done;
-    return speak(text, true, say);
+    return speak(text, true, say, isTask);
+  }
+
+  // The kit speaks the praise itself and doesn't tell when it is over.
+  function praise(text) {
+    kit.cheer(text);
+    return kit.wait(spoken(text));
   }
 
   return {
@@ -50,7 +59,8 @@ export function createTalk(kit) {
     light(text) { if (!playing?.strong) speak(text, false, kit.say); },
     lightest(text) { if (!playing) speak(text, false, kit.say); },
     strong: text => strongLine(text, kit.say),
-    instruct: text => strongLine(text, line => kit.instruction(line)),
-    understood() { if (playing) playing.strong = false; },
+    instruct: text => strongLine(text, line => kit.instruction(line), true),
+    cheer: text => strongLine(text, praise),
+    understood() { if (playing?.isTask) playing.strong = false; },
   };
 }

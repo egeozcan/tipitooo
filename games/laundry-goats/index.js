@@ -127,7 +127,7 @@ export default async function start(kit) {
   }
 
   function cheer(round) {
-    return kit.cheer(LINES.cheers[round - 1]);
+    talk.cheer(LINES.cheers[round - 1]);
   }
 }
 

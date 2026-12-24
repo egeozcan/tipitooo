@@ -19,13 +19,14 @@ const LANDSCAPE = {
   tight: { mouths: [{ x: 330, y: 500 }, { x: 860, y: 500 }], pompom: { x: 595, y: 470 } },
   bonk: { x: 600, y: 480 },
   house: { x: 600, y: 660, w: 1120, h: 250, from: 2200 },
+  // The boxes stand close together on the left, so that the farmer gets a free place and never hides a face.
   nests: {
-    meh: { x: 215, y: 700, w: 300, h: 230 },
-    mih: { x: 600, y: 700, w: 300, h: 230 },
-    muh: { x: 975, y: 700, w: 240, h: 230 },
+    meh: { x: 195, y: 700, w: 300, h: 230 },
+    mih: { x: 545, y: 700, w: 260, h: 230 },
+    muh: { x: 880, y: 700, w: 240, h: 230 },
   },
-  piles: { meh: { x: 215, y: 770 }, mih: { x: 600, y: 770 }, muh: { x: 975, y: 770 }, row: 38, scale: 1 },
-  farmer: { x: 405, y: 790, scale: 1, from: { x: -330, y: 700 } },
+  piles: { meh: { x: 195, y: 770 }, mih: { x: 545, y: 770 }, muh: { x: 872, y: 770 }, row: 38, scale: 1 },
+  farmer: { x: 1045, y: 790, scale: 0.92, from: { x: -420, y: 700 } },
   barn: { x: 88, y: 520, h: 420, doorAt: -48, hooks: [[-18, -355]] },
   tree: { x: 1128, y: 520, h: 420, grips: [-355], crown: [96, -480], apples: { x: 1098, y: 772, step: 38 } },
 };
@@ -53,8 +54,8 @@ const PORTRAIT = {
     mih: { x: 400, y: 1120, w: 200, h: 160 },
     muh: { x: 610, y: 935, w: 240, h: 230 },
   },
-  piles: { meh: { x: 215, y: 1005 }, mih: { x: 190, y: 1178 }, muh: { x: 577, y: 1005 }, row: 30, scale: 0.8 },
-  farmer: { x: 725, y: 1185, scale: 0.76, from: { x: 960, y: 1100 } },
+  piles: { meh: { x: 215, y: 1005 }, mih: { x: 190, y: 1178 }, muh: { x: 558, y: 1005 }, row: 30, scale: 0.8 },
+  farmer: { x: 676, y: 1185, scale: 0.76, from: { x: 960, y: 1100 } },
   barn: { x: 62, y: 765, h: 660, doorAt: -52, hooks: [[-12, -595], [-12, -285]] },
   tree: { x: 742, y: 765, h: 720, grips: [-595, -285], crown: [70, -800], apples: { x: 505, y: 1180, step: 36 } },
 };

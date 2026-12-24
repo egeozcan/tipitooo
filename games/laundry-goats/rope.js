@@ -59,10 +59,15 @@ export function createRopes(world) {
   }
 
   function pull(r, s, { x = 0, y = 0, half = 45, spring = 'laden', held = false } = {}) {
-    const rope = ropes[r];
-    const tug = { r, s: clamp(s, 0.03, 0.97), half: Math.min(half / rope.length, s - 0.01, 0.99 - s), x, y, vx: 0, vy: 0, spring, held };
-    tug.half = Math.max(0.002, tug.half);
-    rope.tugs.push(tug);
+    const tug = slide({ r, wide: half, x, y, vx: 0, vy: 0, spring, held }, s);
+    ropes[r].tugs.push(tug);
+    return tug;
+  }
+
+  // Moves a tug along its rope.
+  function slide(tug, s) {
+    tug.s = clamp(s, 0.03, 0.97);
+    tug.half = Math.max(0.002, Math.min(tug.wide / ropes[tug.r].length, s - 0.01, 0.99 - s));
     return tug;
   }
 
@@ -137,7 +142,7 @@ export function createRopes(world) {
   }
 
   return {
-    lay, at, resting, slope, pull, release, pluck, step, nearest,
+    lay, at, resting, slope, pull, slide, release, pluck, step, nearest,
     get count() { return ropes.length; },
     length: r => ropes[r].length,
     // The deepest pull somebody is holding right now on this rope.

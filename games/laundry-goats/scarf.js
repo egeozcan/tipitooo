@@ -4,10 +4,11 @@ import { Ribbon, ribbonSvg } from './ribbon.js';
 import { clamp, distance, lerp, lerpPoint, softPoints } from './shapes.js';
 import { Spring } from './spring.js';
 import { LINES } from './talk.js';
-import { TUG, TWANG_RADIUS } from './washing.js';
+import { TUG } from './washing.js';
 
 const WIDTH = 84;
 const FAR_ENOUGH = 110; // a pull that lets the goats fly
+const MIH_BITES = 200; // this close Mih opens her mouth for the pompom, and takes it
 const DEG = 180 / Math.PI;
 
 export function createScarf(world, { dyes }) {
@@ -27,7 +28,7 @@ export function createScarf(world, { dyes }) {
 
   const ends = owners.map((goat, i) => {
     const end = {
-      i, goat, pattern: goat.pattern, dye: dyes[i], state: 'free', misses: 0, dwell: new Map(), creaked: 0,
+      i, goat, pattern: goat.pattern, dye: dyes[i], state: 'free', misses: 0, declined: 0, creaked: 0,
       sprite: { x: 0, y: 0 }, // where the end is drawn; its handle is what the finger holds
       swing: new Spring(0, 9, 0.88), tug: null, finger: null, toHand: 0,
       ribbon: new Ribbon(cloth, art.find(`.half-${i}`), { count: 22 }).wear(goat.pattern, dyes[i]),
@@ -41,7 +42,11 @@ export function createScarf(world, { dyes }) {
         if (end.state === 'held') pullEnd(end, 0); // a quick flick can fit between two frames
       },
       onDrop: zone => { giveEnd(end, zone.goat); return true; },
-      onMiss: () => letEndGo(end),
+      onMiss: () => {
+        const far = pulled(end);
+        letEndGo(end);
+        if (far) herd.decline(end);
+      },
     });
     return end;
   });
@@ -79,8 +84,9 @@ export function createScarf(world, { dyes }) {
     const { art: draw, stage } = kit;
     const fluff = draw.leafy(66, 13);
     stage.defs(`<clipPath id="laundry-goats-pompom"><path d="${fluff}"/></clipPath>`);
-    const shift = { stripy: [0, -14], spotty: [-38, -31], starry: [-44, -38], checky: [-36, -36] }[mih.pattern];
-    return `<path d="${fluff}" fill="${cloth.fabric(mih.pattern, dyes[2], { x: shift[0], y: shift[1] })}" stroke="${cloth.deep(dyes[2])}" stroke-width="7" stroke-linejoin="round"/>
+    // Spots are smaller here: one big one would look like a flower.
+    const { x, y, scale } = { stripy: { x: 0, y: -14 }, spotty: { x: -23, y: -19, scale: 0.6 }, starry: { x: -44, y: -38 }, checky: { x: -36, y: -36 } }[mih.pattern];
+    return `<path d="${fluff}" fill="${cloth.fabric(mih.pattern, dyes[2], { x, y, scale })}" stroke="${cloth.deep(dyes[2])}" stroke-width="7" stroke-linejoin="round"/>
       <g clip-path="url(#laundry-goats-pompom)"><circle cx="16" cy="18" r="78" fill="none" stroke="${kit.color.ink.base}" stroke-width="36" opacity=".14" transform="translate(-18 -20)"/><ellipse cx="-26" cy="-32" rx="22" ry="14" fill="#fff" opacity=".6" transform="rotate(-38 -26 -32)"/></g>`;
   }
 
@@ -114,7 +120,6 @@ export function createScarf(world, { dyes }) {
   function grabEnd(end) {
     ride = 1;
     Object.assign(end, { state: 'held', finger: null, toHand: 0, creaked: 0 });
-    end.dwell.clear();
     kit.sfx('rustle');
     talk.lightest(LINES.word(end.pattern));
     world.holding = end.sprite;
@@ -129,7 +134,7 @@ export function createScarf(world, { dyes }) {
     end.tug.x = end.sprite.x - home.x;
     end.tug.y = end.sprite.y - home.y;
     creak(end, Math.hypot(end.tug.x, end.tug.y));
-    herd.watch(end, dt);
+    herd.watch(end);
   }
 
   function twang(thing, L, s) {
@@ -249,7 +254,7 @@ export function createScarf(world, { dyes }) {
     pompom.tug.x = pompom.sprite.x - rest.x;
     pompom.tug.y = pompom.sprite.y - rest.y - pompomDrop();
     creak(pompom, Math.hypot(pompom.tug.x, pompom.tug.y));
-    const wants = !mih.busy && distance(pompom.sprite, world.zoneOf('mih')) < 230;
+    const wants = !mih.busy && distance(pompom.sprite, world.zoneOf('mih')) < MIH_BITES;
     mih.gape(wants);
     if (wants) mih.reach(() => pompom.sprite, { part: 0.6 });
     else if (!mih.busy) mih.rest();
@@ -265,7 +270,7 @@ export function createScarf(world, { dyes }) {
     if (!tug) return;
     const L = Math.hypot(tug.x, tug.y);
     mih.gape(false);
-    if (L >= TUG && !mih.busy && distance(pompom.sprite, world.zoneOf('mih')) < TWANG_RADIUS + 40) return chewingGum(tug, L);
+    if (L >= TUG && !mih.busy && distance(pompom.sprite, world.zoneOf('mih')) < MIH_BITES) return chewingGum(tug, L);
     rope.release(tug, 'laden');
     if (!mih.busy) mih.rest();
     if (L < TUG) return;

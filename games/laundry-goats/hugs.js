@@ -1,8 +1,10 @@
 // The finale, second half: poor plain farmer, three hugs, and the biggest MEH of the day.
 import { createFarmer } from './farmer.js';
+import { distance } from './shapes.js';
 import { LINES } from './talk.js';
 
 const ASK = 2500;
+const ASKING_REACH = 90;
 const PARTS = ['trousers', 'shirt', 'cap'];
 
 export function createHugs(world, nests) {
@@ -22,7 +24,7 @@ export function createHugs(world, nests) {
   // While a goat hugs, a copy of its neck and head lies on top of the farmer; the goat itself sits behind its box.
   function overlay(goat, on) {
     if (on && !copies.has(goat)) {
-      const copy = stage.add(`<g class="figure"><use href="#laundry-goats-neck-${goat.kind}"/><use href="#laundry-goats-face-${goat.kind}"/></g>`, { layer: 'front' });
+      const copy = stage.add(`<g class="figure" stroke-linecap="round"><use href="#laundry-goats-neck-${goat.kind}"/><use href="#laundry-goats-face-${goat.kind}"/></g>`, { layer: 'front' });
       copy.el.setAttribute('pointer-events', 'none');
       copies.set(goat, copy);
     }
@@ -96,8 +98,17 @@ export function createHugs(world, nests) {
     reachAThird(goat);
   }
 
+  // In front of its neighbours, but behind anybody who sits nearer to us.
+  function comeForward(goat) {
+    goat.sprite.front();
+    herd.goats.filter(g => g.home.y > goat.home.y + 50).forEach(g => g.sprite.front());
+  }
+
+  // From far away it is less than a third, so that nobody hides a neighbour's face.
   function reachAThird(goat) {
-    goat.reach(() => hugPoint(goat), { part: 0.34, speed: 9 });
+    const way = distance(goat.mouth, hugPoint(goat));
+    comeForward(goat);
+    goat.reach(() => hugPoint(goat), { part: Math.min(0.34, ASKING_REACH / way), speed: 9 });
     goat.gape(false);
     goat.pose.ear.goal = 26;
     kit.sfx('slide', { vol: 0.22, pitch: goat === muh ? 0.5 : 0.9 });

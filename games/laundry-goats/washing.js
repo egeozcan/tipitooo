@@ -23,7 +23,7 @@ export function createWashing(world) {
   function hang(list) {
     return list.map((look, n) => {
       const piece = {
-        ...look, id: count++, n, of: list.length, state: 'hung', loose: false, tug: null, misses: 0, dwell: new Map(), creaked: 0,
+        ...look, id: count++, n, of: list.length, state: 'hung', loose: false, tug: null, misses: 0, declined: 0, creaked: 0,
         swing: 0, spin: 0, lean: 0, stretch: new Spring(1, 30, 0.75), finger: null,
       };
       piece.sprite = kit.stage.add(markup(piece), { x: -400, y: 250 });
@@ -47,7 +47,12 @@ export function createWashing(world) {
   }
 
   async function rideIn(piece) {
-    const goal = piece.s;
+    // Looked up again every time: the screen may turn on the way.
+    const goal = () => slotOf(piece)[1];
+    const slideTo = s => {
+      piece.s = s;
+      if (piece.tug) rope.slide(piece.tug, s);
+    };
     piece.s = 0.015;
     piece.sprite.set({ opacity: 0 });
     // The furthest garment sets off first, like a train.
@@ -56,10 +61,9 @@ export function createWashing(world) {
     kit.sfx('click', { vol: 0.7 });
     piece.spin -= 5;
     await kit.tween(520, k => {
-      if (piece.state === 'hung' && !piece.tug) piece.s = lerp(0.015, goal, k);
+      slideTo(lerp(0.015, goal(), k));
       if (k >= 1) piece.arrived = true; // from here on it only swings a little too far and back
     }, 'back');
-    piece.s = goal;
   }
 
   // The only way to switch a garment on or off: the kit swallows touches on a sprite whose handlers are off.
@@ -75,7 +79,6 @@ export function createWashing(world) {
   function grab(piece) {
     piece.state = 'held';
     piece.finger = null;
-    piece.dwell.clear();
     piece.creaked = 0;
     piece.stretch.kick(3);
     if (piece.tug) piece.tug.held = true;
@@ -164,6 +167,7 @@ export function createWashing(world) {
   function letGo(piece) {
     if (piece.state !== 'held') return;
     world.herd.relax();
+    if (pulled(piece)) world.herd.decline(piece);
     if (piece.loose) return flyHome(piece);
     piece.state = 'hung';
     if (pull(piece) >= TUG) twang(piece, true);
@@ -246,7 +250,7 @@ export function createWashing(world) {
     for (const piece of pieces) {
       if (piece.state === 'held' && !piece.sprite.dragging) letGo(piece);
       if (piece.state === 'held') {
-        world.herd.watch(piece, dt);
+        world.herd.watch(piece);
         if (piece.loose) dangle(piece, dt);
         else stretchRope(piece, dt);
       } else if (piece.state === 'hung') sway(piece, dt, t);

@@ -127,6 +127,7 @@ export function makeSounds(kit, talk) {
     snore: (who = 'hugo', vol = 1) => kit.sfx('snore', who === 'mouse' ? { pitch: 0.5, vol: 1.6 } : { pitch: 0.8 * VOICE[who], vol }),
     cricket: () => [0, 110].forEach(ms => kit.after(ms, () => kit.sfx('click', { pitch: 2.6, vol: 0.15 }))),
     pluck: () => kit.sfx('pluck', { pitch: kit.pick([0.594, 0.667, 0.75, 0.892, 1, 1.189]), vol: 0.5 }),
+    night: () => kit.sfx('pluck', { pitch: kit.pick([0.375, 0.446, 0.5, 0.594]), vol: 0.35 * low() }),
     ping: () => { kit.sfx('ding', { pitch: 1.5 }); kit.note('C6', { vol: 0.5 }); },
     blink: () => kit.sfx('tap', { pitch: 1.6, vol: 0.3 }),
   };

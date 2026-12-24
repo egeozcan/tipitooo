@@ -16,12 +16,16 @@ export class Talk {
     return this.over;
   }
 
-  say(text, opts) { return this.track(this.kit.say(text, opts), false); }
+  // Always queued: it also waits for the kit's own cheers, which nobody tracks here.
+  say(text) { return this.track(this.kit.say(text, { queue: true }), false); }
   instruct(text) { return this.track(this.kit.instruction(text), true); }
   help(text) { return this.track(this.kit.say(text), true); }
 
   // Left out when anything else is being said.
   small(text) { if (!this.busy) this.say(text); }
+
+  // The name of a thing takes the place of an explanation, but of nothing else.
+  word(text) { if (!this.busy || this.canStop) this.track(this.kit.say(text), false); }
 
   // The child has clearly understood: stop explaining.
   hush() {

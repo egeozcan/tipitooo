@@ -108,8 +108,8 @@ export const moonbeam = ({ color }) => `<defs><linearGradient id="${ID}-moonbeam
   <path d="M-84-350L6-360L150-20H-230Z" fill="url(#${ID}-moonbeam)"/>`;
 
 // Wide open, staring, with pupils that can look about. Lids come down by squashing the group.
-export const stare = (x, y, gap, r, { color }) => `<g transform="translate(${x} ${y})"><g class="lids">${[-gap / 2, gap / 2].map(dx => `<circle cx="${dx}" r="${r}" fill="#fff"/>`).join('')}
-  <g class="pupils">${[-gap / 2, gap / 2].map(dx => `<circle cx="${dx}" r="${r * 0.56}" fill="${color.ink.base}"/><circle cx="${dx - r * 0.18}" cy="${-r * 0.22}" r="${r * 0.2}" fill="#fff"/>`).join('')}</g></g></g>`;
+export const stare = (gap, r, { color }) => `<g class="lids">${[-gap / 2, gap / 2].map(dx => `<circle cx="${dx}" r="${r}" fill="#fff"/>`).join('')}
+  <g class="pupils">${[-gap / 2, gap / 2].map(dx => `<circle cx="${dx}" r="${r * 0.56}" fill="${color.ink.base}"/><circle cx="${dx - r * 0.18}" cy="${-r * 0.22}" r="${r * 0.2}" fill="#fff"/>`).join('')}</g></g>`;
 
 // The mitten that keeps hold of the catapult.
 export const mitten = skin => `<path d="M-46-20C-20-34 22-34 38-14C50 2 38 22 16 20C-6 20-30 16-46 14Z" fill="${skin.shade}"/><path d="M-46-20C-20-34 18-34 32-16C40-2 30 12 12 12C-8 12-30 8-46 4Z" fill="${skin.base}"/>`;

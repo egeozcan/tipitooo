@@ -76,8 +76,7 @@ export async function inventing(g) {
   g.freeLaid = 0;
   g.laidOne = s => {
     g.freeLaid++;
-    talk.hush();
-    talk.small(`${cap(WORD[s.kind])}!`);
+    talk.word(`${cap(WORD[s.kind])}!`);
   };
   help.explain(LINES.invent);
   help.patient = help.teasing = true;

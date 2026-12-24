@@ -18,7 +18,7 @@ export async function lastStep(g) {
   path.add(LAUNCH, { free: true });
   g.freeLaid = kit.int(0, 3);
   kerb.show(g.deal.order);
-  g.laidOne = s => { talk.hush(); talk.small(`${cap(WORD[s.kind])}!`); };
+  g.laidOne = s => talk.word(`${cap(WORD[s.kind])}!`);
   help.explain(LINES.last);
   help.teasing = true;
   g.busy = false;
@@ -89,16 +89,26 @@ async function moveUp(g) {
   await g.kit.wait(HOP);
 }
 
-// A touch anywhere launches whoever is ready.
+// A touch anywhere launches whoever is ready. One that comes while the next sleeper is still on its
+// way is answered too, and sends it off the moment it lands.
 function launchPad(g) {
-  let go = null;
+  const { kit, sound, world } = g;
+  let go = null, early = false;
   return {
-    free: g.anywhere(() => go?.()),
+    free: g.anywhere(pt => {
+      kit.ring(pt.x, pt.y, { color: kit.color.sun.light });
+      if (go) return go();
+      early = true;
+      return sound.pluck();
+    }),
     async ready(w) {
       const touched = new Promise(done => { go = done; });
-      g.move = () => ({ tap: g.world.point(LAUNCH, w.spec.height * 0.45 - w.sprite.y) });
-      await Promise.race([touched, g.kit.wait(NEXT)]);
+      if (early) go();
+      g.move = () => ({ tap: world.point(LAUNCH, w.spec.height * 0.45 - w.sprite.y) });
+      await Promise.race([touched, kit.wait(NEXT)]);
       g.move = () => null;
+      go = null;
+      early = false;
     },
   };
 }

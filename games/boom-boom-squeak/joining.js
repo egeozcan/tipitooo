@@ -16,7 +16,7 @@ export async function join(g, kind, slot, cheer) {
   await at(330);
   const arrived = comeOut(g, kind, slot);
   await at(850);
-  talk.say(LINES.join[kind], { queue: true });
+  talk.say(LINES.join[kind]);
   await arrived;
   world.shutDoor(slot);
   sway(g);
@@ -38,7 +38,7 @@ export async function mouseJoins(g, slot, cheer) {
   kit.cheer(cheer);
   world.openDoor(slot, 480);
   const shadow = world.addShadow(slot);
-  talk.say(LINES.who, { queue: true });
+  talk.say(LINES.who);
   for (let i = 1; i <= 3; i++) {
     await at(200 + i * 300);
     heavyStep(g, slot);

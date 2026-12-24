@@ -178,11 +178,13 @@ export class Bubble {
     this.thing = null;
     this.sprite.float(5, 3000);
   }
-  place(from, headY) {
+  // from: the feet of whoever is thinking. tall: how far above them the dots end.
+  place(from, tall = this.tall ?? 220) {
+    this.tall = tall;
     const spot = spots(this.kit).bubble;
     this.sprite.set(spot);
     // Three dots lead from the picture down to whoever is thinking of it.
-    const top = { x: from.x - spot.x, y: headY - spot.y };
+    const top = { x: from.x - spot.x, y: from.y - tall - spot.y };
     this.sprite.find('.tail').innerHTML = [[0, 15], [0.45, 10], [0.85, 6]].map(([k, r]) =>
       `<circle cx="${lerp(top.x * 0.45, top.x, k)}" cy="${lerp(110, Math.max(128, top.y), k)}" r="${r}" fill="#fff"/>`).join('');
   }

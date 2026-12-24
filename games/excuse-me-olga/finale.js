@@ -27,6 +27,7 @@ export class Driver {
 export async function bigBurp(yard) {
   const { kit, acting, olga, sounds, air, farmer } = yard;
   const s = () => spots(kit);
+  kit.instruction(LINES.excuse, { silent: true });
   // The bow tie: ping!
   olga.look.bow.shown = false;
   olga.look.bow.scale = 1;
@@ -67,15 +68,15 @@ export async function bigBurp(yard) {
 
   // Out it comes.
   const head = olga.look.pose[3];
-  const tractor = (yard.tractor = kit.stage.add(scenery.tractor(), { ...acting.world({ x: head.x + BEAK.x, y: head.y }), scale: 0.25, layer: 'front' }));
+  const tractor = kit.stage.add(scenery.tractor(), { ...acting.world({ x: head.x + BEAK.x, y: head.y }), scale: 0.25, layer: 'front' });
   yard.tractorInside = false;
   olga.look.tractor = null;
   acting.build = { w: 0.82, h: 0.82 };
   kit.sfx('whoosh', { pitch: 0.6, vol: 1.4 });
   await air.throwTo(tractor, () => ({ ...s().patch, scale: 1 }), 1200, { height: 190, spin: 360 });
-  tractor.set({ rot: 0 });
+  yard.tractor = tractor;
+  yard.placeTractor();
   yard.scene = {};
-  yard.landed = true;
   kit.sfx('thud');
   kit.after(140, () => kit.sfx('thud', { pitch: 1.3, vol: 0.7 }));
   for (const dx of [-90, 0, 90]) kit.puff(s().patch.x + dx, s().patch.y + 70, { color: kit.color.sand.light, n: 7 });
@@ -85,7 +86,7 @@ export async function bigBurp(yard) {
   yard.clouds.forEach((c, i) => { c.set({ x: -500 - 200 * i }); c.to({ x: s().clouds[i].x }, 5000); });
   Object.assign(acting.wish, { beak: 0, headTilt: 0, cheeks: 0 });
   olga.look.thick = 0.82;
-  kit.say(LINES.tractor);
+  sounds.say(LINES.tractor);
   kit.sfx('rustle', { pitch: 0.5 });
   yard.riders.forEach((f, i) => kit.after(i * 60, () => { f.mood('happy'); f.sprite.nod(); }));
   comeDown(yard, bow);
@@ -162,7 +163,7 @@ export async function lastKey(yard) {
   const { kit, acting, driver, sounds } = yard;
   const spot = () => spots(kit).finaleKey;
   kit.tween(300, k => driver.stand(k), 'back');
-  const key = kit.stage.add(THING_ART.key(), { ...spot(), scale: 0, layer: 'front' });
+  const key = (yard.key = kit.stage.add(THING_ART.key(), { ...spot(), scale: 0, layer: 'front' }));
   await key.to({ scale: 1 }, 260, 'back');
   kit.sfx('ding');
   kit.sparkle(spot().x, spot().y);
@@ -179,10 +180,9 @@ export async function lastKey(yard) {
       kit.after(Math.max(0, 500 - (yard.t - from)), resolve);
     };
     yard.tap(key, () => grab(), { hit: 130 });
-    kit.after(500, () => { if (!touched) kit.instruction(LINES.keyQuick); });
+    kit.after(500, () => { if (!touched) sounds.say(LINES.keyQuick, { task: true }); });
     yard.scene = {
       key: grab,
-      arrange: () => key.set(spot()),
       next: () => (touched ? null : { tap: spot() }),
       step: () => {
         const age = yard.t - from;
@@ -211,6 +211,7 @@ async function snatch(yard, key, spot) {
   acting.lookAt(acting.local(spot()), 400, { size: 1.4 });
   await acting.stretchTo({ x: spot().x - 50, y: spot().y }, 230);
   key.remove();
+  yard.key = null;
   acting.wish.beak = 0;
   kit.sfx('pop', { pitch: 0.7 });
   acting.pulse('cheeks', 1, 400);
@@ -231,14 +232,13 @@ export async function pokeForKey(yard) {
   const { kit, acting, belly, sounds } = yard;
   const since = yard.t;
   let asked = false;
-  kit.instruction(LINES.whereKey);
-  kit.say(' ');
+  kit.instruction(LINES.whereKey, { silent: true });
   await new Promise(resolve => {
     const found = () => { belly.lumps.forEach(l => { l.soundAt = yard.t; l.press.kick(-0.008); }); resolve(); };
     yard.scene = {
       down: found,
       next: () => ({ tap: acting.world({ x: 0, y: 60 }) }),
-      step: () => { if (!asked && yard.t - Math.max(since, yard.lastTouch) > 1500) { asked = true; kit.say(LINES.whereKey); } },
+      step: () => { if (!asked && yard.t - Math.max(since, yard.lastTouch) > 1500) { asked = true; sounds.say(LINES.whereKey); } },
     };
   });
   sounds.touch(() => sounds.thing('key', { clear: 0.5 }));
@@ -247,15 +247,15 @@ export async function pokeForKey(yard) {
 
 // The tractor starts all by itself, rolls down to the cart and hitches on.
 export async function hitchUp(yard) {
-  const { kit, tractor } = yard, s = spots(kit);
+  const { kit, tractor, sounds } = yard;
   const hop = p => { const f = yard.nearestRider(p || { x: 0, y: 0 }); kit.sfx('squeak', { vol: 0.5 }); f?.sprite.squash(); };
   yard.scene = { down: hop, shush: hop };
-  kit.say(LINES.gulpedKey);
+  sounds.say(LINES.gulpedKey);
   const wheels = tractor.findAll('.spin');
-  const to = { x: s.cart.x + s.cartWidth / 2 + (kit.stage.portrait ? -40 : 60), y: s.cart.y - 20 };
-  yard.sounds.thing('tractor', { vol: 0.7 });
+  sounds.thing('tractor', { vol: 0.7 });
   await kit.tween(900, k => {
-    tractor.set({ x: lerp(s.patch.x, to.x, k), y: lerp(s.patch.y, to.y, k * k), scale: lerp(1, 1.35, k), rot: 8 * Math.sin(Math.PI * k) });
+    yard.hitched = k;
+    yard.placeTractor();
     wheels.forEach(w => w.setAttribute('transform', `rotate(${k * 360})`));
   }, 'inOut');
   kit.sfx('thud', { pitch: 1.8 });

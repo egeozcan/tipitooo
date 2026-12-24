@@ -29,6 +29,7 @@ export const LINES = {
   tinyBurp: 'Such a tiny burp!',
   belongs: thing => `That's ${WHO[thing]}'s ${NAME[thing]}!`,
   listenTo: 'Listen to this one!',
+  upNeck: 'Push it up her neck!',
   what: 'Olga! What else?',
   noise: 'What was that noise?',
   again: 'Olga! Not again!',

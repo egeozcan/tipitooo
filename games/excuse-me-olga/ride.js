@@ -119,7 +119,8 @@ export async function ride(kit, yard) {
 
   const pointer = kit.pointer({ down: hic });
   const unlisten = kit.onLayout(() => { wagon.sprite.set(rideSpot(kit.stage.portrait)); acting.settle(); world.arrange(); });
-  kit.instruction(LINES.ride);
+  kit.instruction(LINES.ride, { silent: true });
+  sounds.quiet().then(() => { if (dist < ROAD) sounds.say(LINES.ride); }); // the line about the key is too good to cut off
   yard.next = () => (dist < ROAD ? { tap: tummy() } : null);
 
   await arrived;

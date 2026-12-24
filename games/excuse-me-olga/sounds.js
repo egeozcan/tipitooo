@@ -158,6 +158,7 @@ export class Sounds {
     this.lastPoke = -1e6;
     this.call = SILENT;      // what a friend is calling right now
     this.callingUntil = 0;
+    this.talk = null;        // Tipi's line, until she has finished it
     kit.frame((dt, t) => { this.now = t; });
   }
 
@@ -205,10 +206,15 @@ export class Sounds {
     return play();
   }
 
-  // A friend's call or a line of Tipi's waits for a quiet moment, but not for ever.
+  // Tipi speaks. Whoever comes to quiet() after this lets her finish. A task is also what the voice button repeats.
+  say(text, { task = false } = {}) {
+    const mine = (this.talk = (task ? this.kit.instruction(text) : this.kit.say(text)).then(() => { if (this.talk === mine) this.talk = null; }));
+  }
+
+  // A friend's call or a line of Tipi's waits for a quiet moment. Pokes can't hold it up for ever.
   async quiet() {
     const since = this.now;
-    while (this.now - this.lastPoke < 600 && this.now - since < 2000) await this.kit.wait(40);
+    while (this.talk || (this.now - this.lastPoke < 600 && this.now - since < 2000)) await this.kit.wait(40);
   }
 
   calling(play, ms) {

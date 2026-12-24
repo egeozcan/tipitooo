@@ -5,7 +5,7 @@ import { Air } from './air.js';
 import { Belly } from './belly.js';
 import { Bubble, Farmer, Friend, travel } from './cast.js';
 import { FRIENDS } from './friends.js';
-import { up } from './neck.js';
+import { lerp, up } from './neck.js';
 import { Olga } from './olga.js';
 import * as scenery from './scenery.js';
 import { Sounds } from './sounds.js';
@@ -21,6 +21,10 @@ export class Yard {
     this.onAnyTouch = null;
     this.scene = {};             // { down, move, up, next }: who gets the finger, and what a hint would show
     this.tractorInside = true;
+    this.tractor = null;         // once it has landed, and the last key: the finale brings them along
+    this.hitched = 0;            // how far the tractor has rolled from its patch to the cart
+    this.key = null;
+    this.prop = null;            // what the farmer looks under
     kit.stage.defs(scenery.sceneryDefs());
     this.sounds = new Sounds(kit);
     this.air = new Air(kit);
@@ -31,7 +35,7 @@ export class Yard {
     this.olga = new Olga(kit);
     this.acting = new Acting(kit, this.olga, this.sounds);
     this.belly = new Belly(kit, this.olga, this.acting, this.sounds, {
-      open: () => !!this.scene.open?.(), poked: l => this.scene.poked?.(l), pushed: l => this.scene.pushed?.(l), left: l => this.scene.left?.(l), touched: where => this.tickle(where),
+      open: () => !!this.scene.open?.(), poked: l => this.scene.poked?.(l), pushed: l => this.scene.pushed?.(l), slipped: l => this.scene.slipped?.(l), left: l => this.scene.left?.(l), touched: where => this.tickle(where),
     });
     this.bubble = new Bubble(kit);
     this.friends = Object.fromEntries(Object.keys(FRIENDS).map(who => [who, new Friend(kit, this.sounds, who)]));
@@ -56,7 +60,7 @@ export class Yard {
     this.pointer.off();
     const { stage } = this.kit;
     stage.background(`<rect x="-1500" y="-1500" width="4200" height="4200" fill="${this.kit.color.sun.light}"/>`);
-    [this.ground, this.sun, ...this.clouds, this.barn, this.patch, this.farmer.sprite, ...this.riders.map(f => f.sprite), this.cart, this.olga.sprite, this.bubble.sprite, this.tractor].forEach(s => s?.remove());
+    [this.ground, this.sun, ...this.clouds, this.barn, this.patch, this.farmer.sprite, ...this.riders.map(f => f.sprite), this.cart, this.olga.sprite, this.bubble.sprite, this.tractor, this.key, this.prop].forEach(s => s?.remove());
     this.scene = {};
   }
 
@@ -91,7 +95,10 @@ export class Yard {
     if (this.asking?.sprite && !this.asking.away) {
       this.asking.sprite.set({ ...s.ask, rot: 0 });
     }
-    this.bubble.place(s.ask, s.ask.y - (this.asking?.height || 200) - 20);
+    this.bubble.place(s.ask);
+    this.prop?.set({ x: s.lookUnder.x, y: s.lookUnder.y });
+    this.key?.set(s.finaleKey);
+    this.placeTractor();
     this.scene.arrange?.(s);
     if (stage.portrait) this.cart.front(); else { this.cart.back(); this.farmer.sprite.back(); }
     if (this.farmer.keyUp) this.farmer.sprite.front();
@@ -109,6 +116,13 @@ export class Yard {
   seatOf(friend) {
     const s = spots(this.kit), seat = s.seats[friend.seat];
     return { x: seat.x - s.cart.x, y: seat.y - s.cart.y };
+  }
+
+  placeTractor() {
+    if (!this.tractor) return;
+    const s = spots(this.kit), k = this.hitched;
+    const to = { x: s.cart.x + s.cartWidth / 2 + (this.kit.stage.portrait ? -40 : 60), y: s.cart.y - 20 };
+    this.tractor.set({ x: lerp(s.patch.x, to.x, k), y: lerp(s.patch.y, to.y, k * k), scale: lerp(1, 1.35, k), rot: 8 * Math.sin(Math.PI * k) });
   }
 
   // --- friends on and off the cart ---
@@ -175,7 +189,7 @@ export class Yard {
   // Strolls right past the tractor-shaped hole, looks under something small, and finds nothing.
   async stroll(under) {
     const { kit } = this, s = spots(kit);
-    const thing = kit.stage.add(scenery[under](), { ...s.lookUnder, scale: 0 });
+    const thing = (this.prop = kit.stage.add(scenery[under](), { ...s.lookUnder, scale: 0 }));
     thing.to({ scale: 1 }, 300, 'back');
     await this.farmerGoes('turn', this.farmerAt === 'away' ? 2200 : 1100);
     await this.farmer.sprite.nod();
@@ -201,7 +215,7 @@ export class Yard {
     this.pointer = kit.pointer({
       down: p => { this.touched(); (this.scene.down || (q => this.belly.down(q)))(p); },
       move: p => { this.lastTouch = this.t; (this.scene.move || (q => this.belly.move(q)))(p); },
-      up: () => { (this.scene.up || (() => this.belly.up()))(); },
+      up: () => { this.lastTouch = this.t; (this.scene.up || (() => this.belly.up()))(); },
     });
     this.tap(this.ground, p => this.touchGround(p));
     this.tap(this.sun, () => { kit.sfx('sparkle', { vol: 0.6 }); return this.spin(this.sun); }, { hit: 90 });

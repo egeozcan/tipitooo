@@ -119,6 +119,8 @@ Five rounds, five dots. **Dealing:** ball, clock, kettle and bicycle bell are sh
 - **Round 1:** until the first lump has come out, every poke also makes it spring 60 units up its track towards the neck and drop back (300 ms), while Olga's beak opens a crack: *that* way. After every third poke without a slide comes `kit.showHint()`, 500 ms after the finger lifts if no new touch has come (every touch hides the hand).
 - **From round 2 on** the child knows the slide, and a hand on the right lump would only give the answer away to a child who listens to everything twice. So help grows slowly, counted per request: "Olga gives herself away" (below) after the seventh poke, the hand only after the tenth, and every tenth after that. When the kit shows the hand by itself, it teaches listening first (section 10).
 
+**A lump pushed anywhere but up the neck**, straight to its owner for instance, rolls home and springs 60 units towards the neck, in every round. Every second such push in a request brings the hand going up the neck, as soon as the finger has been up for half a second, with "Push it up her neck!" In round 5, strokes that don't go up count the same way. In round 1 the hand also comes to a child who has been busy with everything but the lump for 12 s.
+
 **When a try doesn't fit.** There is no buzzer: a wrong lump gives a burp, a joke and the answer to "so *that* is what it was" (3.0 s; pokes work meanwhile).
 1. BURP, and the thing flies to the friend, who politely tries it on (650 ms).
 2. It plays its true sound and the friend's **whole body does that signature**: a cow shivering like an alarm clock, a rooster swelling like a kettle (1000 ms). Two specials: the big cowbell drops right over the chick, and a bell with two feet walks in a circle going *tonk*; the tiny bell hangs on the enormous cow, who looks for it cross-eyed.
@@ -199,7 +201,7 @@ The punchline takes 1.5 s at most. Then everyone slowly turns to look at Olga (6
 - "Everybody push! Push, push, push!" when the belly swells. "Poke her tummy! Make it go!" when the ride starts; it stays for the hilltop in endings 0 and 2. "Helga! What have you got?" in ending 1, after 1.5 s of silence.
 
 **Comments** are only said:
-- Once a round, after a burp, in rounds 2 to 4: "Well! Excuse me, Olga!" · after the big bell "Olga! That was a big one!" · after the tiny bell "Such a tiny burp!" · no fit "That's {owner}'s {thing}!", after two "Listen to this one!"
+- Once a round, after a burp, in rounds 2 and 3 (round 4 has the hiccup line): "Well! Excuse me, Olga!" · after the big bell "Olga! That was a big one!" · after the tiny bell "Such a tiny burp!" · no fit "That's {owner}'s {thing}!", after two "Listen to this one!"
 - Between and at the end: "Olga! What else?" · "What was that noise?" · "Olga! Not again!" · "Hiccups! Listen again!" · "A whole tractor!" · "Olga! You gulped the key!" · "Excuse me, Olga!" · "Helga! Is that the barn?" · "Olga! Not the sun!" `kit.cheer` texts, rounds 1 to 4, short because the story goes on at once: "Excuse me, Olga!" · "You heard every one!" · "Low and high!" · "Hiccups and all!"
 
 Own synths (`sounds.js`), all through `kit.synth`; every item sound takes `{clear, vol}`, every call returns `{stop()}` with an 80 ms fade:

@@ -13,7 +13,7 @@ const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k
 
 export function pushOut(yard) {
   const { kit, acting, belly, olga, sounds } = yard;
-  let u = 0, shown = 0, jam = 0, finger = null, moved = 0, chugAt = 0, cheeredAt = 0, creakedAt = 0, ready = false, over = false;
+  let u = 0, shown = 0, jam = 0, finger = null, slips = 0, handAt = 0, moved = 0, chugAt = 0, cheeredAt = 0, creakedAt = 0, ready = false, over = false;
   let grind = null;
   let finish;
   const done = new Promise(resolve => { finish = resolve; });
@@ -60,6 +60,7 @@ export function pushOut(yard) {
 
   function step(dt) {
     chug();
+    if (handAt && yard.t >= handAt && !finger) { handAt = 0; kit.showHint(); sounds.say(LINES.upNeck); }
     const inNeck = smooth(0.3, 0.5, u), { length } = olga.curve();
     const shake = 3 * Math.sin(yard.t / 26), at = trackPoint(olga.curve(), olga.p0, FROM, Math.min(u, NECK_FROM + 0.02));
     const size = BIG * shown * (1 - 0.35 * smooth(0.15, 0.35, u));
@@ -78,7 +79,7 @@ export function pushOut(yard) {
     step,
     down: p => {
       if (!ready) return kit.sfx('rustle', { vol: 0.5 });
-      finger = { y: p.y, top: p.y, far: 0 };
+      finger = { y: p.y, top: p.y, far: 0, gain: 0 };
       grind ||= kit.steady({ type: 'sawtooth', pitch: 180, vol: 0 });
       kit.sfx('bubble', { pitch: 0.4 });
       acting.jiggle(1.5);
@@ -87,11 +88,15 @@ export function pushOut(yard) {
       if (!finger) return;
       finger.far = Math.max(finger.far, Math.abs(p.y - finger.y));
       // Only new height counts, so rubbing up and down works like a pump.
-      if (p.y < finger.top) heave(finger.top - p.y);
+      const higher = Math.max(0, finger.top - p.y);
+      finger.gain += higher;
+      heave(higher);
       finger.top = p.y;
     },
     up: () => {
       if (finger && finger.far < 25) heave(u < JAM_U ? POKE / GEAR : 42);
+      // Dragged towards the farmer, say: every second time the hand shows which way it goes.
+      else if (finger && finger.gain < 25 && ++slips % 2 === 0) handAt = yard.t + 500;
       finger = null;
       grind?.stop();
       grind = null;
@@ -111,7 +116,7 @@ export function pushOut(yard) {
   kit.sfx('boing', { pitch: 0.5 });
   kit.tween(1000, k => { shown = k; }, 'back');
   acting.show({ x: 0, y: 0, lid: 0, size: 1.7 }, 900);
-  kit.instruction(LINES.push);
+  sounds.say(LINES.push, { task: true });
   belly.lumps = [];
   return done;
 }

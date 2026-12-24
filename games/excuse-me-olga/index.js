@@ -66,7 +66,8 @@ export default async function start(kit) {
         await requests.serve(who, { line, ready: i || n < 3 ? hiccup : beads, ...(n === 3 && { arrive: () => yard.hopDown(who) }) });
       }
       home(who);
-      if (n > 0 && i === 0) kit.after(500, () => kit.say(BURP_LINES[thing] || LINES.burp));
+      // In round 4 the hiccups come right after the burp, and they have a line of their own.
+      if ((n === 1 || n === 2) && i === 0) kit.after(500, () => sounds.say(BURP_LINES[thing] || LINES.burp));
       if (last) {
         kit.progress(n + 1, ROUNDS);
         if (n === 2) yard.farmerGoes('waiting', 1200);
@@ -102,7 +103,7 @@ export default async function start(kit) {
     await Promise.race([kit.wait(200), hurry]);
     yard.onAnyTouch = null;
     await gulp(owner, 130);
-    kit.instruction(LINES.first(thing));
+    sounds.say(LINES.first(thing), { task: true });
     await acting.snapUp(150);
     const lump = belly.newLump(thing, 1);
     belly.busy = true;
@@ -132,7 +133,7 @@ export default async function start(kit) {
     yard.air.smoke(requests.beak());
     acting.hide(900);
     await kit.wait(700);
-    kit.say(LINES.what);
+    sounds.say(LINES.what);
     await newBumps(deal[1], 300);
     kit.after(400, () => yard.stroll(hideouts[0]));
   }
@@ -141,7 +142,7 @@ export default async function start(kit) {
     acting.jitterbug(1300);
     for (let i = 0; i < 4; i++) kit.after(i * 160, () => acting.jiggle(2));
     await kit.wait(700);
-    kit.say(LINES.noise);
+    sounds.say(LINES.noise);
     await newBumps(deal[2], 150);
     kit.after(400, () => yard.stroll(hideouts[1]));
   }
@@ -180,9 +181,11 @@ export default async function start(kit) {
       },
     };
     let done = false;
-    kit.after(300, () => { if (!done) kit.instruction(line); });
+    kit.instruction(line, { silent: true });
+    kit.after(300, () => { if (!done) sounds.say(line, { task: true }); });
     await pressed;
     done = true;
+    kit.instruction(LINES.excuse, { silent: true });
     yard.scene = {};
     farmer.press();
     yard.beep();
@@ -191,7 +194,7 @@ export default async function start(kit) {
   function wishForTractor() {
     farmer.sit(true);
     farmer.show(0);
-    yard.bubble.place(spots(kit).ask, spots(kit).ask.y - 270);
+    yard.bubble.place(spots(kit).ask, 270);
     yard.bubble.show('tractor');
     kit.every(1600, () => { if (yard.bubble.thing === 'tractor') yard.bubble.play(); });
   }
@@ -212,7 +215,7 @@ export default async function start(kit) {
     acting.show({ x: 0.9, y: 0.5, lid: 0, size: 1.7 }, 900);
     await kit.wait(800);
 
-    kit.say(LINES.again);
+    sounds.say(LINES.again);
     for (const [i, thing] of loot.entries()) {
       acting.wish.cheeks = (i + 1) / 3;
       await gulp(friend(thing), 120);

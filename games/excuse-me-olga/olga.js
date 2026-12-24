@@ -37,11 +37,32 @@ function bodyLine(bumps, w, h, inset = 0) {
 function widthAt(s, swells, thick) {
   let extra = 0, squeeze = 0;
   for (const w of swells) {
-    extra = Math.max(extra, w.size * bell(s - w.s, w.long || 58));
+    extra = Math.max(extra, w.size * (0.75 * bell(s - w.s, 42) + 0.25 * bell(s - w.s, 88))); // a ball, and the skin stretched over it
     squeeze = Math.max(squeeze, Math.min(1, w.size / 41) * 8 * bell(s - w.s + 95, 34));
   }
   return NECK_W * thick + extra - squeeze;
 }
+
+// One side of the neck, as if a ball had rolled all the way up inside it, growing and shrinking to the neck's width.
+// Points that lie within another ball don't count, so a lump stays round on the inside of a bend too.
+function edge(balls, side) {
+  const last = balls.length - 1;
+  // lean: how much the skin faces forward there, from -1 to 1. It does where the neck gets thinner.
+  const skin = (b, lean) => {
+    const out = side * b.half * Math.sqrt(1 - lean * lean), along = b.half * lean;
+    return { x: b.x + b.nx * out + b.ny * along, y: b.y + b.ny * out - b.nx * along };
+  };
+  const leans = balls.map((b, i) => {
+    const before = balls[Math.max(0, i - 1)], after = balls[Math.min(last, i + 1)];
+    return clamp((before.half - after.half) / (after.s - before.s || 1), -0.95, 0.95);
+  });
+  const roundEnd = [0.33, 0.66, 1].map(k => skin(balls[last], Math.sin(lerp(Math.asin(leans[last]), Math.PI / 2, k))));
+  const all = [...balls.map((b, i) => skin(b, leans[i])), ...roundEnd];
+  const outside = all.filter(p => balls.every(b => (p.x - b.x) ** 2 + (p.y - b.y) ** 2 > (b.half - 1) ** 2));
+  return outside.length > 2 ? outside : all;
+}
+// A line that flows through the middles between its points, so that no point shows as a corner.
+const flowing = pts => pts.slice(1, -1).reduce((d, p, i) => `${d}Q${xy(p)} ${f1((p.x + pts[i + 2].x) / 2)} ${f1((p.y + pts[i + 2].y) / 2)}`, xy(pts[0])) + `L${xy(pts[pts.length - 1])}`;
 
 // A tractor in a neck: how far it sticks out to the left and right, from the back wheel to the lamps.
 const TRACTOR = [[25, 25], [30, 35], [45, 40], [60, 40], [85, 45], [88, 70], [60, 85], [30, 60], [25, 25]];
@@ -118,22 +139,23 @@ export class Olga {
   drawNeck() {
     const { look, parts } = this;
     const { length, at } = this.measured;
-    const n = 50;
-    const right = [], left = [], shade = [], light = [];
-    for (let i = 0; i <= n; i++) {
+    const n = 72;
+    const balls = Array.from({ length: n + 1 }, (_, i) => {
       const p = at(i / n), s = (i / n) * length;
       const [half, other] = this.halves(s);
       const shift = look.swells.reduce((sum, w) => sum + (w.dx || 0) * bell(s - w.s, 70), 0);
-      const x = p.x + shift, y = p.y;
-      right.push({ x: x + p.nx * half, y: y + p.ny * half });
-      left.push({ x: x - p.nx * other, y: y - p.ny * other });
-      shade.push({ x: x + p.nx * half * 0.34, y: y + p.ny * half * 0.34 });
-      light.push({ x: x - p.nx * other * 0.56, y: y - p.ny * other * 0.56 });
-    }
-    const outline = `M${[...left, ...right.slice().reverse()].map(xy).join('L')}Z`;
+      return { ...p, x: p.x + shift, s, half, other };
+    });
+    const beside = (b, d) => ({ x: b.x + b.nx * d, y: b.y + b.ny * d });
+    // A tractor may have corners, and its two sides differ.
+    const right = look.tractor ? balls.map(b => beside(b, b.half)) : edge(balls, 1);
+    const left = look.tractor ? balls.map(b => beside(b, -b.other)) : edge(balls, -1);
+    const shade = balls.map(b => beside(b, b.half * 0.34)), light = balls.map(b => beside(b, -b.other * 0.56));
+    const downRight = `L${flowing(right.reverse())}Z`;
+    const outline = `M${flowing(left)}${downRight}`;
     this.all['neck-line'].forEach(el => el.setAttribute('d', outline));
-    parts['neck-shade'].setAttribute('d', `M${[...shade, ...right.slice().reverse()].map(xy).join('L')}Z`);
-    parts['neck-light'].setAttribute('d', `M${light.slice(4, -4).map(xy).join('L')}`);
+    parts['neck-shade'].setAttribute('d', `M${flowing(shade)}${downRight}`);
+    parts['neck-light'].setAttribute('d', `M${flowing(light.slice(5, -5))}`);
 
     const knot = at(BOW_AT);
     const { bow } = look;

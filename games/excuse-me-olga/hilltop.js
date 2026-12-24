@@ -83,6 +83,7 @@ export async function hilltop(kit, yard, ending) {
     hill.art(land);
     if (!sunTaken) sun.set(s.sun);
     olga.sprite.set(s.olga);
+    halo.set({ x: s.olga.x, y: s.olga.y + 20 }); // the swallowed sun shines from her belly
     helga?.sprite.set(s.helga);
     acting.settle();
     helgaActs?.settle();
@@ -130,9 +131,9 @@ export async function hilltop(kit, yard, ending) {
   touch = hopNearest;
   crowd.forEach((s, i) => kit.after(i * 40, () => s.to({ rot: -5 }, 500, 'back')));
   await kit.wait(600);
-  birds.forEach(([, acts]) => acts.hide(1700));
+  birds.forEach(([, acts]) => acts.hide(2000));
   if (ending !== 1) kit.say(LINES.excuse);
-  await kit.wait(1100);
+  await kit.wait(1450);
   touch = null;
   yard.next = null;
 
@@ -158,8 +159,8 @@ export async function hilltop(kit, yard, ending) {
     wagon.gone = farmer.gone = true;
     sounds.thing('tractor', { vol: 1 });
     kit.after(950, () => sounds.thing('tractor', { vol: 0.7 }));
-    const from = wagon.sprite.x, ms = 2000;
-    kit.tween(ms, k => { wagon.sprite.set({ x: from + 1500 * k * k, rot: 1.5 * Math.sin(k * 40) }); wagon.roll(3000 * k * k); }, 'linear');
+    const ms = 2000;
+    kit.tween(ms, k => { wagon.sprite.set({ ...spot().wagon, x: spot().wagon.x + 1500 * k * k, rot: 1.5 * Math.sin(k * 40) }); wagon.roll(3000 * k * k); }, 'linear');
     farmer.arms([-80, -200], [80, -200]);
     kit.after(260, () => travel(kit, farmer.sprite, () => ({ ...spot().farmer, scale: 0.55 }), () => ({ x: spot().farmer.x + 1500, y: spot().farmer.y - 60, scale: 0.5 }), ms, { steps: 14, hop: 26, lean: 9, ease: 'in' }));
     await kit.wait(1100);
@@ -168,7 +169,7 @@ export async function hilltop(kit, yard, ending) {
   // Ending 1: there sits Helga, Olga's sister, and whistles at the sky.
   async function sister() {
     helgaActs.whistle();
-    kit.after(1500, () => { if (touch) kit.instruction(LINES.helga); });
+    kit.after(1500, () => { if (touch) sounds.say(LINES.helga, { task: true }); });
     const point = p => {
       if (!onBird(olga, p)) return hopNearest(p);
       acting.stretchTo(helgaActs.world({ x: -120, y: -150 }), 200, 0.8).then(() => kit.wait(250)).then(() => acting.snapUp());
@@ -189,10 +190,11 @@ export async function hilltop(kit, yard, ending) {
 
   // Ending 2: her neck goes up, and up, and up.
   async function notTheSun() {
-    const s = spot();
-    acting.lookAt(acting.local(s.sun), 1500, { size: 1.5 });
+    acting.lookAt(acting.local(spot().sun), 1500, { size: 1.5 });
     acting.wish.beak = 1;
-    await acting.stretchTo({ x: s.sun.x - 60, y: s.sun.y }, 1200);
+    const stretch = ms => acting.stretchTo({ x: spot().sun.x - 60, y: spot().sun.y }, ms);
+    await stretch(1200);
+    if (acting.pose !== 'reach') await stretch(300); // the screen turned under her beak
     sunTaken = true;
     kit.sfx('slide', { pitch: 1.4 });
     const from = { x: sun.x, y: sun.y };
@@ -240,7 +242,6 @@ export async function hilltop(kit, yard, ending) {
   }
   // The swallowed sun shines through the feathers.
   function shine(k) {
-    halo.set({ x: olga.sprite.x, y: olga.sprite.y + 20 });
     halo.to({ opacity: 0.6 * k }, 350);
     kit.tween(350, t => olga.sprite.find('.sunshine').setAttribute('opacity', k ? t : 1 - t));
   }

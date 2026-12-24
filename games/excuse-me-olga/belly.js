@@ -25,7 +25,7 @@ class Lump {
 }
 
 export class Belly {
-  // on: { open(), poked(lump), pushed(lump), left(lump), touched(where) }
+  // on: { open(), poked(lump), pushed(lump), slipped(lump), left(lump), touched(where) }
   constructor(kit, olga, acting, sounds, on) {
     Object.assign(this, { kit, olga, acting, sounds, on });
     this.t = 0;
@@ -109,7 +109,7 @@ export class Belly {
     const lump = this.lumpNear(p);
     if (!lump) return this.on.touched(this.whereIs(p));
     const at = this.spot(lump);
-    this.touch = { lump, start: p, last: p, offset: { x: at.x - p.x, y: at.y - p.y }, u0: lump.u, goal0: lump.goal, since: this.t, far: 0, slide: false, fell: 0 };
+    this.touch = { lump, start: p, last: p, offset: { x: at.x - p.x, y: at.y - p.y }, u0: lump.u, goal0: lump.goal, since: this.t, far: 0, slide: false, top: lump.goal, fell: 0 };
     lump.pressed = true;
     this.poke(lump);
     this.on.poked(lump);
@@ -125,6 +125,7 @@ export class Belly {
     touch.last = p;
     const near = nearestU(u => this.point(lump, u), { x: p.x + touch.offset.x, y: p.y + touch.offset.y }, lump.goal);
     lump.goal = clamp(Math.max(near, touch.u0 + (start.y - p.y) / SWIPE), 0, 1);
+    touch.top = Math.max(touch.top, lump.goal);
     this.outgrow(touch);
   }
 
@@ -133,7 +134,6 @@ export class Belly {
     if (touch.slide || !(touch.far > POKE_FAR || (this.t - touch.since >= POKE_MS && touch.far > POKE_STILL))) return;
     touch.slide = true;
     for (const other of this.lumps) if (other !== touch.lump && other.phase === 'in' && other.goal > 0) this.sendHome(other);
-    this.on.pushed(touch.lump);
   }
 
   up() {
@@ -143,8 +143,11 @@ export class Belly {
     const { lump } = touch;
     lump.pressed = false;
     if (lump.phase !== 'in') return;
-    if (!touch.slide) lump.goal = touch.goal0;
-    else if (lump.goal < TIMID || (lump.goal < NECK_FROM && touch.fell >= 18)) this.sendHome(lump);
+    if (!touch.slide) { lump.goal = touch.goal0; return; }
+    if (lump.goal < TIMID || (lump.goal < NECK_FROM && touch.fell >= 18)) this.sendHome(lump);
+    // Up the neck is the only way out. A long slide that never got there went the wrong way.
+    if (touch.top >= NECK_FROM) this.on.pushed(lump);
+    else if (touch.far > POKE_FAR) this.on.slipped(lump);
   }
 
   sendHome(lump) {
@@ -305,7 +308,8 @@ export class Belly {
       if (lump.u > 0.22) {
         look.swells.push({
           s: ((lump.u - NECK_FROM) / (1 - NECK_FROM)) * length - move.dy + strain,
-          size: 41 * smooth(0.24, 0.4, lump.u) * (move.s + squeeze) * (1 + (move.sq || 0)), dx: move.dx,
+          // Up in the head it is a mouthful, no bigger than the head itself.
+          size: 41 * smooth(0.24, 0.4, lump.u) * (1 - 0.4 * smooth(0.86, 1, lump.u)) * (move.s + squeeze) * (1 + (move.sq || 0)), dx: move.dx,
         });
       }
       if (!out || lump.u > out.u) out = { u: lump.u, ...this.spot(lump) };

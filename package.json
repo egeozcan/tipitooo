@@ -7,7 +7,7 @@
     "start": "node tools/serve.mjs",
     "registry": "node tools/registry.mjs",
     "check": "node tools/check.mjs --all",
-    "test": "node tools/check.mjs --all && node tools/play.mjs --all --full"
+    "test": "node tools/check.mjs --all && node tools/shell.mjs && node tools/play.mjs --all --full"
   },
   "devDependencies": {
     "playwright": "^1.56.0"

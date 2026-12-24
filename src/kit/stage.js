@@ -256,8 +256,12 @@ export class Stage {
     this.h = this.portrait ? 1200 : 800;
 
     const strip = hudStrip(cw, ch);
-    const top = { x: 0, y: strip, w: cw, h: ch - strip - 6 };
-    const sides = { x: strip + 6, y: 6, w: cw - (strip + 6) * 2, h: ch - 12 };
+    // Notches and rounded corners. The buttons keep clear of them in style.css.
+    const css = getComputedStyle(this.root);
+    const [t, r, b, l] = ['top', 'right', 'bottom', 'left'].map(side => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0);
+    const top = { x: l, y: Math.max(t - 8, 0) + strip, w: cw - l - r, h: ch - Math.max(t - 8, 0) - strip - Math.max(6, b) };
+    const left = Math.max(l - 8, 0) + strip + 6, right = Math.max(r - 8, 0) + strip + 6;
+    const sides = { x: left, y: Math.max(6, t), w: cw - left - right, h: ch - Math.max(6, t) - Math.max(6, b) };
     const fit = b => Math.min(b.w / this.w, b.h / this.h);
     this.hudSides = fit(sides) > fit(top);
     const box = this.hudSides ? sides : top;

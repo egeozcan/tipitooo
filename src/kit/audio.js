@@ -58,6 +58,7 @@ export function openBus() {
 }
 
 export function closeBus() {
+  steadies.forEach(stop => stop());
   const old = bus;
   bus = null;
   if (!old) return;
@@ -227,6 +228,7 @@ export function note(pitch, { ms = 300, type = 'bell', vol = 0.5, delay = 0 } = 
 
 // A sound that goes on until stopped, for things that follow a finger or grow while held.
 // type: any oscillator type, or 'wind' for filtered noise.
+const steadies = new Set();
 export function steady({ type = 'triangle', pitch = 440, vol = 0.3 } = {}) {
   const c = ensure();
   if (!c || c.state !== 'running') return { set() {}, stop() {} };
@@ -249,17 +251,20 @@ export function steady({ type = 'triangle', pitch = 440, vol = 0.3 } = {}) {
   g.connect(out());
   src.start();
   let done = false;
+  const stop = () => {
+    if (done) return;
+    done = true;
+    steadies.delete(stop);
+    g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+    src.stop(c.currentTime + 0.4);
+  };
+  steadies.add(stop);
   return {
+    stop,
     set(next) {
       if (done) return;
       if (next.pitch !== undefined) tuned.setTargetAtTime(Math.max(freq(next.pitch), 20), c.currentTime, 0.03);
       if (next.vol !== undefined) g.gain.setTargetAtTime(next.vol, c.currentTime, 0.04);
-    },
-    stop() {
-      if (done) return;
-      done = true;
-      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
-      src.stop(c.currentTime + 0.4);
     },
   };
 }

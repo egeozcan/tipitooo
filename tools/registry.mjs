@@ -9,7 +9,8 @@ const games = readdirSync(dir)
   .filter(id => !id.startsWith('_') && existsSync(new URL(`${id}/game.json`, dir)) && existsSync(new URL(`${id}/index.js`, dir)))
   .map(id => {
     const { title, land, lane, say, skill } = JSON.parse(readFileSync(new URL(`${id}/game.json`, dir), 'utf8'));
-    return { id, title, land, lane, say, skill };
+    const files = readdirSync(new URL(`${id}/`, dir)).filter(f => f.endsWith('.js')).sort();
+    return { id, title, land, lane, say, skill, files };
   })
   .sort((a, b) => LANDS.indexOf(a.land) - LANDS.indexOf(b.land) || LANES.indexOf(a.lane) - LANES.indexOf(b.lane) || a.id.localeCompare(b.id));
 

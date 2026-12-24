@@ -10,6 +10,21 @@ export const icon = {
   again: '<svg viewBox="0 0 64 64"><path d="M51 32a19 19 0 1 1-6-14" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M53 5v20a2 2 0 0 1-2 2H32Z" fill="currentColor"/></svg>',
 };
 
+// The button that repeats the task is Tipi himself; the speaker picture only ever means sound on or off.
+const tipiFace = () => `<svg class="face" viewBox="-86 -152 250 250">${art.tipi()}</svg>${store.muted ? `<i class="hush">${icon.mute}</i>` : ''}`;
+
+const HOME = `<button class="round home" aria-label="Back to all games">${icon.home}</button>`;
+const SLOW = 10e3; // ms before a game that won't load offers another try
+
+// A game is a few dozen small files that import each other. Asking for all of them at once saves the waiting in between.
+function preload({ id, files = [] }) {
+  for (const file of files) {
+    const href = new URL(`../games/${id}/${file}`, import.meta.url).href;
+    if (document.head.querySelector(`link[href="${href}"]`)) continue;
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+  }
+}
+
 const badge = src => {
   const d = Array.from({ length: 16 }, (_, i) => {
     const a = (i / 16) * Math.PI * 2;
@@ -29,6 +44,10 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
   let session = null;
   let closed = false;
 
+  view.innerHTML = `<div class="hud">${HOME}</div><div class="loading"><svg viewBox="-172 -150 330 280">${art.tipi({ pose: 'fly' })}</svg></div>`;
+  view.querySelector('.home').addEventListener('click', onExit);
+  const slow = setTimeout(offerRetry, SLOW);
+
   function begin(module) {
     session?.destroy();
     view.replaceChildren();
@@ -38,9 +57,9 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
 
     const hud = document.createElement('div');
     hud.className = 'hud';
-    hud.innerHTML = `<button class="round home" aria-label="Back to all games">${icon.home}</button>
+    hud.innerHTML = `${HOME}
       <div class="dots" role="img"></div>
-      <button class="round voice" aria-label="Say it again">${icon.voice}</button>`;
+      <button class="round voice" aria-label="Say it again">${tipiFace()}</button>`;
     root.append(hud);
     const dots = hud.querySelector('.dots');
 
@@ -74,6 +93,7 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
         <button class="again" aria-label="Play again">${icon.again}</button>
         <button class="done" aria-label="All games">${icon.home}</button>
       </div>`;
+    view.firstChild.classList.add('finished');
     view.firstChild.append(card);
     sfx('toot');
     ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => note(n, { delay: 750 + i * 110, type: 'bell', vol: 0.35 }));
@@ -83,17 +103,26 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
     card.querySelector('.done').addEventListener('click', () => { sfx('tap'); onExit(); });
   }
 
-  import(`../games/${game.id}/index.js`).then(module => { if (!closed) begin(module); }, err => {
-    console.error(`Could not load ${game.id}`, err);
-    if (closed) return;
+  function offerRetry() {
     view.innerHTML = `<div class="won"><div class="won-tipi"><svg viewBox="-130 -160 300 290">${art.tipi()}</svg></div>
       <div class="won-buttons"><button class="again" aria-label="Try again">${icon.again}</button><button class="done" aria-label="All games">${icon.home}</button></div></div>`;
     view.querySelector('.again').addEventListener('click', () => location.reload());
     view.querySelector('.done').addEventListener('click', onExit);
+  }
+
+  preload(game);
+  import(`../games/${game.id}/index.js`).then(module => {
+    clearTimeout(slow);
+    if (!closed) begin(module);
+  }, err => {
+    clearTimeout(slow);
+    console.error(`Could not load ${game.id}`, err);
+    if (!closed) offerRetry();
   });
 
   return () => {
     closed = true;
+    clearTimeout(slow);
     session?.destroy();
     view.remove();
     delete window.__tipi;

@@ -75,7 +75,16 @@ export class Input {
     if (this.active) return;
     for (const tr of this.traces) {
       if (tr.enabled && tr.canStart(pt)) {
-        this.active = { id: e.pointerId, last: pt, move: p => tr.follow(p), up: () => {} };
+        const action = {
+          id: e.pointerId, last: pt, idleSince: this.clock.t,
+          move: p => {
+            const before = tr.t;
+            tr.follow(p);
+            if (tr.t !== before) action.idleSince = this.clock.t;
+          },
+          up: () => {},
+        };
+        this.active = action;
         tr.begin(pt);
         return;
       }

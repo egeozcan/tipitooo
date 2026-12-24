@@ -1,8 +1,12 @@
 // Stickers and settings live only on this device.
 const KEY = 'tipitooo.v1';
-let data = { won: {}, muted: false, games: {} };
+const data = { won: {}, muted: false, games: {} };
 try {
-  data = { ...data, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  const isTable = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (isTable(saved.won)) data.won = saved.won;
+  if (isTable(saved.games)) data.games = saved.games;
+  data.muted = saved.muted === true;
 } catch { /* private mode or damaged data: start fresh */ }
 
 const flush = () => {
@@ -12,9 +16,9 @@ const flush = () => {
 export const store = {
   get muted() { return data.muted; },
   set muted(v) { data.muted = v; flush(); },
-  wins: id => data.won[id] || 0,
-  addWin(id) { data.won[id] = (data.won[id] || 0) + 1; flush(); },
+  wins: id => Number(data.won[id]) || 0,
+  addWin(id) { data.won[id] = store.wins(id) + 1; flush(); },
   clearWins() { data.won = {}; data.games = {}; flush(); },
   loadGame: (id, key, fallback) => data.games[id]?.[key] ?? fallback,
-  saveGame(id, key, value) { (data.games[id] ||= {})[key] = value; flush(); },
+  saveGame(id, key, value) { data.games[id] = { ...data.games[id], [key]: value }; flush(); },
 };

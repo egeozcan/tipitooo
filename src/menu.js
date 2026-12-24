@@ -56,7 +56,7 @@ const LANDS = [
   },
   {
     id: 'town', name: 'The town', say: 'Into town!', sound: 'ding', ring: '#8A68D8',
-    dock: `<g transform="translate(-34 38) scale(.72)">${house(0, 0, 94, 66, c.coral.light, c.grape.base, 0)}</g>`,
+    dock: `<g transform="translate(-34 38) scale(.72)">${house(0, 0, 94, 66, '#FFE3B8', c.coral.base, 0)}</g>`,
     top: edge(270,
       along(118, (x, i) => house(x, 272, 96, 150 + wob(i, 3) * 46, '#CDB6F2', '#B79CEB', i)) +
       along(136, (x, i) => house(x + 20, 272, 112, 84 + wob(i, 5) * 34, [c.coral.light, '#FFD9A0', '#A9DDE8', '#F7B6CF'][i % 4], [c.coral.base, c.tangerine.base, c.lagoon.shade, c.berry.base][i % 4], i + 1)) +
@@ -128,12 +128,12 @@ export function renderMenu(host, games, { open, setMuted }) {
       ${LANDS.map(l => `<button data-land="${l.id}" aria-label="${l.name}" style="--ring:${l.ring}"><svg viewBox="-56 -56 112 112">${l.dock}</svg></button>`).join('')}
     </nav>
     <dialog class="info" aria-labelledby="info-title">
-      <h2 id="info-title">For grown-ups</h2>
+      <div class="top"><h2 id="info-title">For grown-ups</h2><button class="close" autofocus>Close</button></div>
       <p>Tipitooo has ${games.length} games for children aged four and up. No reading is needed, nobody can lose, and there are no ads, purchases or accounts. Stickers are kept only on this device.</p>
-      <p>A helping hand appears when a child pauses for a while. The speaker button repeats what to do.</p>
+      <p>A helping hand appears when a child pauses for a while. Tapping Tipi in the corner of a game repeats what to do. The speaker on the first page turns all sound off and on.</p>
       <table><thead><tr><th>Game</th><th>What it practises</th></tr></thead>
       <tbody>${games.map(g => `<tr><td>${g.title}</td><td>${g.skill}</td></tr>`).join('')}</tbody></table>
-      <div class="row"><button class="clear">Take off all stickers</button><button class="close">Close</button></div>
+      <p><button class="clear"></button></p>
     </dialog>`;
   host.append(root);
 
@@ -154,10 +154,34 @@ export function renderMenu(host, games, { open, setMuted }) {
     if (!store.muted) sfx('ding');
   });
 
-  $('.adults').addEventListener('click', () => info.showModal());
-  $('.close').addEventListener('click', () => info.close());
-  $('.clear').addEventListener('click', () => { store.clearWins(); refresh(); info.close(); });
-  info.addEventListener('click', e => { if (e.target === info) info.close(); });
+  // iPadOS 15.0-15.3 has no <dialog>; there it is a plain panel.
+  const closeInfo = () => (info.close ? info.open && info.close() : info.removeAttribute('open'));
+  const clear = $('.clear');
+  let sure = 0;
+  const askClear = armed => {
+    clearTimeout(sure);
+    sure = armed ? setTimeout(askClear, 5000) : 0;
+    clear.textContent = armed ? 'Really take them all off? Tap again' : 'Take off all stickers';
+    clear.classList.toggle('sure', !!armed);
+  };
+  askClear();
+  $('.adults').addEventListener('click', () => {
+    askClear();
+    if (info.showModal) info.showModal(); else info.setAttribute('open', '');
+    info.scrollTop = 0;
+  });
+  $('.close').addEventListener('click', closeInfo);
+  clear.addEventListener('click', () => {
+    if (!sure) return askClear(true);
+    store.clearWins();
+    refresh();
+    closeInfo();
+  });
+  info.addEventListener('click', e => {
+    const b = info.getBoundingClientRect();
+    const outside = e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom;
+    if (e.target === info && outside) closeInfo();
+  });
 
   const reply = el => el.animate([
     { transform: 'scale(1)' }, { transform: 'scale(1.12, .9)' }, { transform: 'scale(.95, 1.06)' }, { transform: 'scale(1)' },
@@ -180,6 +204,10 @@ export function renderMenu(host, games, { open, setMuted }) {
     }
     const tile = e.target.closest('.tile');
     if (!tile) return;
+    if (e.timeStamp < calmUntil) {
+      calmUntil = Math.max(calmUntil, performance.now() + 400); // still tapping
+      return;
+    }
     sfx('pop');
     note('G5', { delay: 90, ms: 200 });
     open(games.find(g => g.id === tile.dataset.id));
@@ -193,16 +221,33 @@ export function renderMenu(host, games, { open, setMuted }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     scroller.scrollTo({ top: i ? land.offsetTop + Math.min(120, land.offsetHeight / 6) : 0, behavior: calm ? 'auto' : 'smooth' });
   }));
+  const lands = LANDS.map(l => $(`#land-${l.id}`));
+  let place = { land: 0, part: 0 }; // what is in the middle of the screen
+  let height = 0;
   const mark = () => {
-    const mid = scroller.scrollTop + scroller.clientHeight * 0.5;
-    let at = 0;
-    LANDS.forEach((l, i) => { if ($(`#land-${l.id}`).offsetTop <= mid) at = i; });
-    buttons.forEach((b, i) => b.classList.toggle('here', i === at));
+    if (scroller.clientHeight !== height) return; // the screen is turning
+    const mid = scroller.scrollTop + height * 0.5;
+    const land = Math.max(0, lands.findLastIndex(el => el.offsetTop <= mid));
+    place = { land, part: scroller.scrollTop < 20 ? null : (mid - lands[land].offsetTop) / lands[land].offsetHeight };
+    buttons.forEach((b, i) => b.classList.toggle('here', i === land));
   };
   scroller.addEventListener('scroll', mark, { passive: true });
-  mark();
+  // Keeps the same games in view when the screen turns.
+  new ResizeObserver(() => {
+    if (height && place.part !== null) {
+      const el = lands[place.land];
+      scroller.scrollTop = el.offsetTop + el.offsetHeight * place.part - scroller.clientHeight * 0.5;
+    }
+    height = scroller.clientHeight;
+    mark();
+  }).observe(scroller);
 
-  function refresh() {
+  // Coming back from a game: `from` is the game that was left.
+  let calmUntil = 0;
+  function refresh(from) {
+    // The second half of a double tap on Home would otherwise start whichever game is underneath.
+    calmUntil = performance.now() + (from ? 700 : 0);
+    if (from) root.querySelector(`.tile[data-id="${from}"]`)?.focus({ preventScroll: true });
     for (const tile of root.querySelectorAll('.tile')) {
       const wins = store.wins(tile.dataset.id);
       tile.classList.toggle('won-it', wins > 0);
@@ -210,5 +255,5 @@ export function renderMenu(host, games, { open, setMuted }) {
     }
   }
   refresh();
-  return { root, refresh };
+  return { root, refresh, closeInfo };
 }

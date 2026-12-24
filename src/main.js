@@ -1,3 +1,5 @@
+import './kit/compat.js';
+import './press.js';
 import { GAMES } from './registry.js';
 import { openGame } from './shell.js';
 import { renderMenu } from './menu.js';
@@ -32,28 +34,45 @@ const menu = renderMenu(app, games, {
   open(game) {
     // Spoken inside the tap itself: iOS only grants speech from a direct touch.
     speak(game.say, { onEnd() {} });
+    fromMenu = true;
     location.hash = `#/play/${game.id}`;
   },
 });
 
 let close = null;
 let current = null;
+let fromMenu = false; // is the menu the page before this one?
+let leaving = false;
+
+// Goes back rather than on, so that the browser's back button doesn't replay every game of the afternoon.
+function leave() {
+  if (leaving) return;
+  leaving = true;
+  if (!fromMenu) return location.replace('#/');
+  history.back();
+  setTimeout(() => { if (leaving) location.replace('#/'); }, 600);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && current) leave(); });
 
 function route() {
   const id = /^#\/play\/([\w-]+)/.exec(location.hash)?.[1];
   // ?dev opens games that are not in the menu yet, such as games/_template.
   const game = games.find(g => g.id === id) || (id && dev ? withIcon({ id, title: id, say: id }) : null);
   if (game && game.id === current?.id) return;
+  const left = current;
   close?.();
   close = null;
+  leaving = false;
   current = game || null;
   document.body.classList.toggle('playing', !!game);
   menu.root.inert = !!game;
   if (!game) {
-    menu.refresh();
+    fromMenu = false;
+    menu.refresh(left?.id);
     return;
   }
-  close = openGame(app, game, { speed, seed, test: { lean: dev, manual: dev && params.get('clock') === 'manual', frame: Number(params.get('frame')) || 33 }, onExit: () => { location.hash = '#/'; } });
+  menu.closeInfo();
+  close = openGame(app, game, { speed, seed, test: { lean: dev, manual: dev && params.get('clock') === 'manual', frame: Number(params.get('frame')) || 33 }, onExit: leave });
 }
 addEventListener('hashchange', route);
 route();

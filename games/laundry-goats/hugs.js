@@ -51,22 +51,30 @@ export function createHugs(world, nests) {
     await kit.wait(120);
     await farmer.shuffleIn();
     await fetchPyjamas();
-    farmer.pose.nod.goal = 14;
-    kit.sfx('hum', { pitch: 0.7, vol: 0.4 });
-    await kit.wait(420);
-    farmer.pose.nod.goal = -4;
-    farmer.pose.turn.goal = 14;
-    await kit.wait(220);
-    farmer.pose.turn.goal = -14;
-    await kit.wait(260);
-    farmer.pose.turn.goal = 0;
-    farmer.pose.nod.goal = 14;
+    // From here on everybody can be touched; the farmer's long face goes on until somebody is.
     world.hush = false;
     world.attention = null;
     for (const goat of [meh, muh, mih]) goat.onPoke = () => ask(goat);
     phase = 'hugs';
-    asking = 0;
+    asking = 1100;
+    lookAtThePyjamas();
+  }
+
+  // Down at all that white, then at the goats, then down again.
+  async function lookAtThePyjamas() {
+    const { nod, turn } = farmer.pose;
+    nod.goal = 14;
+    kit.sfx('hum', { pitch: 0.7, vol: 0.4 });
+    await kit.wait(420);
     talk.strong(LINES.poor).then(() => { if (phase === 'hugs' && waiting.length === 3) talk.instruct(LINES.hug); });
+    for (const [n, side, ms] of [[-4, 14, 220], [-4, -14, 260]]) {
+      if (waiting.length < 3) break;
+      nod.goal = n;
+      turn.goal = side;
+      await kit.wait(ms);
+    }
+    turn.goal = 0;
+    nod.goal = 14;
   }
 
   // Pulls a bundle out from under a hen and holds it up.
@@ -98,10 +106,9 @@ export function createHugs(world, nests) {
     reachAThird(goat);
   }
 
-  // In front of its neighbours, but behind anybody who sits nearer to us.
+  // In front of its neighbour's body. Mih sits before them all already, right behind the front of her own box.
   function comeForward(goat) {
-    goat.sprite.front();
-    herd.goats.filter(g => g.home.y > goat.home.y + 50).forEach(g => g.sprite.front());
+    if (goat !== mih) goat.sprite.front();
   }
 
   // From far away it is less than a third, so that nobody hides a neighbour's face.

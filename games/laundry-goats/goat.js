@@ -26,6 +26,7 @@ export class Goat {
       mouth: new Spring(0, 26, 0.5), ear: new Spring(0, 18, 0.7), lid: new Spring(this.baseLid, 16, 0.3), cheek: new Spring(1, 20, 0.5),
       cross: new Spring(0, 20, 0.4), wide: new Spring(1, 20, 0.6), lookX: new Spring(0, 14, 0.3), lookY: new Spring(0, 14, 0.3),
       lift: new Spring(0, 16, 0.5), tilt: new Spring(0, 14, 0.5), sx: new Spring(1, 20, 0.65), sy: new Spring(1, 20, 0.65), belly: new Spring(1, 14, 0.6),
+      arch: new Spring(0, 12, 0.4), // how high the neck curves up on its way to the head
     };
     this.sprite = kit.stage.add(goatSvg(kit, kind));
     const find = c => this.sprite.find(`.${c}`);
@@ -91,6 +92,11 @@ export class Goat {
   }
 
   get mouth() { return this.headPoint(MOUTH.x, MOUTH.y); }
+  get restingMouth() {
+    const { head, big } = this.build;
+    return this.toStage(head.x + MOUTH.x * big, head.y + MOUTH.y * big);
+  }
+
   hornPoint(i) { return this.kind === 'mih' ? this.headPoint(i ? 92 : -82, 6) : this.headPoint(i ? 44 : -34, -78); }
 
   // --- moving on purpose ---
@@ -116,7 +122,7 @@ export class Goat {
   headGoal() {
     const { head } = this.build;
     const rest = this.upright ? { x: head.x - 18, y: head.y - this.upright } : head;
-    if (!this.aim) return rest;
+    if (!this.aim) return this.ducked ? { x: this.build.neck.x + 14, y: this.build.neck.y - 8 } : rest;
     const p = this.toLocal(this.aim.point());
     const k = this.build.big;
     const dx = p.x - MOUTH.x * k - rest.x, dy = p.y - MOUTH.y * k - rest.y;
@@ -149,7 +155,7 @@ export class Goat {
     this.world.sound.goat(this.kind, { eager: this.eaten, ...options });
     this.pose.mouth.goal = 0.7;
     this.head.turn.kick(-90);
-    this.kit.after(260 + this.eaten * 30, () => { if (!this.gaping) this.pose.mouth.goal = 0; });
+    this.kit.after(260 + this.eaten * 30, () => { this.pose.mouth.goal = this.gaping ? 1 : 0; });
   }
 
   gape(on) {
@@ -313,7 +319,7 @@ export class Goat {
     const length = Math.hypot(a.x - b.x, a.y - b.y);
     const width = clamp(66 / (1 + Math.max(0, length - 110) / 560), 44, 66);
     // Lags behind the head, like a rope.
-    const bend = { x: (a.x + b.x) / 2 - head.x.velocity * 0.02, y: (a.y + b.y) / 2 - head.y.velocity * 0.02 + Math.min(40, length * 0.06) };
+    const bend = { x: (a.x + b.x) / 2 - head.x.velocity * 0.02, y: (a.y + b.y) / 2 - head.y.velocity * 0.02 + Math.min(40, length * 0.06) - this.pose.arch.value };
     const points = Array.from({ length: 9 }, (_, i) => {
       const q = i / 8, p = 1 - q;
       return { x: p * p * a.x + 2 * p * q * bend.x + q * q * b.x, y: p * p * a.y + 2 * p * q * bend.y + q * q * b.y };

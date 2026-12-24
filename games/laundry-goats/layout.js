@@ -15,6 +15,7 @@ const LANDSCAPE = {
     mih: { x: 600, y: 745, scale: 0.72, facing: -1, zone: { x: 555, y: 625, r: 180 } },
     muh: { x: 975, y: 745, scale: 1, facing: -1, zone: { x: 900, y: 585, r: 200 } },
   },
+  underGarment: 190, // from the middle of a garment down to the mouth that waits for it
   scarf: { rope: 0, over: [0.36, 0.64], ends: [{ x: 380, y: 350 }, { x: 820, y: 350 }], pompom: { x: 600, y: 290 } },
   tight: { mouths: [{ x: 330, y: 500 }, { x: 860, y: 500 }], pompom: { x: 595, y: 470 } },
   bonk: { x: 600, y: 480 },
@@ -45,6 +46,7 @@ const PORTRAIT = {
     mih: { x: 410, y: 1060, scale: 0.68, facing: -1, zone: { x: 400, y: 945, r: 170 } },
     muh: { x: 630, y: 1015, scale: 0.85, facing: -1, zone: { x: 590, y: 890, r: 195 } },
   },
+  underGarment: 165,
   scarf: { rope: 1, over: [0.34, 0.66], ends: [{ x: 210, y: 660 }, { x: 590, y: 660 }], pompom: { x: 400, y: 610 } },
   tight: { mouths: [{ x: 280, y: 810 }, { x: 525, y: 810 }], pompom: { x: 400, y: 790 } },
   bonk: { x: 400, y: 800 },

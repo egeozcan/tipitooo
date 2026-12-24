@@ -36,10 +36,17 @@ export function createWashing(world) {
           // Not only once a frame: on a slow tablet a whole flick fits between two frames.
           if (piece.state === 'held' && !piece.loose) stretchRope(piece, 0);
         },
+        // Only touched: it hangs again at once, so that the hint hand can show this very garment.
+        onEnd: () => {
+          if (pulled(piece)) return;
+          letGo(piece);
+          world.herd.help.tapped(piece);
+        },
         onDrop: target => { drop(piece, target.goat); return true; },
         onMiss: () => letGo(piece),
       });
       [piece.r, piece.s] = slotOf(piece);
+      piece.home = () => hungPlace(piece);
       pieces.push(piece);
       rideIn(piece);
       return piece;

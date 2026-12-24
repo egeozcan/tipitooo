@@ -17,6 +17,7 @@ export function createScarf(world, { dyes }) {
   const owners = kit.shuffle([meh, muh]);
   const place = () => world.layout.scarf;
   let phase = 'hanging'; // hanging | tight | flying | done
+  herd.help.forget();
   let ride = 0;
   let tugs = 0;
   let finish;
@@ -41,6 +42,11 @@ export function createScarf(world, { dyes }) {
         end.finger = p;
         if (end.state === 'held') pullEnd(end, 0); // a quick flick can fit between two frames
       },
+      onEnd: () => {
+        if (pulled(end)) return;
+        letEndGo(end);
+        herd.help.tapped(end);
+      },
       onDrop: zone => { giveEnd(end, zone.goat); return true; },
       onMiss: () => {
         const far = pulled(end);
@@ -59,8 +65,8 @@ export function createScarf(world, { dyes }) {
       pompom.finger = p;
       if (pompom.state === 'held') pullPompom(0);
     },
-    onDrop: () => { letPompomGo(); return true; },
-    onMiss: () => letPompomGo(),
+    onEnd: () => letPompomGo(),
+    onDrop: () => true,
   });
 
   // An invisible sprite that carries the touches: a circle at the thing itself and a wide stroke along its cloth.
@@ -223,11 +229,11 @@ export function createScarf(world, { dyes }) {
     beg(700);
     for (const end of ends) {
       const { goat } = end;
-      if (end.state !== 'free' || goat.busy) continue;
+      if (end.state !== 'free' || goat.busy || goat === herd.help.goat) continue;
       goat.reach(() => ({ x: end.sprite.x, y: end.sprite.y + 60 }), { part: 0.6, speed: 10 });
       goat.gape(true);
       kit.after(1000, () => {
-        if (goat.busy) return;
+        if (goat.busy || goat === herd.help.goat) return;
         goat.gape(false);
         goat.rest();
       });
@@ -588,8 +594,9 @@ export function createScarf(world, { dyes }) {
       return { drag: [{ ...pompom.sprite }, { x: pompom.sprite.x, y: pompom.sprite.y - 210 }] };
     }
     if (phase !== 'hanging' || ride < 1) return null;
-    const free = ends.filter(e => e.state === 'free' && !e.flying && !e.goat.busy).sort((a, b) => b.misses - a.misses)[0];
-    return free ? { drag: [{ ...free.sprite }, world.zoneOf(free.goat.kind)] } : null;
+    const { urgency, mouthFor } = herd.help;
+    const free = ends.filter(e => e.state === 'free' && !e.flying && !e.goat.busy).sort((a, b) => urgency(b) - urgency(a))[0];
+    return free ? { drag: [{ ...free.sprite }, mouthFor(free) || world.zoneOf(free.goat.kind)] } : null;
   }
 
   function layout() {

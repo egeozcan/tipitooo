@@ -29,7 +29,8 @@ export function createNests(world) {
     return sprite;
   };
 
-  for (const goat of order) {
+  // From the back to the front: upright, Mih's box stands before the other two.
+  for (const goat of ['meh', 'muh', 'mih'].map(herd.get)) {
     nests.set(goat, {
       goat,
       back: silent('', { layer: 'back' }),
@@ -96,6 +97,8 @@ export function createNests(world) {
     goat.rest();
     const seat = seatOf(goat);
     nest.climbing = true;
+    // Mih sits nearest to us: in front of the other boxes, but still behind the front of her own.
+    if (goat.kind === 'mih') stage.layers.front.insertBefore(goat.sprite.el, nest.peek.el);
     goat.settle(seat);
     goat.off = { x: from.x - seat.x, y: from.y - seat.y };
     const start = { ...goat.off };

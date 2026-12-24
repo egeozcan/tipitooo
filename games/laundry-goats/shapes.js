@@ -33,6 +33,13 @@ export function softPoints(points, per = 5) {
   return out;
 }
 
+// How far p is from the straight line between a and b.
+export function toSegment(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const k = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(p.x - a.x - dx * k, p.y - a.y - dy * k);
+}
+
 // Finds position and direction (degrees) at a distance along a polyline.
 export function walker(points) {
   const legs = [];

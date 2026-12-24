@@ -57,7 +57,7 @@ export function createWorld(kit) {
   // --- rounds of washing ---
   world.beginRound = ({ pileUp = false } = {}) => {
     world.round = { pileUp };
-    world.herd.clearHelp();
+    world.herd.help.forget();
     longing = 0;
   };
 
@@ -93,18 +93,18 @@ export function createWorld(kit) {
   function feedingMove() {
     if (!world.round) return null;
     const { herd, washing } = world;
-    const ready = washing.left().filter(p => p.state === 'hung' && p.arrived && !p.tug);
-    const last = ready.find(p => p === herd.eagerPiece);
-    for (const piece of last ? [last, ...ready] : ready) {
+    const { urgency, mouthFor } = herd.help;
+    const ready = washing.left().filter(p => p.state === 'hung' && p.arrived && (!p.tug || urgency(p)));
+    for (const piece of ready.sort((a, b) => urgency(b) - urgency(a))) {
       const goat = herd.rightGoat(piece);
-      if (goat && herd.hasRoom(goat) && goat.busy !== 'act') return { drag: [piece.sprite, herd.zoneOf(goat)] };
+      if (goat && herd.hasRoom(goat) && goat.busy !== 'act') return { drag: [piece.sprite, mouthFor(piece) || herd.zoneOf(goat)] };
     }
     return null;
   }
 
   // Without a word: a hungry goat keeps stretching for the washing and falls short.
   function longForWashing(dt) {
-    if (!world.round || world.washing.held) {
+    if (!world.round || world.washing.held || world.herd.help.goat) {
       longing = 1200;
       return;
     }

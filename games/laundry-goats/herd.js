@@ -1,6 +1,7 @@
 // What the goats do with the washing: catch it, eat it, snatch it from each other, or hiccup it back.
 import { goatDefs } from './goat-art.js';
 import { Goat } from './goat.js';
+import { createHelp } from './help.js';
 import { clamp, lerp } from './shapes.js';
 import { LINES } from './talk.js';
 import { TWANG_RADIUS } from './washing.js';
@@ -11,7 +12,6 @@ export function createHerd(world) {
   const { kit, sound, talk } = world;
   kit.stage.defs(goatDefs(['meh', 'muh', 'mih']));
   const goats = [];
-  let eagerPiece = null; // the garment that was refused twice; its goat reaches for it
 
   const zoneOf = goat => world.zoneOf(goat.kind);
   const owner = pattern => goats.find(g => g.pattern === pattern);
@@ -19,20 +19,27 @@ export function createHerd(world) {
   const rightGoat = piece => owner(piece.pattern) || goats.find(g => !g.pattern && hasRoom(g)) || goats.find(g => !g.pattern);
   const hasRoom = goat => !goat.busy || (goat.busy === 'eating' && goat.waiting.length < ON_HORNS);
   const pace = ms => ms / world.pace;
+  const help = createHelp(world, goats, rightGoat);
 
   // --- catching ---
   // One rule for the mouth and for the drop, so that an open mouth always bites:
   // a goat takes what it likes from afar, and anything else that is held or let go right at its mouth.
   const catches = (goat, piece) => ({ ...zoneOf(goat), r: welcomes(goat, piece) ? zoneOf(goat).r : TWANG_RADIUS });
   const onStage = () => goats.filter(g => g.busy !== 'act');
-  const zones = piece => onStage().map(goat => ({ ...catches(goat, piece), goat }));
   const away = (goat, piece) => world.washing.distanceTo(piece, zoneOf(goat));
-  const isNear = piece => onStage().some(g => away(g, piece) <= TWANG_RADIUS);
+
+  // A goat that stretches out to help catches at its mouth as well.
+  function zones(piece) {
+    const mouth = help.mouthFor(piece);
+    return [...(mouth ? [{ ...mouth, r: TWANG_RADIUS, goat: help.goat }] : []), ...onStage().map(goat => ({ ...catches(goat, piece), goat }))];
+  }
+
+  const isNear = piece => zones(piece).some(z => world.washing.distanceTo(piece, z) <= TWANG_RADIUS);
 
   // While a piece is in the child's hand: open the mouth it is near.
   function watch(piece) {
     for (const goat of goats) {
-      if (goat.busy) continue;
+      if (goat.busy || goat === help.goat) continue;
       const shut = tooOften(piece) && !welcomes(goat, piece);
       const close = away(goat, piece);
       const wants = !shut && close <= catches(goat, piece).r;
@@ -45,6 +52,7 @@ export function createHerd(world) {
   }
 
   function lookUp(piece) {
+    help.grabbed(piece);
     for (const goat of goats) {
       if (goat.busy) continue;
       goat.head.y.kick(-260);
@@ -56,8 +64,10 @@ export function createHerd(world) {
   }
 
   function relax() {
+    help.released();
     for (const goat of goats) {
       goat.turnedAway = false;
+      if (goat === help.goat) continue;
       goat.pose.ear.goal = goat.eaten * 6;
       if (goat.busy) continue;
       goat.gape(false);
@@ -111,7 +121,7 @@ export function createHerd(world) {
       .sort((a, b) => away(a, piece) - away(b, piece))[0];
     if (!goat) return;
     notForMe(goat, piece);
-    if (++piece.declined >= 2) eagerPiece = piece;
+    help.strayed(piece);
   }
 
   function shakeHead(goat) {
@@ -253,7 +263,6 @@ export function createHerd(world) {
       piece.sprite.find('.cloth').removeAttribute('transform');
       world.washing.flyHome(piece, { from: mouth, spin: 2 });
     });
-    if (piece.misses >= 2) eagerPiece = piece;
   }
 
   // The new pattern spreads to the middle of its back, the two patterns fight, and out it comes: HIC!
@@ -274,6 +283,7 @@ export function createHerd(world) {
     await spit();
     hic(goat);
     piece.misses++;
+    help.failed(piece);
     kit.miss();
     explain(goat, piece);
     await goat.unwash(layer, 0.5);
@@ -335,28 +345,13 @@ export function createHerd(world) {
 
   // --- every frame ---
   function step(dt, t) {
-    helpWithTheMissedOne();
+    help.step(dt, t);
     for (const goat of goats) {
       lookAround(goat, dt, t);
       goat.step(dt, t);
       goat.waiting.forEach((piece, i) => { if (piece.state === 'horn') ride(goat, piece, i, t); });
     }
     for (const piece of world.washing.pieces) if (piece.carrier && piece.state === 'mouth') hangFromMouth(piece, t);
-  }
-
-  function helpWithTheMissedOne() {
-    if (!eagerPiece) return;
-    const goat = rightGoat(eagerPiece);
-    if (!world.washing.pieces.includes(eagerPiece) || world.washing.held) {
-      if (!world.washing.pieces.includes(eagerPiece)) eagerPiece = null;
-      return;
-    }
-    if (!goat || goat.busy || eagerPiece.state !== 'hung') return;
-    const piece = eagerPiece;
-    goat.yearning = false;
-    goat.reach(() => piece.sprite, { part: 0.5, speed: 10 });
-    goat.gape(true);
-    goat.pulsing = true;
   }
 
   function lookAround(goat, dt, t) {
@@ -370,17 +365,13 @@ export function createHerd(world) {
       pose.lookY.goal = 0;
       return;
     }
-    const focus = world.focus;
+    const focus = world.focus || help.focus?.[goat === help.goat ? 'own' : 'others'];
     const head = goat.headPoint();
     pose.lookX.goal = focus ? clamp((focus.x - head.x) / 240, -1, 1) * goat.home.facing : 0.5 * Math.sin(t / 1300 + goat.build.big * 11);
     pose.lookY.goal = focus ? clamp((focus.y - head.y) / 240, -1, 1) : 0;
     goat.lick = Math.max(0, (goat.lick || 0) - dt);
     if (!goat.busy && !goat.gaping) pose.mouth.goal = goat.lick ? 0.35 + 0.25 * Math.sin(t / 55) : 0;
     if (goat.busy !== 'nest') goat.nodding = goat.turnedAway ? -22 : 0;
-    if (goat.pulsing) {
-      goat.pose.sy.goal = eagerPiece ? 1 + 0.03 * Math.sin(t / 160) : 1;
-      goat.pulsing = !!eagerPiece;
-    }
   }
 
   function ride(goat, piece, i, t) {
@@ -442,7 +433,7 @@ export function createHerd(world) {
   }
 
   return {
-    goats, owner, rightGoat, hasRoom, zones, zoneOf, isNear, watch, lookUp, relax, duck, offer, decline, yearn, step, shakeHead, upset, refuse,
+    goats, help, owner, rightGoat, hasRoom, zones, zoneOf, isNear, watch, lookUp, relax, duck, offer, decline, yearn, step, shakeHead, upset, refuse,
     add(kind) {
       const goat = new Goat(world, kind);
       goats.push(goat);
@@ -450,7 +441,5 @@ export function createHerd(world) {
       return goat;
     },
     get: kind => goats.find(g => g.kind === kind),
-    clearHelp() { eagerPiece = null; },
-    get eagerPiece() { return eagerPiece; },
   };
 }

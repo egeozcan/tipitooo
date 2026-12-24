@@ -115,8 +115,9 @@ export class Rounds {
     await this.runTo(runner, () => world.place('besideLog'), { hide: false });
     await this.behindTheLog(runner);
     await this.tickledFull(runner);
+    runner.lendToes(null);
     this.hooks.remove();
-    await this.runTo(runner, world.seat(5), { ms: 1800, arrive: () => this.besideBramble(runner) });
+    await this.runTo(runner, world.seat(5, runner.art.thin), { ms: 1800, arrive: () => this.besideBramble(runner) });
     await this.tickledFull(runner);
     await this.topple(runner);
     await search.allFound(6);
@@ -171,7 +172,7 @@ export class Rounds {
   wearFlower(friend) {
     const { color: c } = this.kit;
     const hat = friend.sprite.find('.hat');
-    hat.insertAdjacentHTML('beforeend', `<g class="posy" transform="translate(8 -138)">${path('M-4 26Q-2 10 0 0H4Q4 14 6 28Z', c.leaf.shade)}${flowerHead(c.berry.light, c.sun.base, 26, 7)}</g>`);
+    hat.insertAdjacentHTML('beforeend', `<g class="posy" transform="translate(${friend.art.posyAt.join(' ')})">${path('M-4 26Q-2 10 0 0H4Q4 14 6 28Z', c.leaf.shade)}${flowerHead(c.berry.light, c.sun.base, 26, 7)}</g>`);
   }
 
   async behindTheLog(friend) {
@@ -183,13 +184,15 @@ export class Rounds {
     kit.sfx('whoosh', { pitch: 1.4, vol: 0.5 });
     friend.mover.pos = { ...friend.mover.pos, ...world.place('besideLog') };
     await friend.mover.fly(spot, { ms: 380, height: 90 });
-    await this.settle(friend);
-    // All its toes hold on to the top of the log.
+    // All its toes hold on to the top of the log, and the rest of it sinks down behind.
+    const settled = this.settle(friend); // sorts everybody by depth first, so the toes can go on top
     const { foot, thin } = friend.art;
     const feet = [-1, 1].map(k => `<g transform="translate(${k * (thin ? 24 : 34)} 0) scale(.9)">${foot}</g>`).join('');
     this.hooks = kit.stage.add(feet, { ...this.logTop() });
+    friend.lendToes(this.hooks);
     this.hooks.pop();
     kit.onLayout(() => { if (!this.hooks.removed) this.hooks.set(this.logTop()); });
+    await settled;
   }
   logTop() {
     const { x, y } = this.world.place('log');
@@ -200,15 +203,20 @@ export class Rounds {
   besideBramble(friend) {
     const { world, kit, search } = this;
     const { acts, bramble, talk } = world;
+    const { thin } = friend.art;
     friend.seated = true;
     friend.r = 65;
     world.sortByDepth();
+    if (thin) { // a twig among the pines is hard to see, two round eyes are not
+      friend.peeking = true;
+      friend.dial('eyes', 1, 320, 'back');
+    }
     search.seated.forEach(f => { world.hush(f); f.dial('shiver', 0.7, 200); kit.after(2600, () => f.dial('shiver', 0, 400)); });
     acts.play(async beat => {
       acts.reset();
-      await acts.walkTo(58, beat);
+      await acts.walkTo(thin ? 34 : 58, beat);
       bramble.facing = 1;
-      bramble.pose = 'elbow';
+      bramble.pose = thin ? 'armLength' : 'elbow';
       bramble.lean = 9;
       await beat(250);
       if (friend.wanted) talk.bramble(LINES.B.idle.look);
@@ -233,7 +241,8 @@ export class Rounds {
     acts.lie(0);
     kit.after(420, () => kit.sfx('thud', { pitch: 1.3 }));
     await kit.wait(520);
-    picture.mover.spot = () => { const { x, y } = bramble.mover.pos; return { x, y: y - 100, scale: 0.7 }; };
+    // Held up on her tummy, clear of her face, which is all nose and hat now.
+    picture.mover.spot = () => { const { x, y } = bramble.mover.pos; return { x: x + 65, y: y - 104, scale: 0.65, rot: 7 }; };
     picture.show(true);
     bramble.pose = 'pictureUp';
     bramble.setMood('sure');
@@ -277,6 +286,7 @@ export class Rounds {
     picture.mover.spot = () => { const { x, y } = bramble.mover.pos; return { x: x - 30, y: y - 40, scale: 0.4 }; };
     await kit.wait(60);
     picture.show(true, 200);
+    picture.hung = true;
     kit.sfx('slide', { pitch: 1.2, vol: 0.5 });
     picture.mover.fly(() => world.place('bigPicture'), { ms: 1250, height: 60, ease: 'inOut' }).then(() => { kit.sfx('ding'); picture.sprite.pop(); });
     await kit.wait(1250);

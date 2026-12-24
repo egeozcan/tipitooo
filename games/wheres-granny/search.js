@@ -214,6 +214,7 @@ export class Search {
     const { dials: d } = friend;
     const k = Math.min(1, dt / 220);
     d.shiver -= d.shiver * k;
+    d.zest -= d.zest * k; // its eyes stop rolling
     if (!friend.telling) d.wriggle -= d.wriggle * k;
   }
 

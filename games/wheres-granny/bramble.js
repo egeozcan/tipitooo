@@ -132,13 +132,14 @@ export class Bramble {
     if (this.shoving && i) return { x: 40, y: -74 };
     switch (this.pose) {
       case 'picture': return i ? { x: 72, y: -48 } : { x: 40, y: -20 };
-      case 'pictureUp': return i ? { x: 78, y: -28 } : { x: 76, y: -52 };
+      case 'pictureUp': return i ? { x: 36, y: -8 } : { x: 48, y: -14 }; // she lies on her back: these are the card's lower left edge
       case 'hatHead': return i ? { x: 42, y: -8 } : { x: 34, y: -88 };
       case 'peer': return i ? { x: 60, y: -26 } : { x: 50, y: -20 };
       case 'gasp': return { x: 34 + side * 16, y: -30 };
       case 'scold': return i ? { x: 72, y: -40 + Math.sin(t / 70) * 14 } : { x: 6, y: -20 };
       case 'hug': return { x: 56 + side * 4, y: -36 + side * 20 };
       case 'fling': return { x: 30 + side * 34, y: -78 };
+      case 'armLength': return i ? { x: 106, y: -52 } : { x: 10, y: -22 };
       case 'elbow': return i ? { x: 62, y: -40 } : { x: 10, y: -22 };
       default: return this.walking ? { x: 26 + side * 12 * Math.sin(t / 80), y: -16 } : { x: 25 + side * 13, y: -15 };
     }

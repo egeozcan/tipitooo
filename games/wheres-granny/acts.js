@@ -37,7 +37,7 @@ export class Acts {
     bramble.speaking = null;
     bramble.setMood('sure');
     if (Math.abs(bramble.hatPose.x - HAT_HOME.x) + Math.abs(bramble.hatPose.rot - HAT_HOME.rot) > 1) bramble.hatTo({ ...HAT_HOME, scale: 1 }, 160);
-    world.picture.show(false, 120);
+    if (!world.picture.hung) world.picture.show(false, 120);
   }
 
   async walkTo(x, beat) {
@@ -170,11 +170,13 @@ export class Acts {
     const { bramble, kit } = this;
     if (this.beingTickled) return;
     this.beingTickled = true;
-    kit.after(1500, () => { this.beingTickled = false; });
-    kit.sfx('squeak', { pitch: 1.3 });
-    if (bramble.lying || bramble.away) {
+    const down = bramble.lying || bramble.away; // she can't turn round now, but she squeaks and kicks at every touch
+    kit.after(down ? 200 : 1150, () => { this.beingTickled = false; });
+    kit.sfx('squeak', { pitch: down ? kit.rand(1.1, 1.5) : 1.3 });
+    if (down) {
+      const id = (this.kicking = {});
       bramble.kick = true;
-      kit.after(500, () => { bramble.kick = false; });
+      kit.after(500, () => { if (this.kicking === id) bramble.kick = false; });
       return;
     }
     this.play(async beat => {

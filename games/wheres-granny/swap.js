@@ -39,7 +39,7 @@ export class Swap {
     this.looking = false;
     world.stage = null;
     world.onTrick = null;
-    [granny, grandpa].forEach(hill => { hill.tank.open = false; hill.voice = () => {}; });
+    [granny, grandpa].forEach(hill => { hill.tank.open = false; });
     if (first === granny) {
       this.eep();
       this.kit.after(300, () => world.talk.tipi(LINES.feet));

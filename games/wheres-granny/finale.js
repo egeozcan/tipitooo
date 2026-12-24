@@ -89,12 +89,15 @@ export class Finale {
     const { world, kit } = this;
     const { front, laughs, bramble } = world;
     front.tank.open = false;
-    front.voice = () => {};
+    front.chuckle = new Chuckle(kit, { every: 70, gap: 240 });
+    front.voice = touch => this.softHoo(touch.pt);
+    this.holding = true;
     this.quiet = true;
     kit.sfx('slide', { pitch: 0.45 });
     front.dial('puff', 0.07, 500, 'inOut');
     this.friends.forEach(f => { f.setMood('wide'); f.pose = 'rest'; });
     await kit.wait(520);
+    this.holding = false;
     front.dial('puff', 0, 700, 'elastic');
     front.set({ joy: 0, hoo: 1 });
     front.dial('hoo', 0, 700, 'linear');
@@ -111,6 +114,21 @@ export class Finale {
     front.dial('lookY', -1, 200);
     front.dial('smile', 0.35, 300);
     await kit.wait(700);
+  }
+  // From the big one to the very end she still laughs wherever she is tickled, but under her breath,
+  // so the count and the whispers stay clear. holding: her mouth is shut. glad: her eyes are shut anyway.
+  softHoo(pt) {
+    const { kit, world: { front, laughs, hand, talk } } = this;
+    const height = clamp(-front.toOwn(pt).y / 400, 0, 1);
+    laughs.syllable('granny', { kind: this.holding ? 'mmff' : 'ha', g: 0.1, zest: hand.zest * 0.5, up: lerp(-4, 6, height), vol: talk.busy ? 0.4 : 0.8 });
+    front.bounce.push(0.75 + hand.zest * 0.6);
+    if (!this.holding) {
+      front.dials.hoo = 0.7;
+      front.dial('hoo', 0, 260, 'linear');
+    }
+    const id = (this.scrunch = {});
+    front.set({ joy: 1 });
+    kit.after(420, () => { if (this.scrunch === id) front.set({ joy: this.glad ? 1 : 0 }); });
   }
   launch(who, i) {
     const { kit } = this;
@@ -143,7 +161,8 @@ export class Finale {
     await kit.wait(520);
     front.dial('smile', 1, 260, 'back');
     front.dial('lookY', 0.6, 200);
-    front.dial('joy', 1, 1);
+    front.set({ joy: 1 });
+    this.glad = true;
     world.paws.forEach((paw, i) => { paw.mover.pos.rot = 0; paw.sprite.nod(); kit.tween(400, k => { paw.squeeze = (i ? -1 : 1) * 40 * k; }, 'back'); });
     bramble.pose = 'fling';
     bramble.setMood('happy');
@@ -173,6 +192,8 @@ export class Finale {
     const { world, kit } = this;
     const { front, talk, bramble } = world;
     front.set({ joy: 0 });
+    this.glad = false;
+    this.holding = true;
     front.dial('smile', 0.5, 300);
     world.paws.forEach((paw, i) => {
       paw.squeeze = 0;
@@ -237,6 +258,7 @@ export class Finale {
   async grannyCheats() {
     const { world, kit } = this;
     const { front, talk } = world;
+    this.holding = false;
     world.paws.forEach(paw => kit.tween(300, k => { paw.spread = k; }, 'back'));
     front.dial('lidL', 1.6, 300);
     front.dial('lidR', 1.6, 300);
@@ -288,11 +310,11 @@ export class Finale {
       bramble.tank.touch(touch);
       if (hopped) return;
       hopped = true;
-      kit.after(600, () => { hopped = false; });
+      kit.after(300, () => { hopped = false; });
       bramble.mover.jump(200);
       bramble.kick = true;
       kit.after(450, () => { bramble.kick = false; });
-      if (!talk.speaking && world.now - muffled > 3000 && bramble.tank.cap < 1) {
+      if (!talk.busy && world.now - muffled > 3000 && bramble.tank.cap < 1) {
         muffled = world.now;
         talk.bramble(LINES.B.idle.look);
       } else laughs.bramble();

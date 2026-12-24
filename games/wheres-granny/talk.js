@@ -8,7 +8,9 @@ export class Talk {
     Object.assign(this, { kit, laughs, speaking: 0, quiet: 0 });
   }
   attach(bramble) { this.speaker = bramble; }
-  update(dt) { this.quiet = this.speaking ? 0 : this.quiet + dt; }
+  // Praise from kit.cheer doesn't pass through here, but it counts as talking all the same.
+  get busy() { return this.speaking > 0 || this.kit.talking; }
+  update(dt) { this.quiet = this.busy ? 0 : this.quiet + dt; }
 
   async track(promise) {
     this.speaking++;

@@ -265,32 +265,25 @@ export class Butterfly {
   }
 }
 
-// --- meadow and sky answer everywhere ---
+// --- meadow and sky answer everywhere, also when the same spot is tapped again and again ---
 export function meadowTouch(world) {
   const { kit, look } = world;
-  let last = { x: -999, y: 0 };
-  let blades = 0;
+  const chuckle = new Chuckle(kit, { every: 46, gap: 55 });
   return {
-    tickle({ pt, rest }) {
-      if (rest || Math.hypot(pt.x - last.x, pt.y - last.y) < 46 || blades > 10) return;
-      last = pt;
-      blades++;
+    tickle({ pt, dist, poke, rest }) {
+      if (rest || !chuckle.due({ dist, poke })) return;
       kit.sfx('rustle', { pitch: 1.3, vol: 0.45 });
       const grass = kit.stage.add(tuft(look.meadow.shade, 1.4), { x: pt.x, y: pt.y + 14, scale: 0, rot: kit.rand(-14, 14) });
-      grass.to({ scale: 1 }, 260, 'elastic').then(() => kit.wait(260)).then(() => grass.to({ scale: 0 }, 200)).then(() => { grass.remove(); blades--; });
+      grass.to({ scale: 1 }, 260, 'elastic').then(() => kit.wait(260)).then(() => grass.to({ scale: 0 }, 200)).then(() => grass.remove());
     },
   };
 }
 export function skyTouch(world) {
   const { kit } = world;
-  let last = { x: -999, y: 0 };
-  let ready = true;
+  const chuckle = new Chuckle(kit, { every: 70, gap: 90 });
   return {
-    tickle({ pt, rest }) {
-      if (rest || !ready || Math.hypot(pt.x - last.x, pt.y - last.y) < 70) return;
-      last = pt;
-      ready = false;
-      kit.after(90, () => { ready = true; });
+    tickle({ pt, dist, poke, rest }) {
+      if (rest || !chuckle.due({ dist, poke })) return;
       kit.puff(pt.x, pt.y, { n: 4 });
       kit.sfx('whoosh', { pitch: clamp(1.7 - pt.y / 600, 0.6, 1.7), vol: 0.32 });
     },

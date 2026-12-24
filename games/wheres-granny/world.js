@@ -3,7 +3,7 @@ import { Acts } from './acts.js';
 import { Bramble } from './bramble.js';
 import { Butterfly, Plain, meadowTouch, skyTouch } from './plain.js';
 import { Chuckle, Hand, Tank, shove } from './tickle.js';
-import { CREST, EAR_SEATS, PLACES, SEATS, SEAT_SCALE, SPOTS } from './layout.js';
+import { CREST, EAR_SEATS, PLACES, SEATS, SEAT_SCALE, SPOTS, THIN_SEAT } from './layout.js';
 import { Debris } from './debris.js';
 import { Friend } from './friend.js';
 import { Giant } from './giant.js';
@@ -57,10 +57,10 @@ export class World {
   }
   get edge() { return this.between('edge', 'edgeUp', this.up); }
   spotIn(i) { return () => this.kit.pos(...SPOTS[i]); }
-  seat(i) {
+  seat(i, thin = false) {
     return () => {
-      const s = SEATS[i], ear = EAR_SEATS[i] || s, k = this.front.dials.ears;
-      return { ...this.front.toStage({ x: lerp(s.x, ear.x, k), y: lerp(s.y, ear.y, k) }), scale: SEAT_SCALE };
+      const s = thin ? THIN_SEAT : SEATS[i], ear = EAR_SEATS[i] || s, k = this.front.dials.ears;
+      return { ...this.front.toStage({ x: lerp(s.x, ear.x, k), y: lerp(s.y, ear.y, k) }), scale: s.scale || SEAT_SCALE };
     };
   }
   crest() {
@@ -297,7 +297,8 @@ export class World {
     await kit.wait(450);
     if (this.secretOver) return;
     this.wink(behind);
-    if (this.secrets < 2) talk.tipi(LINES.secret[this.secrets]);
+    if (this.secrets > 1 || talk.busy) return; // the wink alone tells the joke too
+    talk.tipi(LINES.secret[this.secrets]);
     this.secrets++;
   }
   // Granny always winks; on some visits she is the hill behind.

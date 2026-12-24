@@ -175,7 +175,7 @@ function bear(kit, look) {
     head: both(k => dot(k * 46, -138, 19, c.cocoa.shade) + dot(k * 46 - 1, -138, 10, c.coral.light)) +
       lit('M-64-102C-66-150 66-150 64-102C64-66 38-56 0-56S-64-66-64-102Z', c.cocoa, { shade: 'M34-146C56-108 40-76 4-52H80V-146Z', light: 'M-56-104C-56-128-32-136-14-137C-34-128-42-114-42-96C-48-92-56-96-56-104Z' }) +
       oval(0, -80, 31, 21, c.sand.base) + path('M-13-92C-13-100 13-100 13-92C13-82 5-79 0-79S-13-82-13-92Z', c.ink.base) + oval(-4, -94, 4, 2.4, c.ink.light),
-    hat: bush(c, look),
+    hat: bush(c, look), posyAt: [8, -138],
     peek: { y: -56, gap: 50 },
   };
 }
@@ -197,7 +197,7 @@ function stick(kit, look) {
     head: line('M-8-138Q-14-158-28-160M8-138Q14-158 28-160', c.cocoa.shade, 4) +
       lit('M-26-124C-26-148 26-148 26-124C26-104 14-98 0-98S-26-104-26-124Z', { base: c.cocoa.light, shade: c.cocoa.base, light: c.sand.shade }, { shade: 'M10-146C24-124 14-106-4-96H40V-146Z' }),
     cover: path('M-7 0C-9-40-3-80-7-122Q0-132 7-122C3-80 11-40 9 0Z', c.cocoa.base) + path('M1 0C1-40 5-80 2-128Q5-128 7-122C3-80 11-40 9 0Z', c.cocoa.shade) + line('M-3-66Q-22-76-32-92M3-84Q20-90 28-104', c.cocoa.base, 7),
-    hat: line('M-28-6L0 6L26-18', c.cocoa.base, 6) + put(0, 86, saplingLeaves(look)),
+    hat: line('M-28-6L0 6L26-18', c.cocoa.base, 6) + put(0, 86, saplingLeaves(look)), posyAt: [3, -112],
     hatHome: { y: -86 },
     peek: { y: -58, gap: 26, small: true },
   };

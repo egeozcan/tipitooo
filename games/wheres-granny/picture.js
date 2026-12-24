@@ -25,6 +25,7 @@ export class Picture {
     granny.update(0, 0);
     this.mover = new Mover(kit, this.sprite, spot);
     this.shown = 0;
+    this.hung = false; // up in the sky for everybody to see; then it's no longer Bramble's to put away
     this.kit = kit;
   }
 

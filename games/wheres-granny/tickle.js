@@ -70,8 +70,8 @@ export class Hand {
     this.touches = 0;
     this.travelled = 0;
     this.finger = null;
-    // The kit follows one finger only, and a resting palm would use it up. While one is down,
-    // this sheet of glass catches every other touch.
+    // The kit follows one finger only. Once that one has rested for a moment the kit hands over to the next,
+    // so a parked thumb can't stop the other hand. Until then this sheet of glass catches every other touch.
     const glass = kit.stage.add('<rect x="-1500" y="-1500" width="4200" height="4200" fill="transparent"/>', { layer: 'front' });
     const others = kit.tap(glass, pt => this.poke(pt, 2));
     others.enabled = false;

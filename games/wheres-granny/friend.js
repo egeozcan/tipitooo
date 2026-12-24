@@ -202,6 +202,12 @@ export class Friend {
     this.setMood('open');
   }
 
+  // Its feet are up on something else, a sprite with toes of its own: those wriggle, and the ones below are gone.
+  lendToes(sprite) {
+    this.feetUp = !!sprite;
+    this.toes = (sprite || this.sprite).findAll('.toe');
+  }
+
   // --- drawing ---
   update(dt, t) {
     this.clock += dt;
@@ -228,7 +234,7 @@ export class Friend {
     show(part.cover, hidden);
     show(part.behind, hidden);
     show(part.front, hidden && d.peep < 0.3);
-    if (part.legs) show(part.legs, hidden && d.peep < 0.3);
+    if (part.legs) show(part.legs, hidden && !this.feetUp && d.peep < 0.3);
     move(part.hat, hat.x, hat.y + lift - (this.hatOn ? this.bob.a * 26 : 0), hat.rot + 10 * d.peep + (this.hatOn ? d.tilt : 0), hat.scale);
     if (hidden) {
       move(part.cover, 0, lift, 10 * d.peep);

@@ -102,6 +102,10 @@ const glasses = rim => {
 
 const ear = (side, c) => `<g class="ear" transform="translate(${side * EARS.x} ${EARS.y}) scale(0)">${dot(0, 0, 50, c.sand.shade)}${dot(-3, -3, 47, c.sand.base)}${dot(side * -2, 4, 27, c.coral.light)}</g>`;
 
+// On tiptoe the whole of her shows, so her underside is round, with a darker belly behind the feet.
+const UNDERSIDE = 'M-900-1200H900V-150H384C384-40 320 0 210 0H-210C-320 0-384-40-384-150H-900Z';
+const BELLY = 'M-374-130C-374 20-300 38-190 38H190C300 38 374 20 374-130Z';
+
 const toes = (k, c) => `<g class="foot" transform="translate(${k * 120} 0)">
   ${path('M-62 30C-64 4-30-8 0-8S64 4 62 30Q60 46 40 46H-40Q-60 46-62 30Z', c.sand.base)}
   ${[-46, -23, 0, 23, 46].map(x => dot(x, 34, 13, c.sand.shade) + dot(x - 1, 32, 11, c.sand.light)).join('')}</g>`;
@@ -112,8 +116,8 @@ export function giantArt(kit, who, look, skipSide) {
   const pines = pinesOf(skipSide);
   const placed = (p, cls, art) => `<g class="${cls}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">${art}</g>`;
   const rooted = p => placed(p.crest ? { x: p.x, y: p.y + 12 } : p, 'pine', pine(look));
-  return `<clipPath id="${cut}"><rect x="-900" y="-1200" width="1800" height="1200"/></clipPath>
-    <g class="feet" display="none">${path('M-352-6H352V46H-352Z', kit.mix(look.hill.shade, c.ink.base, 0.35))}${toes(-1, c)}${toes(1, c)}</g>
+  return `<clipPath id="${cut}"><path d="${UNDERSIDE}"/></clipPath>
+    <g class="feet" display="none">${path(BELLY, kit.mix(look.hill.shade, c.ink.base, 0.13))}${toes(-1, c)}${toes(1, c)}</g>
     <g class="breath"><g class="whole" data-cut="url(#${cut})">
       ${SPIKES.map(p => placed(p, 'spike', path(SPIKE, look.pine.shade))).join('')}
       ${pines.filter(p => p.crest).map(rooted).join('')}

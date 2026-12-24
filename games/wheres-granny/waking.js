@@ -202,6 +202,7 @@ export class Waking {
   }
   rise() {
     const { world, kit } = this;
+    world.picture.hung = false;
     world.picture.show(false, 300);
     kit.tween(1100, k => { world.up = k; }, 'back');
     world.front.dial('raise', 1, 1000, 'back');

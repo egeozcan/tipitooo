@@ -1,0 +1,33 @@
+// Everything that is said. B: Bramble's own lines, the others are Tipi's.
+export const LINES = {
+  round1: 'Granny is hiding. Tickle until somebody giggles!',
+  round2: 'One of these rocks is only pretending!',
+  round2b: 'One mushroom is pretending too!',
+  round3: { bear: 'Ooh! One bush has toes!', stick: 'Ooh! One little tree has toes!' },
+  ranAway: 'It ran away! Where is it now?',
+  nextToBramble: 'Look who\'s next to Bramble!',
+  round4: 'Where can Granny be? Look at her picture!',
+  finale: 'Tickle Granny! Make everybody bounce!',
+  cheers: ['You found all three!', 'You looked so closely!', 'It could not trick you!'],
+  secret: ['Shhh! Don\'t tell Bramble!', 'She didn\'t see. Phew!'],
+  clues: ['That rock sniffed!', 'Is the hill breathing?'],
+  cluesBehind: ['The hill has an eye!', 'Is the hill breathing?'],
+  reveal: 'The whole HILL was Granny!',
+  feet: 'Look! That hill has feet!',
+  count: 'My turn to count! One... two... three... four... five!',
+  psst: 'Psst! Where are they? Tickle them!',
+  grandpa: 'Psst! Is that hill... Grandpa?',
+  who: 'Who was THAT?',
+  B: {
+    idle: { look: 'Not in here!', leaf: 'Not under this leaf!', hat: 'Not in my hat!', snail: 'Not in this shell!' },
+    found: {
+      stag: 'A stag? That\'s not Granny!', rabbit: 'A rabbit? That\'s not Granny!', fox: 'A fox? That\'s not Granny!',
+      pangolin: 'A pangolin? That\'s not Granny!', tortoise: 'A tortoise? That\'s not Granny!', mole: 'A mole? That\'s not Granny!',
+      bear: 'A bear? That\'s not Granny!', stick: 'A stick insect? That\'s not Granny!', grandpa: 'Grandpa? That\'s not Granny!',
+    },
+    everywhere: 'I looked everywhere!',
+    hm: 'Hm?',
+    granny: 'GRANNY!',
+    foundMe: 'You found ME!',
+  },
+};

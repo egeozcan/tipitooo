@@ -59,7 +59,6 @@ export default async function start(kit) {
   await kit.cheer(LINES.coatDone);
   await bringPimOver(game);
   await quietHug(game, plan.flower);
-  kit.say(LINES.worked);
   await lanterns(game);
   kit.progress(ROUNDS, ROUNDS);
   kit.win();
@@ -83,7 +82,8 @@ export default async function start(kit) {
   }
 
   async function finishRound(number, name) {
-    await kit.wait(400);
+    // A breath of silence now that the hissing has stopped, but nobody waits long for the very first joke.
+    if (number > 1) await kit.wait(400);
     kit.progress(number, ROUNDS);
     bubble.parkPatches();
     pim.mood.set('joy');
@@ -107,7 +107,7 @@ function createGame(kit) {
   const sky = new Sky(kit);
   const bubble = new Bubble(kit, sounds);
   const pim = new Pim(kit, sounds);
-  return {
+  const game = {
     kit, sounds, sky, bubble, pim,
     pieces: [],
     next: () => null, // what the child should do right now, set by whoever runs the current scene
@@ -115,5 +115,12 @@ function createGame(kit) {
     everPoked: false,
     // Watching is not hesitating: after a show the child gets the full time before the hint hand comes.
     restartHintClock: () => kit.thaw(),
+    // For a turn that ends without a touch, so the hint hand may still be at work: asked for a hint
+    // when there is nothing to do, the kit only takes the hand away.
+    endTurn() {
+      game.next = () => null;
+      kit.showHint();
+    },
   };
+  return game;
 }

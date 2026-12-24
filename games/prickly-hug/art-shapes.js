@@ -53,6 +53,7 @@ export const PICTURES = {
   flag: [{ shape: 'pole', x: -70, y: 0 }, { shape: 'cloth', x: 10, y: -35 }],
 };
 
+// `trim` is what shows up on top of a print, where that isn't snow.
 export const FABRICS = {
   sun: { base: 'sun', print: c => `<path d="M-10 50L50-10M-10 10L10-10M30 50L50 30" stroke="${c.sand.light}" stroke-width="13"/>` },
   coral: { base: 'coral', print: c => dots(c.sand.light, 7.5) },
@@ -61,7 +62,7 @@ export const FABRICS = {
   tangerine: { base: 'tangerine', print: c => `<path d="M-5 12L10 0L30 16L45 4M-5 32L10 20L30 36L45 24" transform="translate(0 4)" fill="none" stroke="${c.sun.light}" stroke-width="7" stroke-linejoin="round"/>` },
   lime: { base: 'lime', print: c => `<path d="M-10 10Q0-2 10 10T30 10T50 10M-10 30Q0 18 10 30T30 30T50 30" fill="none" stroke="${c.leaf.base}" stroke-width="7"/>` },
   sand: { base: 'sand', print: c => `<path d="M0 0H20V20H0ZM20 20H40V40H20Z" fill="${c.cocoa.light}"/>` },
-  snow: { base: 'snow', print: c => `<path d="M10-5V45M30-5V45" stroke="${c.coral.base}" stroke-width="9"/>` },
+  snow: { base: 'snow', trim: 'grape', print: c => `<path d="M10-5V45M30-5V45" stroke="${c.coral.base}" stroke-width="9"/>` },
 };
 
 const HEART = 'M0 36C-52 4-44-36-20-36C-8-36 0-26 0-20C0-26 8-36 20-36C44-36 52 4 0 36Z';
@@ -135,16 +136,24 @@ export function hole({ color, mix }, open, { picture, seam } = {}) {
 export const halo = ({ color }, open) => open.map(p => `<path d="${SHAPES[p.shape].d}" transform="translate(${p.x} ${p.y})" fill="none" stroke="${color.sun.light}" stroke-width="46" stroke-linejoin="round"/>`).join('');
 
 // What makes a finished picture unmistakable: it pops up the moment the second part goes in.
-export const finishingTouch = ({ color, art }, picture) => ({
-  house: `<path d="M-20 108V58C-20 34 20 34 20 58V108Z" fill="${color.cocoa.base}"/><circle cx="9" cy="78" r="5" fill="${color.sun.base}"/>
-    <circle cy="-52" r="19" fill="${color.snow.base}"/><circle cy="-52" r="13" fill="${color.ocean.light}"/><path d="M0-68V-36M-16-52H16" stroke="${color.snow.base}" stroke-width="5"/>`,
-  lollipop: `<path d="M0-55C10-66 24-54 16-42C4-24-28-34-28-58C-28-90 12-104 34-86" fill="none" stroke="${color.snow.base}" stroke-width="11" stroke-linecap="round"/>`,
-  mushroom: `<g fill="${color.snow.base}"><circle cx="-46" cy="-34" r="14"/><circle cx="2" cy="-66" r="17"/><circle cx="50" cy="-32" r="12"/></g>${art.eyes(0, 34, 40, 7)}${art.smile(0, 50, 20)}`,
-  fish: `${art.eyes(-62, -16, 0, 11)}<path d="M-86 14Q-74 26-60 16" fill="none" stroke="${color.ink.base}" stroke-width="7" stroke-linecap="round"/><path d="M-18 6Q0 20-14 36" fill="none" stroke="${color.snow.base}" stroke-width="9" stroke-linecap="round"/>`,
-  icecream: `<path d="M-70-26C-70-12-52-12-50-24C-46-6-24-4-22-22C-18 0 8 0 10-22C14-6 36-6 38-24C42-10 68-12 70-26C40-36-40-36-70-26Z" fill="${color.snow.base}"/>
-    <circle cy="-108" r="19" fill="${color.coral.shade}"/><circle cx="-2" cy="-110" r="16" fill="${color.coral.base}"/><circle cx="-7" cy="-116" r="5" fill="${color.coral.light}"/>`,
-  flag: `<circle cx="-70" cy="-96" r="19" fill="${color.sun.shade}"/><circle cx="-72" cy="-98" r="16" fill="${color.sun.base}"/><g transform="translate(10 -35)">${art.heart(26, color.snow.base)}</g>`,
-}[picture] || '');
+// `parts` are its two pieces with their fabrics, so that it can stand out from the print it lies on.
+const TOUCHES = {
+  house: { on: 'roof', draw: ({ color }, trim) => `<path d="M-20 108V58C-20 34 20 34 20 58V108Z" fill="${color.cocoa.base}"/><circle cx="9" cy="78" r="5" fill="${color.sun.base}"/>
+    <circle cy="-52" r="19" fill="${trim}"/><circle cy="-52" r="13" fill="${color.ocean.light}"/><path d="M0-68V-36M-16-52H16" stroke="${trim}" stroke-width="5"/>` },
+  lollipop: { on: 'candy', draw: (_, trim) => `<path d="M0-55C10-66 24-54 16-42C4-24-28-34-28-58C-28-90 12-104 34-86" fill="none" stroke="${trim}" stroke-width="11" stroke-linecap="round"/>` },
+  mushroom: { on: 'mushroomCap', draw: ({ art }, trim) => `<g fill="${trim}"><circle cx="-46" cy="-34" r="14"/><circle cx="2" cy="-66" r="17"/><circle cx="50" cy="-32" r="12"/></g>${art.eyes(0, 34, 40, 7)}${art.smile(0, 50, 20)}` },
+  fish: { on: 'fishBody', draw: ({ color, art }, trim) => `${art.eyes(-62, -16, 0, 11)}<path d="M-86 14Q-74 26-60 16" fill="none" stroke="${color.ink.base}" stroke-width="7" stroke-linecap="round"/><path d="M-18 6Q0 20-14 36" fill="none" stroke="${trim}" stroke-width="9" stroke-linecap="round"/>` },
+  // Cream stays white: it lies across both pieces, and never on two white ones.
+  icecream: { on: 'scoop', draw: ({ color }) => `<path d="M-70-26C-70-12-52-12-50-24C-46-6-24-4-22-22C-18 0 8 0 10-22C14-6 36-6 38-24C42-10 68-12 70-26C40-36-40-36-70-26Z" fill="${color.snow.base}"/>
+    <circle cy="-108" r="19" fill="${color.coral.shade}"/><circle cx="-2" cy="-110" r="16" fill="${color.coral.base}"/><circle cx="-7" cy="-116" r="5" fill="${color.coral.light}"/>` },
+  flag: { on: 'cloth', draw: ({ color, art }, trim) => `<circle cx="-70" cy="-96" r="19" fill="${color.sun.shade}"/><circle cx="-72" cy="-98" r="16" fill="${color.sun.base}"/><g transform="translate(10 -35)">${art.heart(26, trim)}</g>` },
+};
+
+export function finishingTouch(kit, picture, parts) {
+  const { on, draw } = TOUCHES[picture];
+  const { fabric } = parts.find(part => part.shape === on);
+  return draw(kit, kit.color[FABRICS[fabric].trim || 'snow'].base);
+}
 
 const corners = ([w, h]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ x: (x * w) / 2, y: (y * h) / 2, angle: (Math.atan2(y, x) * 180) / Math.PI }));
 const TIPS = [{ x: 0, y: -64, angle: -90 }, { x: -76, y: 66, angle: 150 }, { x: 76, y: 66, angle: 30 }];

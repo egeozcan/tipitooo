@@ -2,7 +2,7 @@
 import { COAT, coatOutline, coatPiece, coatSeams, pompomButton } from './art-coat.js';
 import { flap } from './art-pim.js';
 import { STUCK } from './art-things.js';
-import { creep, flinch, gasp, leanOver } from './hug.js';
+import { creep, flinch, gasp, leanOver, showHowToPoke } from './hug.js';
 import { LINES } from './lines.js';
 import { Rider } from './rider.js';
 import { distance } from './tools.js';
@@ -27,12 +27,11 @@ export async function stopHim(game) {
   gasp(game);
   bubble.parkPatches();
   hangThere(game, () => onPoked);
-  const shown = game.everPoked ? 0 : 1600;
-  if (shown) kit.after(700, () => onPoked && kit.showHint());
-  const stopped = await Promise.race([poked, kit.wait(1900 + shown + 3000).then(() => false)]);
+  const patience = game.everPoked ? 4900 : 6500;
+  const stopped = await Promise.race([poked, kit.wait(patience).then(() => false)]);
   onPoked = null;
   pim.onPoke = null;
-  game.next = () => null;
+  game.endTurn();
 
   flinch(game);
   kit.say(stopped ? LINES.stopped : LINES.waitPim);
@@ -50,8 +49,9 @@ export async function stopHim(game) {
 
 async function hangThere(game, waiting) {
   const { kit } = game;
+  if (!game.everPoked) await showHowToPoke(game);
   for (let n = 1; n <= 3; n++) {
-    await kit.wait(n === 1 ? 420 : 200);
+    await kit.wait(n === 1 && game.everPoked ? 420 : 200);
     if (!waiting()) return;
     await creep(game, n);
   }
@@ -71,7 +71,7 @@ export async function buildCoat(game) {
   await kit.wait(250);
   await flyOut();
   outline.to({ opacity: 1 }, 300);
-  kit.instruction(LINES.coat);
+  kit.instruction(LINES.coat, { queue: true });
   pim.mood.set('hopeful');
   pim.gazeAt = () => bubble.center;
   bubble.mood.set('glad');

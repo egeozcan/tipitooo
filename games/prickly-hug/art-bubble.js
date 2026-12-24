@@ -134,9 +134,10 @@ const mouths = {
     <path d="M4-124Q20-124 38-129Q38-108 21-107Q6-107 4-124Z" fill="#fff"/>`,
 };
 
+// Up beside the crown, where no patch is ever parked on top of it.
 const sweat = ({ color }) => `
-  <g class="sweat"><path d="M150-226C162-206 172-194 172-180C172-166 162-158 150-158C138-158 128-166 128-180C128-194 138-206 150-226Z" fill="${color.snow.base}"/>
-  <path d="M150-206C158-192 162-186 162-178C162-170 156-166 150-166Z" fill="${color.ocean.light}"/></g>`;
+  <g transform="translate(122 -262) rotate(26)"><path d="M0-40C13-19 25-6 25 11C25 27 14 36 0 36C-14 36-25 27-25 11C-25-6-13-19 0-40Z" fill="${color.snow.base}"/>
+  <path d="M1-18C10-4 15 3 15 12C15 22 9 27 1 27Z" fill="${color.ocean.light}"/></g>`;
 
 const cheeks = ({ color, mix }, r = 26) => [-1, 1].map(s =>
   `<ellipse cx="${s * 132}" cy="-112" rx="${r}" ry="${r * 0.7}" fill="${mix(color.coral.light, color.berry.light, 0.3)}" opacity=".92"/>`).join('');

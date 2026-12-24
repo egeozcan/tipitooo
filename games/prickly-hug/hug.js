@@ -17,14 +17,16 @@ export function gasp(game) {
   pim.springs.arms.kick(160);
   bubble.mood.set('worried');
   bubble.gazeAt = () => pim.center;
-  kit.after(260, () => pim.hopTo(pim.mover.at, { height: 26, loud: 0.2 }));
+  // Unless a quick finger has sent him flying already.
+  kit.after(260, () => pim.mover.trip || pim.hopTo(pim.mover.at, { height: 26, loud: 0.2 }));
 }
 
 // A hop closer, and Bubble pulls in his tummy by one notch, so they never quite touch.
 export async function creep(game, notches, opts) {
   const { kit, pim, bubble } = game;
   kit.after(120, () => {
-    if (pim.mover.at.creep === notches) bubble.tuckIn(Math.max(0, notches));
+    if (pim.mover.at.creep !== notches) return;
+    bubble.tuckIn(notches);
     kit.sfx('squeak', { pitch: 0.55 + 0.08 * notches, vol: 0.45 });
   });
   await pim.hopTo({ creep: notches }, { ms: 240, height: 34, ...opts });
@@ -109,12 +111,12 @@ export function leanOver({ pim, bubble }, share) {
   bubble.tuckIn(3 + 3.4 * share);
 }
 
-// After round 1 nobody has been warned yet: pure joy, one second.
+// After round 1 nobody has been warned yet: pure joy, and off he goes.
 export async function firstPause(game) {
   gasp(game);
   game.kit.say(LINES.happy, { queue: true });
   game.bubble.mood.set('glad');
-  await game.kit.wait(1000);
+  await game.kit.wait(600);
 }
 
 // The child can poke Pim back to his cloud, up to three times. He means it every time.
@@ -156,12 +158,12 @@ export async function holdBack(game, gag, line) {
     leapTime = kit.wait(1200);
   }
   pim.onPoke = null;
-  game.next = () => null;
+  game.endTurn();
 }
 
 // The hint hand pokes him, and he trembles on the spot until it has shown that once.
-async function showHowToPoke({ kit }) {
-  await kit.wait(700);
+export async function showHowToPoke({ kit }) {
+  await kit.wait(500);
   kit.showHint();
   await kit.wait(950);
 }

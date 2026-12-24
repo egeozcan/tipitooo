@@ -64,10 +64,10 @@ export class Pim {
 
   // ---- moving ----
 
+  // He squashes first and then takes off.
   async hopTo(at, { ms = 260, height = 44, loud = 0.35 } = {}) {
     this.springs.bounce.kick(1.6 + height * 0.045);
-    await this.kit.wait(70);
-    const landed = await this.mover.go(at, ms, { height, ease: 'linear' });
+    const landed = await this.mover.go(at, ms, { height, ease: 'linear', delay: 70 });
     if (landed) this.land(loud);
     return landed;
   }

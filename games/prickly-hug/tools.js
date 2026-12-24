@@ -88,10 +88,14 @@ export class Mover {
   // Someone else (a flight) moves the sprite until the next go().
   release() { this.trip = {}; }
 
-  async go(at, ms, { height = 0, ease = 'inOut' } = {}) {
+  // Whoever calls go() last decides where the sprite ends up, also when an earlier trip is still
+  // waiting out its delay. Resolves with false if another trip took over.
+  async go(at, ms, { height = 0, ease = 'inOut', delay = 0 } = {}) {
     const trip = (this.trip = {});
-    const from = { x: this.sprite.x, y: this.sprite.y };
     this.at = at;
+    if (delay) await this.kit.wait(delay);
+    if (this.trip !== trip) return false;
+    const from = { x: this.sprite.x, y: this.sprite.y };
     await this.kit.tween(ms, (k, raw) => {
       if (this.trip !== trip) return;
       const p = mixPoints(from, this.spot(at), k);

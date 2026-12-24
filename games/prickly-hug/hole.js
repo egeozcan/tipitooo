@@ -67,7 +67,7 @@ export class Hole {
 
   complete() {
     const { kit } = this;
-    const touch = kit.stage.add(finishingTouch(kit, this.picture), { parent: this.sprite.find('.placed'), scale: 0 });
+    const touch = kit.stage.add(finishingTouch(kit, this.picture, this.slots), { parent: this.sprite.find('.placed'), scale: 0 });
     touch.to({ scale: 1 }, 420, 'back');
     this.sprite.pop();
   }

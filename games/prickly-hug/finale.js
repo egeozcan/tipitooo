@@ -19,7 +19,7 @@ export async function bringPimOver(game) {
   bubble.mood.set('full');
   bubble.gazeAt = () => pim.center;
   bubble.sprite.nod();
-  kit.instruction(LINES.send);
+  kit.instruction(LINES.send, { queue: true });
   game.next = () => ({ drag: [pim.sprite, bubble.sprite] });
   await new Promise(resolve => {
     const drag = kit.drag(pim.sprite, {
@@ -93,6 +93,7 @@ function bloom({ kit, pim }, flower) {
 
 export async function lanterns(game) {
   const { kit, pim, bubble, sky, sounds } = game;
+  const praised = kit.say(LINES.worked);
   sky.sink(2500);
   bubble.mover.go('coda', 2500);
   pim.mover.go('coda', 2500);
@@ -102,7 +103,7 @@ export async function lanterns(game) {
   const lights = bubble.holes.map((hole, i) => hangLantern(game, hole, i));
   game.alsoPlace = () => lights.forEach(l => l.settled && l.sprite.set(l.spot()));
   kit.frame(() => lights.forEach(l => l.thread.setAttribute('d', threadPath(l.sprite, bubble.center))));
-  kit.instruction(LINES.coda);
+  kit.instruction(LINES.coda, { queue: true });
   let lit = 0;
   let quiet = 0;
   game.next = () => {
@@ -110,6 +111,8 @@ export async function lanterns(game) {
     return dark ? { tap: dark.sprite } : null;
   };
 
+  // The wait for the first tap starts when Tipi asks for it.
+  praised.then(() => { quiet = 0; });
   await new Promise(resolve => {
     const light = lantern => {
       if (lantern.lit) return void lantern.sprite.wiggle();
@@ -127,7 +130,7 @@ export async function lanterns(game) {
       quiet = 4100;
     });
   });
-  game.next = () => null;
+  game.endTurn();
   bubble.mood.set('bliss');
   pim.mood.set('bliss');
   ['C4', 'E4', 'G4', 'C5'].forEach(pitch => kit.note(pitch, { type: 'choir', ms: 1500, vol: 0.4 }));

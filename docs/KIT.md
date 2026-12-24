@@ -103,6 +103,7 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
     Any other value makes the sprite glide back home. Not called when dropped outside all targets: it glides home with a soft sound.
   - `onGrab()`, `onMove({x,y}, nearTarget)`, `onMiss()` (optional). `onEnd()`: whenever the finger lets go, before `onDrop`/`onMiss`,
     also after a tap without a drag or an interrupted drag
+  - A quick flick can start and end between two frames, so react in these callbacks rather than watching `sprite.dragging` in `kit.frame`
   - `quiet: true`: no drop or boing sound from the kit, for games with their own
   - `home: {x,y}`: defaults to where it was when grabbed. Update `ctl.home` in `onLayout`
   - `hit`: enlarged grab radius, `lift`: scale while held (1.12)
@@ -112,6 +113,7 @@ All handlers ignore input while frozen: `kit.freeze()` / `kit.thaw()` (use durin
   you draw the trail from `t`. `d` is SVG path data in stage units. `move()` is ready to return from `nextMove`.
 - `kit.pointer({down(pt), move(pt), up(pt)})`: raw single-finger input anywhere on the stage, in stage units (painting, steering). `{enabled, off()}`.
   A finger that rests still for 0.7 s gives way to a new one (so a palm can't block painting): expect an `up` followed by a `down`.
+  It only hears touches that don't land on a sprite with an enabled tap, hold or drag.
 - `kit.near(a, b, r)`: distance test between two things with x and y.
 
 ## `kit.nextMove(fn)`: required
@@ -132,7 +134,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 | | |
 |---|---|
 | `kit.say(text, {queue})` | speaks as Tipi; interrupts the previous line unless `queue`. Returns a promise for when it ends (it also resolves when there is no voice or it is muted). Don't make the child wait for it. Keep all lines in one `const LINES` object at the top of the file |
-| `kit.instruction(text, {queue})` | says it **and** makes it what the voice button repeats. Call it whenever the task changes |
+| `kit.instruction(text, {queue, silent})` | says it (unless `silent`) **and** makes it what the voice button repeats. Call it whenever the task changes |
 | `kit.sfx(name, {pitch=1, vol=1})` | `pop tap grab drop boing whoosh ding sparkle splash chomp giggle snore sneeze squeak thud slide click bubble yay toot munch pluck shaker drum hum rustle` |
 | `kit.note(pitch, {ms=300, type='bell', vol=.5, delay=0})` | `'C4'`, `'F#5'` or Hz. Types: `bell marimba flute bass pluck organ choir brass` |
 | `kit.steady({type, pitch, vol})` | a sound that goes on until stopped, for things that follow a finger or grow while held: `const s = kit.steady({ type: 'sine', pitch: 400, vol: .2 }); s.set({ pitch, vol }); s.stop()`. Types: `sine triangle square sawtooth wind`. Always stop it in `up`/`end`; leaving the game also silences it |
@@ -171,7 +173,7 @@ node tools/check.mjs <id>                       # static rules: files, json, for
 node tools/play.mjs <id>                        # robot plays to the end on a tablet, reports, saves screenshots
 node tools/play.mjs <id> --view phone           # also: phone-land, portrait, desktop
 node tools/play.mjs <id> --virtual              # much faster: steps the game's clock instead of waiting for real time
-node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops and taps) + turning the screen + leaving mid-game
+node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops, taps, flicks) + turning the screen + playing again + leaving mid-game
      options: --shots <dir>  --seed <n>  --speed <n> (default 3)  --every <ms> extra screenshots at an interval
 ```
 

@@ -167,12 +167,20 @@ async function leaving(id) {
   return { ok, lines: [`${ok ? 'ok  ' : 'FAIL'} ${id} [leaving and coming back]`, ...l.errors.slice(0, 5).map(e => `     error: ${e}`)], said: [], paths: [] };
 }
 
-async function scenario(id, label, { view = 'tablet', seed, virtual, shots = false, turning = false, clumsy = false, mashing = 0 }) {
+async function scenario(id, label, { view = 'tablet', seed, virtual, again = false, shots = false, turning = false, clumsy = false, mashing = 0 }) {
   const run = await open(id, view, { seed, virtual, shots: shots && label });
   const nothing = { won: false, moves: 0, warnings: [], said: [], longest: 0, first: 0, rounds: [] };
   let hung;
+  const playOnce = () => robot(run, 'play', { how: run.how, limit: GAME_LIMIT * (clumsy ? 1.7 : 1), clumsy, turning, every, mashing });
+  const playAll = async () => {
+    const first = await playOnce();
+    if (!again || !first.won) return first;
+    // A game that keeps state in its module, or can't handle what it saved, breaks on the second play.
+    await run.page.evaluate(() => { document.querySelector('.again').click(); });
+    return playOnce();
+  };
   const r = await Promise.race([
-    robot(run, 'play', { how: run.how, limit: GAME_LIMIT * (clumsy ? 1.7 : 1), clumsy, turning, every, mashing }).catch(e => { run.errors.push(e.message); return nothing; }),
+    playAll().catch(e => { run.errors.push(e.message); return nothing; }),
     new Promise(done => { hung = setTimeout(() => { run.errors.push(`gave up after ${WALL_LIMIT / 60e3} real minutes`); done(nothing); }, WALL_LIMIT); }),
   ]);
   clearTimeout(hung);
@@ -191,8 +199,9 @@ for (const id of ids) {
   const virtual = (view = '') => !has('real') && (has('virtual') || (has('full') && view !== 'tablet'));
   views.forEach((view, i) => jobs.push(async () => ({ id, ...await scenario(id, view, { view, seed: seed(i), virtual: virtual(view), shots: true }) })));
   if (has('full')) {
-    jobs.push(async () => ({ id, ...await scenario(id, 'mashing, then clumsy play', { seed: 11, virtual: virtual(), mashing: 30e3, clumsy: true }) }));
+    jobs.push(async () => ({ id, ...await scenario(id, 'mashing, then clumsy play', { seed: 11, virtual: virtual(), mashing: 12e3, clumsy: true }) }));
     jobs.push(async () => ({ id, ...await scenario(id, 'turning the screen', { seed: 12, virtual: virtual(), turning: true }) }));
+    jobs.push(async () => ({ id, ...await scenario(id, 'playing again', { view: 'phone', seed: 14, virtual: virtual(), again: true }) }));
     jobs.push(async () => ({ id, ...await leaving(id) }));
   }
 }

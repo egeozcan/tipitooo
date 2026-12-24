@@ -29,8 +29,8 @@ export function hush() {
   try { synth?.cancel(); } catch { /* some browsers throw when idle */ }
 }
 
-// Speaks and calls onEnd exactly once.
-export function speak(text, { queue, onEnd }) {
+// Speaks, and calls onEnd when the line is over or onCut when another line took its place.
+export function speak(text, { queue, onEnd, onCut }) {
   if (!synth || muted || !voice) return false;
   if (!queue) hush();
   const mine = current;
@@ -39,7 +39,7 @@ export function speak(text, { queue, onEnd }) {
   u.lang = voice.lang;
   u.rate = 0.95;
   u.pitch = 1.2;
-  u.onend = u.onerror = () => { if (mine === current) onEnd(); };
+  u.onend = u.onerror = () => { if (mine === current) onEnd(); else onCut?.(); };
   try {
     synth.speak(u);
   } catch {

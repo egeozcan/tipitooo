@@ -31,12 +31,16 @@ export class Clock {
   }
 
   // Only for tests with a manual clock: runs the game for `ms` as fast as the machine can.
-  async advance(ms) {
-    for (let left = ms; left > 0 && !this.stopped; left -= 33) {
-      this.step(Math.min(left, 33));
+  advance(ms) { return this.steps(ms, 33); }
+
+  async steps(ms, size) {
+    this.busy = true;
+    for (let left = ms; left > 0 && !this.stopped; left -= size) {
+      this.step(Math.min(left, size));
       // Everything that was waiting for this moment gets its turn before the next step.
       for (let i = 0; i < 60; i++) await null;
     }
+    this.busy = false;
   }
 
   loop(now) {
@@ -51,9 +55,9 @@ export class Clock {
       return;
     }
     // Test runs paint less often and catch up in small steps, so many can share a machine.
-    if (real < 45 && this.last !== null) return;
+    if (this.busy || (real < 45 && this.last !== null)) return;
     this.last = now;
-    for (let left = Math.min(real, 200); left > 0 && !this.stopped; left -= 50) this.step(Math.min(left, 50));
+    this.steps(Math.min(real, 200), 50);
   }
 
   step(real) {

@@ -113,7 +113,7 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
   const input = new Input(stage, clock, {
     sfx: audio.sfx,
     showHint: () => { hideHint(); showHint(); },
-    touched: () => { lastTouch = clock.t; hideHint(); },
+    touched: lifted => { lastTouch = clock.t; if (!lifted) hideHint(); },
   });
   clock.every(400, () => {
     if (won || hint) return;
@@ -129,11 +129,17 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     return new Promise(resolve => {
       if (!alive || !text) return resolve();
       said.push(text);
-      const spoken = speed === 1 && !clock.manual && speech.speak(text, { queue, onEnd: resolve });
       const start = queue ? Math.max(clock.t, sayUntil) : clock.t;
-      sayUntil = start + speech.estimate(text);
-      // With a real voice this is only the safety net.
-      clock.after(sayUntil - clock.t + (spoken ? 4000 : 0), resolve);
+      const due = (sayUntil = start + speech.estimate(text));
+      let cut = false;
+      const spoken = speed === 1 && !clock.manual && speech.speak(text, {
+        queue,
+        onEnd: resolve,
+        onCut: () => { cut = true; if (alive && clock.t >= due) resolve(); },
+      });
+      // Without a voice, or when another line cut this one off, the estimate decides. With one it is only the safety net.
+      clock.after(due - clock.t, () => { if (!spoken || cut) resolve(); });
+      if (spoken) clock.after(due - clock.t + 4000, resolve);
     });
   }
 
@@ -180,7 +186,7 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
 
     // sound
     say,
-    instruction: (text, o) => { instruction = text; return say(text, o); },
+    instruction: (text, o) => { instruction = text; return o?.silent ? Promise.resolve() : say(text, o); },
     sfx: audio.sfx,
     note: audio.note,
     synth: audio.synth,

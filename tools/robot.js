@@ -38,10 +38,10 @@ function hands({ virtual, mouse, speed }) {
     if (!virtual && !midway) return window.__touch(steps.map((p, i) => [i ? 'move' : 'down', p]).concat([['up', steps.at(-1)]]), gap / speed);
     for (const [i, p] of steps.entries()) {
       await touch(i ? 'move' : 'down', p);
-      await pass(gap);
+      if (gap) await pass(gap);
       if (midway && i === steps.length >> 1) await midway();
     }
-    await pass(90);
+    if (gap) await pass(90);
     await touch('up', steps.at(-1));
   }
   return { pass, tap, drag };
@@ -67,8 +67,10 @@ async function getItWrong({ tap, drag, pass }, m) {
   const others = [...document.querySelectorAll('.touch')].map(el => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })
     .filter(p => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && document.elementFromPoint(p.x, p.y)?.closest('.touch'));
   const other = others[Math.floor(r(others.length))] || anywhere();
-  const k = r(4);
+  const k = r(5);
   if (k < 1) await drag([m.points[0], anywhere()], { gap: 12 });
+  // A flick so quick that it begins and ends within one frame.
+  else if (k > 4) await drag([k > 4.5 ? m.points[0] : other, anywhere()], { gap: 0 });
   else if (k < 2) await tap(other);
   else if (k < 3) await drag([other, m.points.at(-1)], { gap: 12 });
   else await drag([other, anywhere(), anywhere()], { gap: 12 });

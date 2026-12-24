@@ -114,7 +114,7 @@ export class Input {
 
   up(e) {
     if (!this.active || e.pointerId !== this.active.id) return;
-    this.hooks.touched();
+    this.hooks.touched(true);
     const a = this.active;
     this.active = null;
     a.up(this.point(e), e.type === 'pointercancel');

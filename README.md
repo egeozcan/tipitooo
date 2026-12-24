@@ -2,13 +2,15 @@
 
 Twenty minigames for children aged four and up, hosted by Tipi the toucan. No reading, no losing, no ads.
 
+Play: https://egeozcan.github.io/tipitooo/
+
 ```
 npm start            # http://localhost:8080
 npm test             # static rules, menu and navigation, then a robot plays every game on every screen size
 ```
 
-It is a static site with no build step and no runtime dependencies: put the folder on any web server
-(GitHub Pages works as is). The tests need [Playwright](https://playwright.dev) (`npm install && npx playwright install chromium`).
+It is a static site with no build step and no runtime dependencies: put the folder on any web server.
+Every push to `main` puts it on GitHub Pages (`.github/workflows/pages.yml`). The tests need [Playwright](https://playwright.dev) (`npm install && npx playwright install chromium`).
 
 - `docs/DESIGN.md`: who the games are for, the rules they follow, the look
 - `docs/KIT.md`: the engine the games are written with

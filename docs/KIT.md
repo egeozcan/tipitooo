@@ -129,6 +129,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 | `kit.instruction(text)` | says it **and** makes it what the voice button repeats. Call it whenever the task changes |
 | `kit.sfx(name, {pitch=1, vol=1})` | `pop tap grab drop boing whoosh ding sparkle splash chomp giggle snore sneeze squeak thud slide click bubble yay toot munch pluck shaker drum hum rustle` |
 | `kit.note(pitch, {ms=300, type='bell', vol=.5, delay=0})` | `'C4'`, `'F#5'` or Hz. Types: `bell marimba flute bass pluck organ choir brass` |
+| `kit.steady({type, pitch, vol})` | a sound that goes on until stopped, for things that follow a finger or grow while held: `const s = kit.steady({ type: 'sine', pitch: 400, vol: .2 }); s.set({ pitch, vol }); s.stop()`. Types: `sine triangle square sawtooth wind`. Always stop it in `up`/`end`; leaving the game also silences it |
 | `kit.synth(({ctx, out, t, noise}) => {…})` | escape hatch: build your own WebAudio sound into `out` starting at time `t`; `noise()` gives a white-noise source node |
 | `kit.progress(done, total)` | the dots at the top |
 | `kit.cheer(text?)` | end of a round: sparkles, jingle, short varied praise. About 1.2 s. Promise |

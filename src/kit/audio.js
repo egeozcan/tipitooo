@@ -4,6 +4,7 @@ let ctx = null;
 let master = null;
 let noiseBuffer = null;
 let muted = false;
+let bus = null; // everything the open game plays, so leaving can silence it at once
 
 const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -48,6 +49,22 @@ export function setMuted(v) {
   if (master) master.gain.setTargetAtTime(v ? 0 : 0.8, ctx.currentTime, 0.02);
 }
 
+const out = () => bus || master;
+
+export function openBus() {
+  if (!ensure()) return;
+  bus = ctx.createGain();
+  bus.connect(master);
+}
+
+export function closeBus() {
+  const old = bus;
+  bus = null;
+  if (!old) return;
+  old.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  setTimeout(() => old.disconnect(), 400);
+}
+
 function noise() {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer;
@@ -59,9 +76,9 @@ export function synth(fn) {
   const c = ensure();
   if (!c || c.state !== 'running' || muted) return;
   try {
-    fn({ ctx: c, out: master, t: c.currentTime + 0.005, noise });
+    fn({ ctx: c, out: out(), t: c.currentTime + 0.005, noise });
   } catch (err) {
-    console.warn('sound failed', err);
+    console.error('sound failed', err);
   }
 }
 
@@ -88,7 +105,7 @@ function tone(t, { type = 'sine', from, to = from, dur = 0.2, vol = 0.4, attack 
     l.start(t);
     l.stop(t + dur + attack + 0.05);
   }
-  o.connect(env(t, vol, attack, dur)).connect(master);
+  o.connect(env(t, vol, attack, dur)).connect(out());
   o.start(t);
   o.stop(t + dur + attack + 0.05);
 }
@@ -102,7 +119,7 @@ function hiss(t, { type = 'bandpass', from, to = from, q = 1, dur = 0.2, vol = 0
   f.frequency.setValueAtTime(from, t);
   if (to !== from) f.frequency.exponentialRampToValueAtTime(Math.max(to, 20), t + dur);
   const e = env(t, vol, attack, dur);
-  n.connect(f).connect(e).connect(master);
+  n.connect(f).connect(e).connect(out());
   n.start(t, Math.random() * 0.5);
   n.stop(t + dur + attack + 0.05);
 }
@@ -164,7 +181,7 @@ function horn(t, f, dur, vol) {
   g.gain.linearRampToValueAtTime(vol, t + 0.03);
   g.gain.setValueAtTime(vol, t + Math.max(dur - 0.02, 0.04));
   g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.08);
-  o.connect(lp).connect(g).connect(master);
+  o.connect(lp).connect(g).connect(out());
   o.start(t);
   o.stop(t + dur + 0.12);
 }
@@ -199,11 +216,50 @@ function sustain(t, type, f, dur, vol, attack = 0.02) {
   g.gain.linearRampToValueAtTime(vol, t + attack);
   g.gain.setValueAtTime(vol, t + Math.max(dur, attack));
   g.gain.linearRampToValueAtTime(0.0001, t + Math.max(dur, attack) + 0.12);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + Math.max(dur, attack) + 0.15);
 }
 
 export function note(pitch, { ms = 300, type = 'bell', vol = 0.5, delay = 0 } = {}) {
   synth(({ t }) => (VOICES[type] || VOICES.bell)(t + delay / 1000, freq(pitch), ms / 1000, vol));
+}
+
+// A sound that goes on until stopped, for things that follow a finger or grow while held.
+// type: any oscillator type, or 'wind' for filtered noise.
+export function steady({ type = 'triangle', pitch = 440, vol = 0.3 } = {}) {
+  const c = ensure();
+  if (!c || c.state !== 'running') return { set() {}, stop() {} };
+  const windy = type === 'wind';
+  const src = windy ? noise() : ctx.createOscillator();
+  const g = ctx.createGain();
+  const f = windy ? ctx.createBiquadFilter() : null;
+  const tuned = windy ? f.frequency : src.frequency;
+  if (windy) {
+    f.type = 'bandpass';
+    f.Q.value = 1.5;
+    src.connect(f).connect(g);
+  } else {
+    src.type = type;
+    src.connect(g);
+  }
+  tuned.value = freq(pitch);
+  g.gain.value = 0;
+  g.gain.setTargetAtTime(vol, c.currentTime, 0.03);
+  g.connect(out());
+  src.start();
+  let done = false;
+  return {
+    set(next) {
+      if (done) return;
+      if (next.pitch !== undefined) tuned.setTargetAtTime(Math.max(freq(next.pitch), 20), c.currentTime, 0.03);
+      if (next.vol !== undefined) g.gain.setTargetAtTime(next.vol, c.currentTime, 0.04);
+    },
+    stop() {
+      if (done) return;
+      done = true;
+      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+      src.stop(c.currentTime + 0.4);
+    },
+  };
 }

@@ -24,9 +24,11 @@ export default async function start(kit) {
   await step(1, done => {
     const s = stage.add(dot(90, color.grape.base), { x: 400, y: 400 });
     let heldFor = 0;
+    let hum = null;
     kit.hold(s, {
-      tick: (dt, held) => { heldFor = held; s.set({ scale: 1 + Math.min(held, 1500) / 3000 }); },
-      end: held => { if (held >= 900 && heldFor > 0) { s.remove(); done(); } },
+      start: () => { hum = kit.steady({ type: 'wind', pitch: 300 }); },
+      tick: (dt, held) => { heldFor = held; hum.set({ pitch: 300 + held, vol: 0.2 }); s.set({ scale: 1 + Math.min(held, 1500) / 3000 }); },
+      end: held => { hum.stop(); if (held >= 900 && heldFor > 0) { s.remove(); done(); } },
     });
     move = () => ({ hold: s, ms: 1100 });
   });

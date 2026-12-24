@@ -22,6 +22,7 @@ function rng(seed) {
 
 // One kit per play. ui: { progress(done, total), won() }
 export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 ** 32) >>> 0 }) {
+  audio.openBus();
   const clock = new Clock(speed);
   const stage = new Stage(root, clock);
   const fx = new Fx(stage, clock);
@@ -177,6 +178,7 @@ export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 *
     sfx: audio.sfx,
     note: audio.note,
     synth: audio.synth,
+    steady: audio.steady,
 
     // effects
     sparkle: (x, y, o) => fx.sparkle(x, y, o),
@@ -226,6 +228,7 @@ export function createKit({ root, id, ui, speed = 1, seed = (Math.random() * 2 *
       clock.stop();
       input.destroy();
       speech.hush();
+      audio.closeBus();
       stage.destroy();
     },
     // For the test robot.

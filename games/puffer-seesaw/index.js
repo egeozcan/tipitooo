@@ -14,9 +14,9 @@ export default async function start(kit) {
   kit.progress(0, DOTS);
   const first = await firstRound(game, cast.first);
   kit.progress(1, DOTS);
-  const second = await secondRound(game, cast.second, first.quiet);
+  const second = await secondRound(game, cast.second, first);
   kit.progress(2, DOTS);
-  const third = await thirdRound(game, cast, second.quiet);
+  const third = await thirdRound(game, cast, second);
   kit.progress(3, DOTS);
   game.play(lastBubble(game));
   await Promise.race([third.quiet, kit.wait(350)]);

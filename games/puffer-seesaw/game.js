@@ -7,9 +7,8 @@ import { createSounds } from './sounds.js';
 import { layoutOf } from './layout.js';
 import { Poff } from './poff.js';
 import { Seesaw } from './seesaw.js';
-import { clamp, lerp } from './spring.js';
+import { clamp, inSteps, lerp } from './spring.js';
 
-const STEP = 8;
 const WIDE_HEAD = 700;
 
 export class Game {
@@ -21,6 +20,7 @@ export class Game {
     this.tremble = 0;
     this.wide = 0; // 1: the camera has glided back for the finale
     this.instruction = '';
+    this.spoken = Promise.resolve(); // until Tipi has ended his last line
     this.friends = [];
     this.rival = null; // whom he compares himself with
     this.rivalEyes = () => (this.rival ? this.rival.eyePoint : { x: this.L.pivot.x + 300, y: this.L.pivot.y });
@@ -90,12 +90,21 @@ export class Game {
   }
   interlude() { return this.play({}); }
 
-  say = (line, ...args) => this.kit.say(Array.isArray(line) ? this.choose(line, ...args) : line);
+  say = (line, ...args) => (this.spoken = this.kit.say(Array.isArray(line) ? this.choose(line, ...args) : line));
   instruct(line) {
     this.instruction = line;
-    return this.kit.instruction(line);
+    return (this.spoken = this.kit.instruction(line));
   }
-  repeatInstruction() { this.kit.say(this.instruction); }
+  // The task is new from now on, but Tipi waits for `quiet` before he says it. A child who has got it by then (`until`)
+  // doesn't need to hear it any more.
+  instructWhen(quiet, line, until) {
+    this.instruction = line;
+    this.kit.instruction(line, { silent: true });
+    let needed = true;
+    until.then(() => { needed = false; });
+    quiet.then(() => { if (needed) this.say(line); });
+  }
+  repeatInstruction() { this.say(this.instruction); }
 
   // --- touches ---
   touchPoff() {
@@ -111,15 +120,17 @@ export class Game {
     if (friend.gone) return;
     friend.bounce();
     friend.play(0.45);
-    if (friend === this.log.friend) this.log.push(-1.6);
+    if (friend === this.log.friend) this.jolt(-1.6);
     this.part.touchFriend?.(friend);
   }
   touchLog() {
     this.kit.sfx('drum', { pitch: 1.4, vol: 0.6 });
     this.log.hopPearl();
-    this.log.push(-0.8);
+    this.jolt(-0.8);
     this.part.touchLog?.();
   }
+  // Her end gets a knock, but a swing or a flight that has begun runs its course.
+  jolt(speed) { if (!this.part.swinging && !this.log.friend?.flight) this.log.push(speed); }
   touchWater(pt) {
     this.kit.ring(pt.x, pt.y);
     this.kit.sfx('bubble', { pitch: this.kit.rand(0.8, 1.3), vol: 0.6 });
@@ -235,11 +246,11 @@ export class Game {
   frame(dt) {
     this.time += dt;
     this.part.step?.(dt);
-    for (let left = dt; left > 0; left -= STEP) {
-      this.log.step(STEP);
-      this.poff.step(STEP);
-      for (const f of this.friends) f.step(STEP);
-    }
+    inSteps(dt, ms => {
+      this.log.step(ms);
+      this.poff.step(ms);
+      for (const f of this.friends) f.step(ms);
+    });
     this.log.reach = this.pearlReach();
     this.log.draw();
     const { x, y } = this.log.log;

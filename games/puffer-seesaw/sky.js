@@ -32,7 +32,7 @@ export class Sky {
     const fish = this.surprisedFish();
     for (const f of this.bySize) f.lookAt(() => poff.eyePoint);
     kit.sfx('slide', { pitch: 0.6 });
-    kit.after(900, () => game.say(LINES.highest));
+    Promise.all([kit.wait(900), game.spoken]).then(() => game.say(LINES.highest));
     const from = { x: bubble.x, y: bubble.y };
     let wet = true;
     await kit.tween(2600, e => {
@@ -93,7 +93,7 @@ export class Sky {
     const { kit, poff } = game;
     const popping = new Popping(this);
     bubble.tappable(() => popping.poke());
-    game.instruct(LINES.pop);
+    game.instructWhen(game.spoken, LINES.pop, popping.done);
     await game.play(popping);
 
     kit.sfx('pop', { pitch: 0.5, vol: 1 });
@@ -128,7 +128,7 @@ export class Sky {
     const { game, bySize } = this;
     const { kit } = game;
     const falls = bySize.map(async (f, i) => {
-      await kit.wait(i * 230);
+      await kit.wait(i * 210);
       const deep = SURFACE + f.height + 90;
       const x = f.x;
       f.flapping = true;
@@ -204,7 +204,7 @@ export class Sky {
     kit.sfx('splash', { pitch: 0.8 });
     poff.moveTo(game.layers.front);
     poff.setFace('smile', 'open');
-    await poff.fly({ to: () => ({ x: whale.x, y: whale.top - 128 + Math.sin(game.time / 160) * 6 }), ms: 620, height: 0, bend: k => k * k });
+    await poff.fly({ to: () => ({ x: whale.x, y: whale.top - 128 + Math.sin(game.time / 160) * 6 }), ms: 560, height: 0, bend: k => k * k });
     poff.glued = true;
     poff.squash.push(-3);
     kit.sfx('boing', { pitch: 1.4 });

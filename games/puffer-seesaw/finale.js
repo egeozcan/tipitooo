@@ -32,8 +32,9 @@ export class Finale {
   async everybodyOn() {
     const { game } = this;
     this.wideShot();
-    game.instruct(LINES.everybody);
-    await game.play(new Boarding(game, this));
+    const boarding = new Boarding(game, this);
+    game.instructWhen(game.spoken, LINES.everybody, boarding.done);
+    await game.play(boarding);
   }
 
   // storey 0 is the first friend on the whale's head. The tower never leans; its storeys only slide after each other.
@@ -117,7 +118,6 @@ export class Finale {
     const bubble = (this.bubble = bubbles.blow());
     this.radius = this.height / 2;
     const tone = sounds.blowing(280);
-    let last = 0;
     let inside = 0; // 0: they still sit where they sat, 1: they float in the bubble
     poff.setFace('blow', 'squeeze');
     poff.lookAt(null);
@@ -142,8 +142,7 @@ export class Finale {
       const free = Math.min(1, k / 0.55);
       bubble.x = lerp(lips.x + r * 0.9, bigBubble.x, free * free * (3 - 2 * free));
       bubble.y = lerp(lips.y - r * 0.2, bigBubble.y, free * free * (3 - 2 * free));
-      tone.set(k, k * BLOWING - last);
-      last = k * BLOWING;
+      tone.set(k, k * BLOWING);
       if (k > 0.62) inside = Math.min(1, (k - 0.62) / 0.38);
       if (k > 0.5) game.log.goal = lerp(0, 0.3, (k - 0.5) * 2);
     }, 'inOut');
@@ -189,7 +188,7 @@ export class Finale {
     const { game, bubble } = this;
     const { kit, poff, log } = game;
     const duck = new Duck(game);
-    kit.after(LIFTING, () => { if (!duck.ducked) game.instruct(LINES.waitForPoff); });
+    game.instructWhen(Promise.all([kit.wait(LIFTING), game.spoken]), LINES.waitForPoff, duck.pressed);
     poff.longing = true;
     await game.play(duck);
     poff.longing = false;
@@ -226,31 +225,33 @@ function sitOnTop(poff, bubble) {
   poff.sit(() => ({ x: bubble.x, y: bubble.top + 6 }), { glued: true });
 }
 
-// The ride with a tower on one end: every thump of the whale's end throws the next friend on her head.
+// The ride with a tower on one end: every push makes her end thump on the sand, and the thump throws the next friend on
+// her head. One push, one thump, one friend, whatever the fingers do meanwhile.
 class Boarding extends Ride {
   constructor(game, finale) {
-    super(game, finale.whale, [1, 1, 1, 1]);
+    super(game, finale.whale, finale.cast.map(() => 1));
     this.finale = finale;
+    this.thumped = true; // in this push
+    this.inTheAir = false;
     game.log.swingTo(0);
   }
 
   get aboard() { return this.finale.tower.length; }
   get goal() { return -0.25 * this.aboard; }
 
+  // Her side is the whale with everybody on her head.
+  touchFriend() { this.push(1); }
+
   swing(way, phase) {
+    if (phase === 'first') this.thumped = false;
+    else if (this.way < 0) this.thump(); // her half is over: now at the latest
     super.swing(way, phase);
-    this.thumped = false;
     // Every friend makes it harder for Poff to bring them up.
     if (way > 0) this.game.log.swingTo(1 - 0.35 * this.aboard);
     this.last = false;
   }
 
-  step(dt) {
-    super.step(dt);
-    if (this.way < 0 && !this.thumped && this.phase !== 'ready' && this.phaseFor > 560) this.thump();
-  }
-
-  sand(side) { if (side < 0 && this.phase !== 'ready' && this.phase !== 'over') this.thump(); }
+  sand(side) { if (side < 0 && this.way < 0) this.thump(); }
 
   thump() {
     if (this.thumped) return;
@@ -258,16 +259,14 @@ class Boarding extends Ride {
     this.game.kit.sfx('thud', { pitch: 0.5, vol: 0.8 });
     this.game.tremble = 1.5;
     this.finale.jolt();
-    this.flying = this.finale.board();
+    this.inTheAir = true;
+    this.finale.board().finally(() => { this.inTheAir = false; });
   }
 
-  // Counts only once the friend has landed.
-  async counted() {
-    if (this.counting) return;
-    this.counting = true;
-    await this.flying;
-    this.counting = false;
-    this.game.log.goal = this.goal;
+  // Asked in every frame once the swing is over. The push counts as soon as the friend has landed.
+  counted() {
+    this.thump();
+    if (this.inTheAir) return;
     super.counted();
     this.game.log.goal = this.goal;
     this.friend.calm = false;
@@ -331,9 +330,11 @@ class Duck {
     this.waited = 0;
     this.ducked = 0;
     this.done = new Promise(resolve => { this.resolve = resolve; });
+    this.pressed = new Promise(resolve => { this.press = resolve; });
   }
   touch() {
     if (this.ducked) return;
+    this.press();
     const { poff, kit } = this.game;
     poff.longing = false;
     poff.setFace('shut', 'wide');

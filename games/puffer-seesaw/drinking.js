@@ -171,7 +171,7 @@ export class Filling extends Drinking {
 
   lift(ms) {
     this.taps = ms < 220 ? this.taps + 1 : 0;
-    if (this.opening && this.taps === 4) this.game.kit.say(LINES.keepHolding);
+    if (this.opening && this.taps === 4) this.game.say(LINES.keepHolding);
     if (this.state !== 'fill') return;
     const seen = this.sizeSeen / this.friend.S;
     if (ms >= LONG_TOUCH && this.q >= FITS.from && seen <= FITS.to) this.fits();
@@ -213,7 +213,7 @@ export class Filling extends Drinking {
       this.friend.calm = false;
       this.friend.takePose('up');
       this.friend.react({ mouth: 'open', eyes: 'wide' }, 900);
-      if ((this.teach || this.misses) && !this.opening) this.game.kit.say(LINES.now);
+      if ((this.teach || this.misses) && !this.opening) this.game.say(LINES.now);
     }
   }
 
@@ -297,7 +297,7 @@ export class Filling extends Drinking {
   offerHelp() {
     if (!this.help || this.opening || this.dotted) return;
     this.dotted = this.game.bubbles.dotted(this.friend);
-    this.game.kit.instruction(LINES.fill);
+    this.game.instructWhen(this.game.spoken, LINES.fill, this.done);
   }
 
   async bigger() {
@@ -314,7 +314,8 @@ export class Filling extends Drinking {
     log.push(3);
     kit.sfx('boing', { pitch: friend.spec.ping });
     friend.play();
-    kit.say(fingerStays || friend.kind === 'whale' ? LINES.up(friend.name) : LINES.upAgain(friend.name));
+    const helpIsNext = this.misses === 1; // then Tipi has something else to say
+    this.game.say(fingerStays || helpIsNext || friend.kind === 'whale' ? LINES.up(friend.name) : LINES.upAgain(friend.name));
     poff.lookAt(() => friend.middle);
     await friend.ping(clamp((q - 1) / 0.4, 0.3, 1));
     this.game.bomp(friend);

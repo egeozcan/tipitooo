@@ -3,7 +3,6 @@
 import { spring } from './spring.js';
 
 const GRAVITY = 3400;
-const STEP = 8;
 
 export class Rider {
   constructor(S) {
@@ -25,6 +24,7 @@ export class Rider {
   sit(where, { glued = false } = {}) {
     this.ground = where;
     this.glued = glued;
+    this.flight?.done(false); // nobody waits for a landing that never comes
     this.flight = null;
     this.settle();
   }
@@ -57,7 +57,7 @@ export class Rider {
     return flight.landed;
   }
 
-  step(ms = STEP) {
+  step(ms) {
     this.squash.step(ms);
     this.lean.step(ms);
     if (this.flight) this.stepFlight(ms);

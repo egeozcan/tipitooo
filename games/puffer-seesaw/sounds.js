@@ -90,14 +90,12 @@ export function createSounds(kit) {
     },
     bomp: S => kit.sfx('drum', { pitch: Math.max(0.35, Math.min(1.6, 100 / S)), vol: 0.9 }),
     thud: (S, vol) => kit.sfx('thud', { pitch: Math.max(0.4, Math.min(1.7, 100 / S)), vol }),
-    // Breathing out: a tone that sinks while the bubble grows. `set(k)` from 0 to 1.
+    // Breathing out: a tone that sinks while the bubble grows. k: how far, from 0 to 1. time: ms since he began.
     blowing(S) {
       const tone = kit.steady({ type: 'sine', pitch: 700, vol: 0.22 });
       const low = 60 + 6000 / S;
-      let time = 0;
       return {
-        set(k, dt) {
-          time += dt;
+        set(k, time) {
           tone.set({ pitch: 700 * (low / 700) ** k * (1 + 0.04 * Math.sin((time / 1000) * 7 * Math.PI * 2)), vol: 0.2 + 0.1 * k });
         },
         stop() { tone.stop(); },

@@ -5,8 +5,8 @@ const LONGEST_PUSH = 3000;
 const BY_THEMSELVES = 2500;
 
 export class Ride {
-  // tilts: how far each push swings. The last push throws the friend into the air.
-  constructor(game, friend, tilts) {
+  // tilts: how far each push swings. One, two, THREE: the last push throws the friend into the air.
+  constructor(game, friend, tilts = [0.6, 0.8, 1]) {
     Object.assign(this, { game, friend, tilts });
     this.pushes = 0;
     this.phase = 'ready';
@@ -17,13 +17,14 @@ export class Ride {
   }
 
   get firstHalf() { return this.game.log.heavy ? 500 : 400; }
+  get swinging() { return this.phase !== 'ready'; }
 
   touch() { this.push(-1); }
   touchFriend(friend) { if (friend === this.friend) this.push(1); }
   touchLog() { this.push(1); }
 
   push(side, byFinger = true) {
-    if (this.phase !== 'ready') {
+    if (this.swinging) {
       this.game.kit.sfx('squeak', { pitch: this.game.kit.rand(1, 1.6), vol: 0.4 });
       this.game.log.hopPearl();
       return;

@@ -1,3 +1,12 @@
+const LONGEST_STEP = 9; // ms
+
+// Springs and falls go wrong in long steps, so a frame is cut into short, equal ones. Together they are exactly as long
+// as the frame: whatever the screen's refresh rate, everything takes the time it should.
+export function inSteps(dt, step) {
+  const n = Math.ceil(dt / LONGEST_STEP);
+  for (let i = 0; i < n; i++) step(dt / n);
+}
+
 // A damped spring that comes to rest at `goal`. Push it to make it swing.
 export function spring({ stiffness = 180, damping = 10, value = 0 } = {}) {
   return {
@@ -9,11 +18,11 @@ export function spring({ stiffness = 180, damping = 10, value = 0 } = {}) {
     push(speed) { this.speed += speed; },
     set(v) { this.value = this.goal = v; this.speed = 0; },
     step(dt) {
-      for (let left = dt; left > 0; left -= 8) {
-        const s = Math.min(8, left) / 1000;
+      inSteps(dt, ms => {
+        const s = ms / 1000;
         this.speed += (this.stiffness * (this.goal - this.value) - this.damping * this.speed) * s;
         this.value += this.speed * s;
-      }
+      });
       return this.value;
     },
   };

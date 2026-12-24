@@ -5,8 +5,7 @@ import { clamp } from './spring.js';
 const RAD = Math.PI / 180;
 const LEVEL_DEGREES = 1.5;
 const PEARL = 20;
-const STEP = 8; // ms between two calls of step()
-const REMEMBERED = 40;
+const REMEMBERED = 300; // ms
 
 export class Seesaw {
   constructor(game, layer) {
@@ -26,7 +25,8 @@ export class Seesaw {
     this.levelFor = 0;
     this.home = true; // the pearl lies in its dish
     this.reach = [-150, 150]; // how far it can roll before it bumps into somebody
-    this.past = [];
+    this.past = []; // how it lay a moment ago: { at, tilt }, oldest first
+    this.time = 0;
     this.onSand = () => {};
     this.onTing = () => {};
   }
@@ -61,12 +61,13 @@ export class Seesaw {
         this.onSand(side, hit);
       }
     }
-    this.past.push(this.tilt);
-    if (this.past.length > REMEMBERED) this.past.shift();
+    this.time += ms;
+    this.past.push({ at: this.time, tilt: this.tilt });
+    while (this.time - this.past[0].at > REMEMBERED) this.past.shift();
     this.stepPearl(ms, s);
   }
 
-  tiltAgo(ms) { return this.past[Math.max(0, this.past.length - 1 - Math.round(ms / STEP))] ?? this.tilt; }
+  tiltAgo(ms) { return this.past.find(p => p.at >= this.time - ms)?.tilt ?? this.tilt; }
 
   stepPearl(ms, s) {
     const degrees = this.tilt * this.game.L.tilt;

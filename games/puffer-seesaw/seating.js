@@ -5,6 +5,11 @@ import { LINES } from './lines.js';
 import { TINY } from './poff.js';
 import { tiltFor } from './drinking.js';
 
+const BLOWING = 800;
+const RISING = 3400;
+const CLEAR = 250; // so long after the bubble has closed, whoever dives in now finds the seat empty
+const smooth = k => k * k * (3 - 2 * k);
+
 export const friendSeat = (game, friend) => () => {
   const { L, log } = game;
   const seat = seatAt(L, 1, log.tilt);
@@ -49,7 +54,8 @@ function toss(game, S) {
 }
 
 // Poff can't hold his laugh: everything he drank comes out as one bubble, exactly as big as he was.
-// Resolves when the bubble is off his lips; the friend floats away meanwhile.
+// Resolves when the bubble is off his lips; the friend floats away meanwhile. `clear`: a promise for the moment from
+// which the next one may come.
 export async function breatheOut(game, friend) {
   const { kit, poff, log, bubbles, sounds } = game;
   kit.cheer(game.choose(LINES.bubble, friend.name));
@@ -64,22 +70,23 @@ export async function breatheOut(game, friend) {
   poff.lookAt(() => bubble);
   poff.setFace('blow', 'squeeze');
   log.friend = null;
-  await kit.tween(800, (e, k) => {
+  await kit.tween(BLOWING, (e, k) => {
     poff.S = from + (TINY - from) * e;
     bubble.resize(8 + (rx + 4) * e, 8 + (ry + 4) * e);
     bubble.x = poff.lips.x + bubble.rx * 0.8 * e + 10;
     bubble.y = poff.lips.y - bubble.ry * 0.35 * e;
-    tone.set(k, 16);
+    tone.set(k, k * BLOWING);
   }, 'inOut');
   tone.stop();
   kit.sfx('bubble', { pitch: Math.max(0.4, 60 / from) });
   bubble.squash.push(1.6);
   poff.setFace('smile', 'open');
   poff.react({ mouth: 'smile', eyes: 'beam' }, 900);
-  floatAway(game, friend, bubble);
+  const closed = swallow(game, friend, bubble);
+  return { clear: closed.then(() => kit.wait(CLEAR)) };
 }
 
-async function floatAway(game, friend, bubble) {
+async function swallow(game, friend, bubble) {
   const { kit, log, poff } = game;
   const from = { x: bubble.x, y: bubble.y };
   friend.lookAt(() => bubble);
@@ -106,12 +113,18 @@ async function floatAway(game, friend, bubble) {
   bubble.tappable(() => popFriendBubble(game, bubble));
   game.leaving = bubble;
   kit.after(700, () => { friend.waving = true; friend.takePose('open'); friend.mood = { mouth: 'smile', eyes: 'open' }; });
+  floatAway(game, friend, bubble);
+}
 
+// The log, rid of the weight, tosses the bubble off the seat. Then it takes its time.
+async function floatAway(game, friend, bubble) {
+  const { kit, poff } = game;
   const start = { x: bubble.x, y: bubble.y };
-  const sky = -bubble.ry * 2 - 260;
-  await kit.tween(3400, (e, k) => {
+  const toss = 140;
+  const way = start.y - toss + bubble.ry * 2 + 260;
+  await kit.tween(RISING, (e, k) => {
     if (bubble.popped) return;
-    bubble.y = start.y + (sky - start.y) * k ** 1.7;
+    bubble.y = start.y - toss * smooth(Math.min(1, (k * RISING) / 600)) - way * k ** 1.1;
     bubble.x = start.x + Math.sin(k * 7) * 26;
   }, 'linear');
   if (bubble.popped) return;

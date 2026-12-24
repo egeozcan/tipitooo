@@ -60,7 +60,7 @@ export async function playFinale(kit, world) {
     play.ready = false;
     dog.stopAll('asleep');
     dog.ctl.enabled = false;
-    touch.down = p => { if (onDog(p)) mumble(); };
+    touch.down = mumble; // everything else answers for itself, so what comes here has touched him
     await coldStart();
     await flop();
     await timeToGuess();
@@ -135,7 +135,6 @@ export async function playFinale(kit, world) {
     dog.dressLoads();
     leanIn(0);
   }
-  function onDog(p) { return Math.abs(p.x - sprite.x) < 190 && p.y > sprite.y - 130 && p.y < sprite.y + 140; }
   function kick() {
     rig.dreams = 1.6;
     kit.after(420, () => { rig.dreams = state === 'bloom' ? 0.5 : 0; });
@@ -157,7 +156,6 @@ export async function playFinale(kit, world) {
     sprite.hit(180);
     // Lies over him and his neighbours, so the outermost buds are as easy to reach as the others.
     const blanket = stage.add('<rect x="-235" y="-210" width="470" height="370" rx="90" fill="transparent"/>', { layer: 'front', x: sprite.x, y: sprite.y });
-    const onBlanket = p => Math.abs(p.x - sprite.x) < 235 && p.y > sprite.y - 210 && p.y < sprite.y + 160;
     let since = 0;
     return new Promise(done => {
       const stop = kit.frame(dt => {
@@ -167,12 +165,12 @@ export async function playFinale(kit, world) {
         if (nextBud()) return;
         stop();
         blanket.remove();
-        touch.down = p => { if (onDog(p)) tickle(); else farm.onTouch(p); };
+        touch.down = tickle;
         touch.move = null;
         kit.wait(500).then(done);
       });
       let last = null;
-      touch.down = p => { last = p; if (onBlanket(p)) openBud(nearest(p, 120) || nextBud()); else farm.onTouch(p); };
+      touch.down = p => { last = p; openBud(nearest(p, 120) || nextBud()); };
       touch.move = p => {
         if (last && kit.near(p, last, 34)) return;
         last = p;
@@ -284,6 +282,7 @@ export async function playFinale(kit, world) {
   }
   // Total silence. Then the nose alone: pip. pip. pip.
   async function holdBreath() {
+    touch.down = pip;
     rig.strike('brace');
     rig.face('open', 'shut');
     await sprite.to(layout.clampNap(sprite), 180, 'in');
@@ -293,7 +292,6 @@ export async function playFinale(kit, world) {
     wim.hide(true);
     farm.hen.awake(true);
     guests.all.forEach(g => !g.hidden && g.slot.thing.react(500, k => ({ rot: Math.sin(k * Math.PI) * 4 }), 'settle'));
-    touch.down = pip;
     await kit.wait(520);
     for (let i = 0; i < 3; i++) { pip(); await kit.wait(133); }
   }
@@ -391,7 +389,8 @@ export async function playFinale(kit, world) {
     touch.down = big.poke;
     touch.move = big.follow;
     await big.enough();
-    touch.down = touch.move = null;
+    touch.move = null;
+    touch.down = () => { rig.squish.v = 4; kit.sfx('boing', { pitch: 1.2 }); };
     enter('after');
     shield.remove();
     kit.sfx('whoosh', { pitch: 0.7 });
@@ -410,6 +409,7 @@ export async function playFinale(kit, world) {
     sprite.set({ ...layout.home(), rot: 0 });
     dog.stopAll('sit');
     dog.sit();
+    dog.enchanted = true; // no ear over his face in the last picture
     rig.face('wide', 'oh');
     rig.wag = 1;
     rig.breath = 1;
@@ -431,6 +431,7 @@ export async function playFinale(kit, world) {
     voice.speak('say', LINES.end);
     guests.all.forEach((g, i) => kit.after(300 + i * 220, () => { if (!g.hidden) g.sprite.hop(g.sprite.x, g.sprite.y, 260, 50); g.touch(); }));
     dog.stareAt = null;
+    touch.down = null;
     rig.look(-1, -0.2);
     kit.after(700, () => rig.look(1, -0.2));
     kit.after(1300, () => { rig.look(0, 0); rig.face('happy', 'grin'); rig.spinTail = 1; dog.ruff(); });

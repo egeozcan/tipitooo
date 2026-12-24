@@ -13,6 +13,7 @@ const PLINKS = ['C5', 'D5', 'E5', 'G5', 'A5'];
 export function createDog(kit) {
   const { stage, color } = kit;
   const shadow = stage.add(kit.art.shadow(104, 20), { layer: 'back' });
+  shadow.el.setAttribute('pointer-events', 'none');
   const sprite = stage.add('', { layer: 'main' });
   const rig = createRig(kit, sprite);
   stage.defs('<clipPath id="soggy-dog-waterline"><path/></clipPath>');
@@ -23,7 +24,7 @@ export function createDog(kit) {
     loads: { water: 0, seeds: false, sun: false },
     leftovers: { seeds: 0, water: false },
     shake: null, held: false, lifted: false, moved: 0, finger: null, spot: null, bathed: 0,
-    stareAt: null, dizzySoon: false,
+    stareAt: null, dizzySoon: false, enchanted: false, // enchanted: he has a garden to look at and is never bored again
     hooks: {}, // set by the game
     update, hop, travelTo, shakeHere, bathe, sit, take, load, thrill, stopAll, ruff: () => ruff(kit),
     get carrying() { return dog.loads.water > 0 || dog.loads.seeds || dog.loads.sun; },
@@ -431,7 +432,7 @@ export function createDog(kit) {
     if (dog.mode === 'bath') bathing(dt, t);
     else if (sprite.rot && dog.mode !== 'antic' && dog.mode !== 'dizzy') sprite.set({ rot: Math.abs(sprite.rot) < 0.5 ? 0 : sprite.rot * 0.8 });
     if (dog.mode === 'hold') { hummed += dt; if (hummed > 1500) { hummed = 0; kit.sfx('hum', { pitch: 1.4, vol: 0.4 }); } }
-    if (dog.mode === 'sit' && !dog.held) { idleFor += dt; if (idleFor > 5000) { idleFor = -4000; offerEar(); } }
+    if (dog.mode === 'sit' && !dog.held && !dog.enchanted) { idleFor += dt; if (idleFor > 5000) { idleFor = -4000; offerEar(); } }
     if (dog.held && dog.mode === 'sit') idleFor = 0;
     ooze(dt);
     if (!dog.shake) gaze();

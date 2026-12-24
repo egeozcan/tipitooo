@@ -275,6 +275,10 @@ export function createPlay(kit, world) {
     const p = layout.seeds();
     for (let i = 0; i < 4; i++) spray.launch({ kind: 'seeds', from: { x: p.x + kit.rand(-40, 40), y: p.y - 30 }, to: { x: p.x + kit.rand(-100, 100), y: p.y + kit.rand(0, 24) }, delay: i * 30, ms: 380, high: 70, size: 0.6 });
   };
+  // A touch on soil or grass: three bits hop up round the finger.
+  farm.crumbs = (p, kind) => {
+    for (let i = 0; i < 3; i++) spray.launch({ kind, from: { x: p.x + (i - 1) * 16, y: p.y }, to: { x: p.x + (i - 1) * kit.rand(46, 74), y: p.y + kit.rand(4, 26) }, delay: i * 25, ms: 360, high: kit.rand(70, 110), size: kit.rand(0.75, 1), spin: (i - 1) * 0.7 });
+  };
   dog.hooks.lastDrop = p => spray.launch({ kind: 'water', from: p, to: { x: p.x + 60, y: p.y + 120 }, ms: 300, high: 40, size: 0.5 });
 
   // --- the POOF and after ---

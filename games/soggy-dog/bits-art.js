@@ -12,7 +12,11 @@ export const sunArt = ({ color, art }) => `<circle r="27" fill="${color.sun.ligh
 export const dustArt = ({ color, mix }) => `<circle r="15" fill="${mix(color.sand.base, color.cocoa.light, 0.25)}" opacity=".85"/><circle cx="-4" cy="-4" r="9" fill="${color.sand.light}" opacity=".7"/>`;
 const splatArt = ({ color }) => `<path d="M-30 0C-22-12-8-6 0-14C8-6 24-12 30 0C20 10-20 10-30 0Z" fill="${color.lagoon.light}"/>`;
 
-export const flyers = kit => ({ water: dropArt(kit), seeds: seedArt(kit), sun: sunArt(kit), dust: dustArt(kit), splat: splatArt(kit) });
+// What a finger digs up: a crumb of soil, or a blade of grass where the ground is green already.
+const clodArt = ({ color, mix }) => `<path d="M-17 5C-19-7-8-15 2-13C13-13 19-3 16 6C12 14-12 15-17 5Z" fill="${color.cocoa.base}"/><path d="M-15 3C-16-7-7-13 1-11C8-11 11-5 9 1C4 8-11 9-15 3Z" fill="${mix(color.cocoa.light, color.cocoa.base, 0.35)}"/>`;
+const bladeArt = ({ color }) => `<path d="M-4 18C-12 2-8-14 4-24C12-12 10 6 4 18Z" fill="${color.leaf.base}"/><path d="M-4 18C-12 2-8-14 4-24C1-10 0 4 0 18Z" fill="${color.lime.base}"/>`;
+
+export const flyers = kit => ({ water: dropArt(kit), seeds: seedArt(kit), sun: sunArt(kit), dust: dustArt(kit), splat: splatArt(kit), clod: clodArt(kit), blade: bladeArt(kit) });
 
 // --- the six flowers, about 70 wide, centred on 0,0 ---
 const petals = (n, d, fill, turn = 0) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${(i * 360) / n + turn})" d="${d}" fill="${fill}"/>`).join('');

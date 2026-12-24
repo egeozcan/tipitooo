@@ -19,15 +19,24 @@ export function createFarm(kit, layout) {
   const [barnyard, behind, far, meadow, near, garden, front] = Array.from({ length: 7 }, () => sheet());
   const layers = { behind, far, meadow, near, garden, front };
 
-  const farm = { layers, props: [], spots: {}, onTouch: null, ground: null };
+  const farm = { layers, props: [], spots: {}, onTouch: null };
   let volume = 1;
   const sfx = (name, o = {}) => kit.sfx(name, { ...o, vol: (o.vol ?? 1) * volume });
 
   kit.tap(land, pt => {
-    const sky = pt.y < layout.horizon() - 6;
-    if (sky) { wind(kit); kit.puff(pt.x, pt.y, { n: 5 }); } else { sfx('rustle'); kit.puff(pt.x, pt.y, { n: 4, color: color.sand.base }); farm.ground?.(pt); }
+    if (pt.y > layout.horizon() - 6) { farm.dig(pt); return; }
+    wind(kit);
+    kit.puff(pt.x, pt.y, { n: 5 });
     farm.onTouch?.(pt);
   });
+  // Bare ground, the patch too: it rustles, puffs in its own colour, and a few crumbs or blades hop up.
+  farm.dig = (pt, soil = false) => {
+    const green = farm.isGreen(pt);
+    sfx('rustle');
+    kit.puff(pt.x, pt.y, { n: 4, color: green ? color.leaf.light : soil ? mix(color.cocoa.light, color.sand.base, 0.6) : color.sand.base });
+    if (green || soil) farm.crumbs?.(pt, green ? 'blade' : 'clod');
+    farm.onTouch?.(pt);
+  };
 
   // prop: { sprite, spot(): where blobs land, touch(pt), splat(kind) }
   function prop(sprite, { hit, dy = 0, touch, splat = touch }) {
@@ -128,16 +137,25 @@ export function createFarm(kit, layout) {
     const egg = { kind: what, sprite: thing, tucked: false };
     eggs.push(egg);
     const [sound, pitch] = LOST_SOUND[what];
+    const speak = () => sfx(sound, { pitch, vol: what === 'trumpet' ? 0.4 : 0.8 });
+    let rest = 900; // how long it still lies there; whoever plays with it gets a little more
+    kit.tap(thing, pt => {
+      speak();
+      thing.react(460, k => ({ y: -Math.sin(k * Math.PI) * (egg.tucked ? 10 : 44), rot: Math.sin(k * Math.PI * 4) * 16 * (1 - k) }), 'settle');
+      if (egg.tucked) henTouch(); else rest = Math.max(rest, 700);
+      farm.onTouch?.(pt);
+    }, { hit: 65 });
     thing.to({ scale: 1 }, 200);
-    const side = kit.chance(0.5) ? 1 : -1;
-    await thing.hop(from.x + side * 165, Math.min(from.y + 95, stage.h - 50), 380, 130);
-    sfx(sound, { pitch, vol: what === 'trumpet' ? 0.4 : 0.8 });
-    await kit.wait(900);
+    const [side, spot] = besideHim(from);
+    await thing.hop(spot.x, spot.y, 380, 130);
+    speak();
+    for (; rest > 0; rest -= 100) await kit.wait(100);
     const roll = kit.tween(700, k => thing.set({ rot: 360 * 2 * k * -side }), 'inOut');
     const at = eggSpot(eggs.indexOf(egg));
     await thing.to({ x: at.x, y: at.y + 60 }, 650, 'inOut');
     await roll;
     egg.tucked = true;
+    thing.hitEl.setAttribute('r', 30); // the hen and her hat want to be touched, too
     thing.set({ rot: 0 });
     thing.hop(at.x, at.y, 260, 60);
     await hen.to({ y: henY() - 40 }, 220);
@@ -145,6 +163,14 @@ export function createFarm(kit, layout) {
     henTouch();
     return what;
   };
+  // To his left or right, where a child can see it and grab it: in the picture, and in front of the patch, not under it.
+  function besideHim(from) {
+    const side = kit.shuffle([-1, 1]).find(s => from.x + s * 165 > 60 && from.x + s * 165 < stage.w - 60) || 1;
+    const p = { x: from.x + side * 165, y: Math.min(from.y + 95, stage.h - 50) };
+    const patch = layout.patch();
+    if (layout.onPatch(p, 30)) p.y = patch.y + patch.h + 48;
+    return [side, p];
+  }
   const hatTop = () => { const c = layout.scarecrow(); return { x: c.x + 2, y: c.y - 240 }; };
   const eggSpot = i => { const h = hatTop(); return { x: h.x + [0, -26, 26, -8, 18, -20][i], y: h.y - 14 - Math.floor(i / 1) * 9 }; };
   const henY = () => hatTop().y - (eggs.filter(e => e.tucked).length ? 16 + eggs.filter(e => e.tucked).length * 9 : 0);
@@ -226,7 +252,7 @@ export function createFarm(kit, layout) {
     async perform() { heap.react(500, k => ({ sy: 1 + Math.sin(k * Math.PI) * 0.18, y: -Math.sin(k * Math.PI) * 10 }), 'settle'); farm.scatter(); sfx('shaker', { vol: 0.5 }); },
   });
   addHit(sack, -30, 90);
-  kit.tap(sack, () => farm.spots.seeds.touch());
+  kit.tap(sack, pt => { farm.spots.seeds.touch(); farm.onTouch?.(pt); });
   farm.openSack = async () => {
     const s = farm.spots.seeds;
     sfx('pluck', { pitch: 1.6 });
@@ -272,7 +298,7 @@ export function createFarm(kit, layout) {
         cloud.squash();
         sfx('squeak', { pitch: 0.7, vol: 0.5 });
         [-30, 0, 30].forEach((dx, i) => kit.after(i * 90, () => farm.rain?.({ x: cloud.x + dx, y: cloud.y + 30 })));
-      } else if (!farm.cloud.busy) { sfx('boing'); cloud.squash(); }
+      } else { sfx('boing', farm.cloud.busy ? { pitch: 1.5 } : {}); cloud.squash(); }
     },
   });
   cloud.breathe(0.05, 3200);
@@ -321,6 +347,7 @@ export function createFarm(kit, layout) {
     const g = greenGoal(i);
     for (const [k, v] of Object.entries({ cx: g.x, cy: g.y, rx: g.rx * greens[i], ry: g.ry * greens[i] })) e.setAttribute(k, v.toFixed(0));
   }
+  farm.isGreen = p => greens.some((k, i) => { const g = greenGoal(i); return k > 0 && Math.hypot((p.x - g.x) / g.rx, (p.y - g.y) / g.ry) < k; });
   farm.green = (i, ms = 700) => kit.tween(ms, k => { greens[i] = k; paintGreen(i); }, i === 3 ? 'inOut' : 'back');
   farm.clearSky = k => {
     stage.defsEl.querySelector('.sky-top').setAttribute('stop-color', mix(mix('#9AD4F2', color.sand.base, 0.55), '#7CC9F4', k));

@@ -5,10 +5,10 @@ export function createLayout(kit) {
     landscape: [[680, 520], [880, 475], [1080, 520]],
     portrait: [[160, 520], [400, 520], [640, 520]],
   };
-  const shaking = { landscape: [[660, 674], [860, 674], [1010, 674], [900, 580]], portrait: [[190, 704], [400, 704], [610, 704], [400, 580]] };
+  const shaking = { landscape: [[660, 674], [860, 674], [960, 674], [900, 580]], portrait: [[235, 704], [400, 704], [560, 704], [400, 580]] };
   const pair = ([x, y]) => ({ x, y });
 
-  return {
+  const layout = {
     horizon: () => kit.pos(270, 250),
     fence: () => kit.pos(285, 265),
     barn: at([1010, 266], [610, 246]),
@@ -20,7 +20,7 @@ export function createLayout(kit) {
     beam: () => kit.pos(330, 130),
     home: at([430, 530], [400, 840]),
     slot: i => pair(kit.pos(slots.landscape, slots.portrait)[i]),
-    // Where he stands to shake for each round.
+    // Where he stands to shake for each round: beside the outer plants, so that a soaked dog and his POOF stay in the picture.
     shaking: round => pair(kit.pos(shaking.landscape, shaking.portrait)[round]),
     strip: at([900, 700], [400, 690]),
     stripSize: () => kit.pos({ w: 540, h: 130 }, { w: 680, h: 110 }),
@@ -28,6 +28,10 @@ export function createLayout(kit) {
     // Wim's two holes, in the front row of the patch; for the strip he sits right behind it.
     wim: i => ({ x: pair(kit.pos(slots.landscape, slots.portrait)[i > 2 ? 1 : i]).x - 42, y: i > 2 ? 618 : 652 }),
     patch: () => kit.pos({ x: 565, y: 420, w: 630, h: 248 }, { x: 40, y: 446, w: 720, h: 222 }),
+    onPatch: (p, room = 0) => {
+      const { x, y, w, h } = layout.patch();
+      return p.x > x - room && p.x < x + w + room && p.y > y - room && p.y < y + h + room;
+    },
     inPatchZone: p => kit.pos(p.x >= 560, p.y <= 740),
     // He never ends up under a button or half off the screen.
     clamp(p, wide = 120) {
@@ -39,4 +43,5 @@ export function createLayout(kit) {
       return { x: Math.max(x0, Math.min(x1, p.x)), y: Math.max(y0, Math.min(y1, p.y)) };
     },
   };
+  return layout;
 }

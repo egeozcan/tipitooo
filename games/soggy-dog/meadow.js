@@ -21,7 +21,7 @@ export function createMeadow(kit, layout, farm) {
       const dx = x - s.x, dy = (y - s.y) * 1.6, d = Math.hypot(dx, dy) || 1;
       if (d < 165) { x = s.x + (dx / d) * 170; y = s.y + (dy / d) * 106; }
     }
-    if (x > patch.x - 10 && x < patch.x + patch.w + 10 && y > patch.y - 10 && y < patch.y + patch.h) y = patch.y + patch.h + 26;
+    if (layout.onPatch({ x, y }, 10)) y = patch.y + patch.h + 26;
     return { x: Math.max(40, Math.min(stage.w - 40, x)), y: Math.min(stage.h - 14, y) };
   }
 

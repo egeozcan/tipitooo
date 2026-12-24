@@ -16,7 +16,7 @@ export function createGuests(kit, layout, farm, dog) {
 
   function create(kind, slot) {
     const sprite = stage.add(GUESTS[kind](kit), { parent: slot.row, x: -400, y: slot.at().y + 14 });
-    const g = { kind, slot, sprite, saved: false, away: true, show: 0, t: kit.rand(0, 4000), note: 0 };
+    const g = (slot.guest = { kind, slot, sprite, saved: false, away: true, show: 0, t: kit.rand(0, 4000), note: 0 });
     g.spot = () => {
       const p = slot.at();
       return { x: p.x + (g.dx ?? LEAD), y: p.y + 14 + (g.dy ?? 0) };
@@ -75,6 +75,7 @@ export function createGuests(kit, layout, farm, dog) {
       async rescue(g) {
         g.dx = 34;
         g.shade = stage.add(`<ellipse rx="86" ry="17" fill="${color.ink.base}" opacity=".2"/>`, { parent: g.slot.row, ...g.spot(), scale: 0 });
+        g.shade.el.setAttribute('pointer-events', 'none');
         g.sprite.front();
         g.shade.to({ scale: 1 }, 260);
         await g.sprite.to(g.spot(), 300);
@@ -158,7 +159,8 @@ export function createGuests(kit, layout, farm, dog) {
         kit.sfx('ding', { pitch: 0.8, vol: 0.6 });
       },
       async after(g) {
-        if (g.peeking) return;
+        // Knocked again while one is looking out: they all have something to say.
+        if (g.peeking) { quack(kit, kit.rand(1.3, 1.7)); g.slot.thing.squash(); return; }
         g.peeking = true;
         kit.sfx('click');
         const duck = g.sprite.findAll('.duck')[2];
@@ -217,7 +219,12 @@ export function createGuests(kit, layout, farm, dog) {
         await blow(g, true);
         g.set('.eyes', false); g.set('.happy', true);
       },
-      after: g => blow(g, false),
+      // Touched while he is still blowing, he hurries on to the next note: tap by tap a little fanfare.
+      after(g) {
+        if (!g.blowing) return void blow(g, false);
+        toot(g, 200);
+        g.sprite.squash();
+      },
     },
 
     mouse: {
@@ -281,14 +288,19 @@ export function createGuests(kit, layout, farm, dog) {
     g.part('.cheeksR', `translate(34 -66) scale(${f(1 + k)}) translate(-34 66)`);
   };
   const TOOTS = ['G4', 'A4', 'C5', 'D5', 'E5', 'G5'];
+  const ringBell = g => kit.ring(g.slot.at().x + 78, g.slot.at().y - 130, { color: color.grape.light });
+  function toot(g, ms = 420) {
+    kit.note(TOOTS[g.note++ % TOOTS.length], { type: 'brass', ms, vol: 0.8 });
+    ringBell(g);
+  }
   async function blow(g, first) {
     if (g.blowing) return;
     g.blowing = true;
     g.set('.blow', true); g.set('.wide', false);
+    kit.sfx('whoosh', { pitch: 1.5, vol: 0.4 }); // a big breath first
     const bell = g.slot.thing.find('.bell');
     await kit.tween(260, k => { cheeks(g, k * 1.3); bell?.setAttribute('transform', `translate(72 -206) rotate(${f(-14 + k * 10)}) scale(${f(1 - k * 0.12)})`); });
-    if (first) { kit.sfx('toot'); dog.gust?.(g.sprite); } else kit.note(TOOTS[g.note++ % TOOTS.length], { type: 'brass', ms: 420, vol: 0.8 });
-    kit.ring(g.slot.at().x + 78, g.slot.at().y - 130, { color: color.grape.light });
+    if (first) { kit.sfx('toot'); ringBell(g); dog.gust?.(g.sprite); } else toot(g);
     await kit.tween(520, k => { cheeks(g, 1.3 * (1 - k)); bell?.setAttribute('transform', `translate(72 -206) rotate(${f(-4 - k * 10 + Math.sin(k * 30) * 5 * (1 - k))}) scale(${f(1 + Math.sin(k * Math.PI) * 0.22)})`); }, 'linear');
     g.set('.blow', false); g.set('.wide', true);
     g.blowing = false;

@@ -26,6 +26,7 @@ export function createWim(kit, layout, farm) {
   // No promise for the kit here, so that he can be touched again while he is still giggling.
   kit.tap(head, () => { duck(); });
   kit.tap(tail, () => { duck(); });
+  holes.forEach(h => kit.tap(h, () => { duck(); }));
 
   const rise = (s, k) => s.find('.rise').setAttribute('transform', `translate(0 ${f(k)})`);
   const show = (sel, on) => head.find(sel).setAttribute('display', on ? 'inline' : 'none');

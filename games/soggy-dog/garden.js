@@ -5,6 +5,7 @@ import { FLOWER_TINT } from './bits-art.js';
 import { clamp, lerp } from './spring.js';
 
 const HOLES = 5;
+const STRINGS = ['C5', 'D5', 'E5', 'G5', 'A5'];
 const f = v => v.toFixed(2);
 
 export function createGarden(kit, layout, farm) {
@@ -16,18 +17,18 @@ export function createGarden(kit, layout, farm) {
   const lastSoil = add('');
   const lastTurf = addTurf();
   lastTurf.set({ opacity: 0 });
+  for (const s of [bed, lastSoil]) kit.tap(s, pt => farm.dig(pt, true));
   const strip = add('');
+  untouchable(strip); // its flowers answer through one big touch area
   // Far to near: the middle slot stands a little further back.
   const rows = [1, 0, 2].reduce((o, i) => ({ ...o, [i]: add('') }), {});
   const slots = [0, 1, 2].map(i => ({ i, at: () => ({ x: layout.slot(i).x - 30, y: layout.slot(i).y }), row: rows[i], stage: 'none' }));
   const holes = Array.from({ length: HOLES }, (_, i) => ({ i, at: () => layout.hole(i), stage: 'none', small: true }));
   const garden = { slots, holes, strip: false, active: -1, bed };
 
-  function addTurf() {
-    const s = add('<g clip-path="url(#soggy-dog-green)"><g class="grass"></g></g>');
-    s.el.setAttribute('pointer-events', 'none');
-    return s;
-  }
+  // Lets a finger through to whatever lies beneath. Without it, art that has no answer of its own swallows the touch.
+  function untouchable(s) { s.el.setAttribute('pointer-events', 'none'); return s; }
+  function addTurf() { return untouchable(add('<g clip-path="url(#soggy-dog-green)"><g class="grass"></g></g>')); }
   function lay(sod, size, x, y) {
     const grass = sod.find('.grass');
     if (sod.wide !== size.w) { grass.innerHTML = turfArt(kit, size); sod.wide = size.w; }
@@ -44,7 +45,7 @@ export function createGarden(kit, layout, farm) {
   // --- making things ---
   function open(slot) {
     const parent = slot.small ? strip : slot.row;
-    slot.mound = stage.add(moundArt(kit, false, slot.small ? 46 : 78), { parent, ...slot.at() });
+    slot.mound = untouchable(stage.add(moundArt(kit, false, slot.small ? 46 : 78), { parent, ...slot.at() }));
     slot.thing = stage.add('', { parent, ...slot.at() });
     slot.stage = 'empty';
   }
@@ -178,8 +179,15 @@ export function createGarden(kit, layout, farm) {
     if (slot.stage === 'empty') { slot.mound.squash(); kit.puff(slot.at().x, slot.at().y - 26, { n: 6, color: color.sand.base }); kit.sfx('rustle'); }
     if (slot.stage === 'beaks') { slot.eager = 600; t.react(420, k => ({ y: -Math.abs(Math.sin(k * Math.PI * 3)) * 12 }), 'settle'); [0, 110, 220].forEach((d, i) => kit.after(d, () => { kit.sfx('click'); kit.sfx('squeak', { pitch: 1.5 + i * 0.1, vol: 0.5 }); })); }
     if (slot.stage === 'bud') { slot.eager = 600; for (let i = 0; i < 5; i++) kit.after(i * 80, () => kit.sfx('click', { pitch: 1.2, vol: 0.6 })); }
-    if (slot.stage === 'grown') t.wiggle();
+    if (slot.stage === 'warm') { t.wiggle(); kit.sfx('giggle', { pitch: 1.5 }); }
+    if (slot.stage === 'grown') enjoy(slot);
   };
+  // A grown plant belongs to its guest, who answers with it; the last flowers are plucked like strings.
+  function enjoy(slot) {
+    slot.thing.wiggle();
+    if (slot.guest?.saved) slot.guest.touch();
+    else kit.note(STRINGS[slot.small ? slot.i : kit.int(0, 4)], { type: 'pluck', vol: 0.7 });
+  }
   garden.cough = slot => { slot.thing.react(420, k => ({ x: Math.sin(k * 26) * 7 * (1 - k), sy: 1 - Math.sin(k * Math.PI) * 0.12 }), 'settle'); kit.sfx('sneeze', { pitch: 1.9, vol: 0.4 }); };
 
   // --- never quite still ---

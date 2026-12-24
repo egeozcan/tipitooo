@@ -141,7 +141,7 @@ where a thing is a sprite or `{x,y}`. Anything that moves or falls must be slow 
 | `kit.steady({type, pitch, vol})` | a sound that goes on until stopped, for things that follow a finger or grow while held: `const s = kit.steady({ type: 'sine', pitch: 400, vol: .2 }); s.set({ pitch, vol }); s.stop()`. Types: `sine triangle square sawtooth wind`. Always stop it in `up`/`end`; leaving the game also silences it |
 | `kit.synth(({ctx, out, t, noise}) => {…})` | escape hatch: build your own WebAudio sound into `out` starting at time `t`; `noise()` gives a white-noise source node |
 | `kit.progress(done, total)` | the dots at the top |
-| `kit.cheer(text?)` | end of a round: sparkles, jingle, short varied praise. About 1.2 s. Promise |
+| `kit.cheer(text?)` | end of a round: sparkles, jingle, short varied praise. About 1.2 s. Promise. The praise cuts off a line that is still being spoken, and the promise doesn't wait for the voice: say the next line with `queue: true`, or it cuts the praise |
 | `kit.miss(sprite?)` | a wrong try: soft sound, shakes the sprite gently, counts towards the hint. You add the funny reaction |
 | `kit.win()` | the end: Tipi toots, confetti, sticker, play-again and home buttons. Call it once, after your finale. Your last line is heard to the end |
 | `kit.sparkle(x, y, {color, n})` `kit.confetti()` `kit.ring(x,y,{color})` `kit.puff(x,y,{color,n})` | effects |
@@ -174,7 +174,8 @@ node tools/check.mjs <id>                       # static rules: files, json, for
 node tools/play.mjs <id>                        # robot plays to the end on a tablet, reports, saves screenshots
 node tools/play.mjs <id> --view phone           # also: phone-land, portrait, desktop
 node tools/play.mjs <id> --virtual              # much faster: steps the game's clock instead of waiting for real time
-node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops, taps, flicks) + turning the screen + playing again + leaving mid-game
+node tools/play.mjs <id> --full                 # check + every view + mashing, then clumsy play (wrong drops, taps, flicks) + an eager child + turning the screen + playing again + leaving mid-game
+node tools/play.mjs <id> --eager 10              # ten plays by a child who is ahead of the game: repeats the last right move at once, grabs what is still moving. Finds lock-ups
      options: --shots <dir>  --seed <n>  --speed <n> (default 3)  --every <ms> extra screenshots at an interval
 ```
 

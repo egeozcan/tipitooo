@@ -5,6 +5,7 @@
 // All times here are game time in ms.
 
 const STUCK = 25e3;
+const HURRY = 7e3;
 
 let seed = 7;
 const r = n => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * n; };
@@ -62,11 +63,26 @@ export async function mash(ms, how) {
   }
 }
 
+// Something on the stage that can be touched right now.
+function something() {
+  const all = [...document.querySelectorAll('.touch')].map(el => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })
+    .filter(p => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && document.elementFromPoint(p.x, p.y)?.closest('.touch'));
+  return all[Math.floor(r(all.length))] || anywhere();
+}
+
+// A child who is ahead of the game: does the last right thing again at once, takes something else to the same place,
+// pokes at whatever is still moving. Lock-ups hide in these moments.
+async function hurry({ tap, drag, pass }, recent) {
+  const again = recent[Math.floor(r(recent.length))], k = r(6);
+  if (again && k < 3) await (again.kind === 'drag' ? drag(again.points, { gap: 10 }) : tap(again.points[0], again.kind === 'hold' ? r(500) : 30));
+  else if (again && k < 4.2) await drag([something(), again.points.at(-1)], { gap: 8 });
+  else await tap(something(), 30);
+  if (k % 1 < 0.6) await pass(r(260));
+}
+
 // What a small child does between two right moves: drops things nowhere, pokes at the others.
 async function getItWrong({ tap, drag, pass }, m) {
-  const others = [...document.querySelectorAll('.touch')].map(el => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })
-    .filter(p => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && document.elementFromPoint(p.x, p.y)?.closest('.touch'));
-  const other = others[Math.floor(r(others.length))] || anywhere();
+  const other = something();
   const k = r(5);
   if (k < 1) await drag([m.points[0], anywhere()], { gap: 12 });
   // A flick so quick that it begins and ends within one frame.
@@ -93,7 +109,8 @@ function inspectTarget(m, stage) {
 }
 
 // Plays to the end. `shoot(name)` and `turn()` are done by tools/play.mjs, from outside the page.
-export async function play({ how, limit, clumsy = false, turning = false, every = 0, mashing = 0 }) {
+export async function play({ how, limit, clumsy = false, eager = false, turning = false, every = 0, mashing = 0, luck = 7 }) {
+  seed = luck;
   const { kit, probe, move } = window.__tipi;
   const hand = hands(how);
   const shoot = window.__shoot;
@@ -112,6 +129,7 @@ export async function play({ how, limit, clumsy = false, turning = false, every 
     else if (waits.since !== null) { waits.longest = Math.max(waits.longest, t - waits.since); waits.since = null; }
   });
 
+  const recent = []; // the last few right moves
   let moves = 0, quietSince = null, lastDone = -1, doneAt = 0, nextShot = every, repeats = 0, lastKey = '';
   const finish = (won, error) => {
     if (error) errors.push(error);
@@ -145,7 +163,9 @@ export async function play({ how, limit, clumsy = false, turning = false, every 
     if (!m) {
       quietSince ??= t;
       if (t - quietSince > STUCK) { await shoot('stuck'); return finish(false, `stuck: nextMove returned nothing for ${STUCK / 1000} s of game time`); }
-      await hand.pass(100);
+      // Even an eager child stops in the end. If nothing has come by then, it isn't the poking that holds the game up.
+      waits.busy = eager;
+      if (eager && t - quietSince < HURRY) await hurry(hand, recent); else await hand.pass(100);
       continue;
     }
     quietSince = null;
@@ -161,7 +181,13 @@ export async function play({ how, limit, clumsy = false, turning = false, every 
     if (m.kind === 'tap') await hand.tap(m.points[0]);
     else if (m.kind === 'hold') await hand.tap(m.points[0], (m.ms || 1000) + 180);
     // Now and then the screen turns while a finger is still dragging.
-    else await hand.drag(m.points, { midway: turning && moves % 5 === 0 ? window.__turn : null });
+    else await hand.drag(m.points, { gap: eager ? 10 : 36, midway: turning && moves % 5 === 0 ? window.__turn : null });
+    if (eager) {
+      recent.unshift(m);
+      recent.length = Math.min(recent.length, 3);
+      for (let n = r(4); n > 1; n--) await hurry(hand, recent);
+      continue;
+    }
     if (clumsy && moves % 2 === 0) await getItWrong(hand, m);
     if (turning && moves % 3 === 0) await window.__turn();
     await hand.pass(180);

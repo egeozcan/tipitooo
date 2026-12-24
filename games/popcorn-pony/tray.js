@@ -19,6 +19,25 @@ export function createTray(kit, { layout, pony, manners, stack, sounds, talk, mo
     return { x, y };
   };
   const present = () => cobs.filter(Boolean);
+  const onTray = cob => cobs[cob.slot] === cob;
+
+  // It is no cob of the tray any more: no finger can pick it up again, and touches go right through it.
+  function retire(cob) {
+    cobs[cob.slot] = undefined;
+    cob.ctl.off();
+    cob.sprite.el.style.pointerEvents = 'none';
+  }
+  // Takes all cobs away, except the one in the child's hand: that one is returned.
+  function sweep() {
+    const keep = held?.held ? held : null;
+    for (const cob of present()) {
+      if (cob === keep) continue;
+      retire(cob);
+      cob.leave();
+    }
+    cobs = [];
+    return keep;
+  }
 
   function put(slot, n) {
     const cob = createCob(kit, { n, at: home(slot) });
@@ -70,14 +89,14 @@ export function createTray(kit, { layout, pony, manners, stack, sounds, talk, mo
   }
 
   function offer(cob) {
-    if (cob.retired) return false;
+    if (!onTray(cob)) return false;
     if (!accepting) {
       favourite = cob;
       manners.refuse();
       return false;
     }
     pony.snatch(cob.sprite);
-    cobs[cob.slot] = undefined;
+    retire(cob);
     const take = accepting;
     accepting = null;
     take(cob);
@@ -109,9 +128,7 @@ export function createTray(kit, { layout, pony, manners, stack, sounds, talk, mo
     numbers: () => present().map(c => c.n),
     // A new set of cobs. One that is in the child's hand stays there and takes on its new number.
     fill(numbers) {
-      const keep = held?.held ? held : null;
-      present().forEach(c => { if (c !== keep) c.leave(); });
-      cobs = [];
+      const keep = sweep();
       places = numbers.length;
       if (keep) {
         keep.slot = Math.min(keep.slot, places - 1);
@@ -130,22 +147,21 @@ export function createTray(kit, { layout, pony, manners, stack, sounds, talk, mo
       return fed;
     },
     // Kernels pop in or out one by one until the cob counts n; its tune starts again in the child's hand.
+    // A cob he is fed meanwhile keeps the number it shows at that moment.
     async change(cob, n) {
       const step = Math.sign(n - cob.n);
       while (cob.n !== n) {
+        if (!onTray(cob)) return;
         cob.setKernels(cob.n + step);
         kit.sfx('pop', { pitch: 0.9 + cob.n * 0.1, vol: 0.5 });
         await kit.wait(110);
       }
-      if (cob.held) sing(cob);
+      if (cob.held && onTray(cob)) sing(cob);
     },
     // No more small cobs. One still in the child's hand calls onLetGo when it is let go.
     clear(onLetGo) {
-      const keep = held?.held ? held : null;
-      present().forEach(c => { if (c !== keep) c.leave(); });
-      cobs = [];
+      const keep = sweep();
       if (!keep) return;
-      keep.retired = true;
       until(kit, () => !keep.held).then(() => {
         onLetGo(keep);
         keep.remove();

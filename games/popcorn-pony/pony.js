@@ -17,6 +17,9 @@ const MOUTH = [63, -66];
 const EAR_REST = { earL: -16, earR: 14 };
 const LUMP_ROW = { step: 29, y: -65, x: -9 };
 const DOUBLE_ROW = { step: 27, ys: [-80, -52], x: -11 };
+// How far his ears get above his feet in the air: stretched by a pop, or on top of a somersault.
+const REACH = { hop: 230, spin: 257 };
+const LEAST_RISE = 36; // so much arc is left where the sky is low
 const MEMORY_MS = 600; // how long riders can look back to follow his jumps
 
 export function createPony(kit, layout) {
@@ -108,6 +111,16 @@ export function createPony(kit, layout) {
     if (doubleRow) return { x: DOUBLE_ROW.x + ((i % 5) - 2) * DOUBLE_ROW.step, y: DOUBLE_ROW.ys[i < 5 ? 0 : 1] };
     return { x: LUMP_ROW.x + (i - (lumps.length - 1) / 2) * LUMP_ROW.step, y: LUMP_ROW.y };
   }
+  // How he flies from a to b: `rise` is the height of the arc above b. On a phone held sideways there is hardly any sky,
+  // so there he flies lower and, for the rest, `curl`s up smaller on the way: his face stays in the picture.
+  function airway(a, b, trick, height) {
+    const sky = b.y - stage.view.y - 8;
+    const tall = REACH[trick.spin ? 'spin' : 'hop'] * lerp(a.s, b.s, 0.5) * size.value;
+    const rise = Math.max(8, Math.min(height * b.s, b.y - 10 - 178 * b.s));
+    const low = clamp(sky - tall, Math.min(rise, LEAST_RISE), rise);
+    return { rise: low, curl: Math.min(1, (sky - low) / tall) };
+  }
+
   // The middle one is next: it swells and asks to be poked.
   const nextLump = () => (doubleRow ? lumps.length - 1 : Math.floor(lumps.length / 2));
 
@@ -168,9 +181,9 @@ export function createPony(kit, layout) {
       let t = 0;
       where = () => {
         const a = layout.spot(from), b = layout.spot(k);
-        const room = Math.max(8, Math.min(height * b.s, b.y - 10 - 178 * b.s));
-        const p = arc(a, b, room)(t);
-        return { ...p, up: 26 * Math.sin(Math.PI * t), ground: t < 0.5 ? a.y : b.y };
+        const { rise, curl } = airway(a, b, trick, height), air = Math.sin(Math.PI * t);
+        const p = arc(a, b, rise)(t);
+        return { ...p, s: p.s * lerp(1, curl, air), up: 26 * air, ground: t < 0.5 ? a.y : b.y };
       };
       pony.pose(trick.air, 'normal');
       await kit.tween(trick.f, k => {

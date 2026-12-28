@@ -4,8 +4,9 @@ import { GAMES } from './registry.js';
 import { openGame } from './shell.js';
 import { renderMenu } from './menu.js';
 import { unlock, setMuted as muteAudio } from './kit/audio.js';
-import { setMuted as muteVoice, speak } from './kit/speech.js';
+import { setMuted as muteVoice, setLang as setVoiceLang, speak, preloadLines } from './kit/speech.js';
 import { store } from './store.js';
+import { UI, gameInfo } from './i18n.js';
 
 const params = new URLSearchParams(location.search);
 const speed = Number(params.get('speed')) || 1;
@@ -25,17 +26,43 @@ export function setMuted(v) {
 }
 setMuted(store.muted);
 
+function syncDocumentLang() {
+  document.documentElement.lang = store.lang;
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.content = UI[store.lang].pageDesc;
+}
+
+export function setLang(lang) {
+  store.lang = lang;
+  setVoiceLang(store.lang);
+  syncDocumentLang();
+  menu?.applyLang();
+}
+setVoiceLang(store.lang);
+syncDocumentLang();
+
+let warmed = false;
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-  addEventListener(type, unlock, { capture: true, passive: true });
+  addEventListener(type, () => {
+    unlock();
+    if (!warmed) {
+      warmed = true;
+      setTimeout(() => {
+        const u = UI[store.lang];
+        preloadLines([u.tipiSay, u.langGreeting, ...Object.values(u.lands).map(l => l.say)], store.lang);
+      }, 600);
+    }
+  }, { capture: true, passive: true });
 }
 
 const menu = renderMenu(app, games, {
   setMuted,
+  setLang,
   open(game) {
     if (opening || current) return; // two tiles under one hand
     opening = true;
     // Spoken inside the tap itself: iOS only grants speech from a direct touch.
-    speak(game.say, { onEnd() {} });
+    speak(gameInfo(game, store.lang).say, { onEnd() {} });
     fromMenu = true;
     location.hash = `#/play/${game.id}`;
   },

@@ -6,8 +6,8 @@ import { art, color, mix } from './art.js';
 import * as audio from './audio.js';
 import * as speech from './speech.js';
 import { store } from '../store.js';
+import { UI, translateSpeech } from '../i18n.js';
 
-const PRAISE = ['You did it!', 'Hooray!', 'That was fun!', 'Look at that!', 'Wonderful!', 'Yes! You helped!', 'Tipi-too! Great work!'];
 const IDLE_MS = 7000;
 const THINK_MS = 3500; // the least time a child gets with a new task before the hint hand shows up
 
@@ -144,6 +144,8 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
   function say(text, { queue = false } = {}) {
     return new Promise(resolve => {
       if (!alive || !text) return resolve();
+      const localized = translateSpeech(text, store.lang);
+      const display = Array.isArray(localized) ? localized.join(' ') : localized;
       // The game's first line lets the menu finish the game's name.
       let patience;
       if (!said.length && speed === 1 && !clock.manual) {
@@ -151,11 +153,11 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
         sayUntil = clock.t + speech.remaining();
         patience = speech.remaining() + 1500;
       }
-      said.push(text);
+      said.push(display);
       const start = queue ? Math.max(clock.t, sayUntil) : clock.t;
-      const due = (sayUntil = start + speech.estimate(text));
+      const due = (sayUntil = start + speech.estimate(localized));
       let cut = false;
-      const spoken = speed === 1 && !clock.manual && speech.speak(text, {
+      const spoken = speed === 1 && !clock.manual && speech.speak(localized, {
         queue,
         patience,
         onEnd: resolve,
@@ -232,7 +234,8 @@ export function createKit({ root, id, ui, speed = 1, test, seed = (Math.random()
     },
     cheer: async text => {
       misses = 0;
-      const line = text || pick(PRAISE.filter(p => p !== lastPraise));
+      const praise = UI[store.lang].praise;
+      const line = text || pick(praise.filter(p => p !== lastPraise));
       lastPraise = line;
       audio.sfx('yay');
       for (let i = 0; i < 3; i++) {

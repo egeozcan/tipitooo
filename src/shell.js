@@ -2,6 +2,7 @@ import { createKit } from './kit/index.js';
 import { art, color } from './kit/art.js';
 import { sfx, note } from './kit/audio.js';
 import { store } from './store.js';
+import { UI, gameInfo } from './i18n.js';
 
 export const icon = {
   home: '<svg viewBox="0 0 64 64"><path d="M8 34 32 11l24 23" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 32v20a4 4 0 0 0 4 4h8V43a5 5 0 0 1 10 0v13h8a4 4 0 0 0 4-4V32L32 16Z" fill="currentColor"/></svg>',
@@ -15,7 +16,7 @@ const tipiFace = () => `<svg class="face" viewBox="-86 -152 250 250">${art.tipi(
 
 const wiggle = el => el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-9deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], { duration: 420, easing: 'ease-out' });
 
-const HOME = `<button class="round home" aria-label="Back to all games">${icon.home}</button>`;
+const homeButton = () => `<button class="round home" aria-label="${UI[store.lang].home}">${icon.home}</button>`;
 const SLOW = 10e3; // ms before a game that won't load offers another try
 
 // A game is a few dozen small files that import each other. Asking for all of them at once saves the waiting in between.
@@ -39,14 +40,15 @@ const badge = src => {
 
 // Runs one game inside `host` until the child leaves.
 export function openGame(host, game, { onExit, speed, seed, test }) {
+  const loc = gameInfo(game, store.lang);
   const view = document.createElement('section');
   view.className = 'play';
-  view.setAttribute('aria-label', game.title);
+  view.setAttribute('aria-label', loc.title);
   host.append(view);
   let session = null;
   let closed = false;
 
-  view.innerHTML = `<div class="hud">${HOME}</div><div class="loading"><svg viewBox="-172 -150 330 280">${art.tipi({ pose: 'fly' })}</svg></div>`;
+  view.innerHTML = `<div class="hud">${homeButton()}</div><div class="loading"><svg viewBox="-172 -150 330 280">${art.tipi({ pose: 'fly' })}</svg></div>`;
   view.querySelector('.home').addEventListener('click', onExit);
   view.querySelector('.loading').addEventListener('click', e => { sfx('toot'); wiggle(e.currentTarget.firstChild); });
   const slow = setTimeout(offerRetry, SLOW);
@@ -58,11 +60,12 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
     root.className = 'stage-root';
     view.append(root);
 
+    const u = UI[store.lang];
     const hud = document.createElement('div');
     hud.className = 'hud';
-    hud.innerHTML = `${HOME}
+    hud.innerHTML = `${homeButton()}
       <div class="dots" role="img"></div>
-      <button class="round voice" aria-label="Say it again">${tipiFace()}</button>`;
+      <button class="round voice" aria-label="${u.repeat}">${tipiFace()}</button>`;
     root.append(hud);
     const dots = hud.querySelector('.dots');
 
@@ -70,7 +73,7 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
       root, id: game.id, speed, seed, test,
       ui: {
         progress(done, total) {
-          dots.setAttribute('aria-label', `${done} of ${total}`);
+          dots.setAttribute('aria-label', UI[store.lang].progress(done, total));
           dots.innerHTML = Array.from({ length: total }, (_, i) =>
             `<svg viewBox="-50 -50 100 100" class="${i < done ? 'full' : i === done ? 'now' : ''}">${i < done ? art.star(38) : '<circle r="24"/>'}</svg>`).join('');
         },
@@ -88,27 +91,29 @@ export function openGame(host, game, { onExit, speed, seed, test }) {
   function celebrate(module) {
     store.addWin(game.id);
     const { kit } = session;
+    const u = UI[store.lang];
     const card = document.createElement('div');
     card.className = 'won';
     card.innerHTML = `<div class="won-tipi"><svg viewBox="-130 -160 300 290">${art.tipi({ pose: 'toot' })}</svg></div>
       ${badge(game.icon)}
       <div class="won-buttons">
-        <button class="again" aria-label="Play again">${icon.again}</button>
-        <button class="done" aria-label="All games">${icon.home}</button>
+        <button class="again" aria-label="${u.playAgain}">${icon.again}</button>
+        <button class="done" aria-label="${u.allGames}">${icon.home}</button>
       </div>`;
     view.firstChild.classList.add('finished');
     view.firstChild.append(card);
     sfx('toot');
     ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => note(n, { delay: 750 + i * 110, type: 'bell', vol: 0.35 }));
     // Queued, so the game's last line is heard to the end.
-    kit.say(kit.pick(['Tipi-tooo! You got a sticker!', 'Tipi-tooo! What a team!', 'Tipi-tooo! That was great!']), { queue: true });
+    kit.say(kit.pick(u.winLines), { queue: true });
     card.querySelector('.again').addEventListener('click', () => { sfx('pop'); begin(module); });
     card.querySelector('.done').addEventListener('click', () => { sfx('tap'); onExit(); });
   }
 
   function offerRetry() {
+    const u = UI[store.lang];
     view.innerHTML = `<div class="won"><div class="won-tipi"><svg viewBox="-130 -160 300 290">${art.tipi()}</svg></div>
-      <div class="won-buttons"><button class="again" aria-label="Try again">${icon.again}</button><button class="done" aria-label="All games">${icon.home}</button></div></div>`;
+      <div class="won-buttons"><button class="again" aria-label="${u.tryAgain}">${icon.again}</button><button class="done" aria-label="${u.allGames}">${icon.home}</button></div></div>`;
     view.querySelector('.again').addEventListener('click', e => {
       const button = e.currentTarget;
       sfx('tap');

@@ -4,6 +4,7 @@ import { speak } from './kit/speech.js';
 import { store } from './store.js';
 import { icon } from './shell.js';
 import { lastPress } from './press.js';
+import { UI, gameInfo } from './i18n.js';
 
 const c = color;
 
@@ -96,7 +97,7 @@ const decor = {
     </svg>`,
 };
 
-export function renderMenu(host, games, { open, setMuted }) {
+export function renderMenu(host, games, { open, setMuted, setLang }) {
   const root = document.createElement('main');
   root.className = 'menu';
   root.innerHTML = `
@@ -109,6 +110,7 @@ export function renderMenu(host, games, { open, setMuted }) {
             ${land.id === 'sky' ? `<div class="corner">
               <button class="round mute" aria-label="Sound"></button>
               <button class="adults">Grown-ups</button>
+              <button class="lang" aria-label="Language"><span data-l="tr">TR</span><span data-l="en">EN</span></button>
             </div>
             <header>
               <button class="logo-tipi" aria-label="Tipi the toucan"><svg viewBox="-130 -160 300 290">${art.tipi({ pose: 'toot' })}</svg></button>
@@ -130,10 +132,11 @@ export function renderMenu(host, games, { open, setMuted }) {
     </nav>
     <dialog class="info" aria-labelledby="info-title">
       <div class="top"><h2 id="info-title">For grown-ups</h2><button class="close" autofocus>Close</button></div>
-      <p>Tipitooo has ${games.length} games for children aged four and up. No reading is needed, nobody can lose, and there are no ads, purchases or accounts. Stickers are kept only on this device.</p>
-      <p>A helping hand appears when a child pauses for a while. Tapping Tipi in the corner of a game repeats what to do. The speaker on the first page turns all sound off and on.</p>
-      <table><thead><tr><th>Game</th><th>What it practises</th></tr></thead>
-      <tbody>${games.map(g => `<tr><td>${g.title}</td><td>${g.skill}</td></tr>`).join('')}</tbody></table>
+      <p class="info-p1"></p>
+      <p class="info-p2"></p>
+      <p class="info-langs"><button class="lang-opt" data-l="tr">Türkçe</button><button class="lang-opt" data-l="en">English</button></p>
+      <table><thead><tr><th class="col-game">Game</th><th class="col-skill">What it practises</th></tr></thead>
+      <tbody class="info-rows"></tbody></table>
       <p><button class="clear"></button></p>
     </dialog>`;
   host.append(root);
@@ -142,6 +145,7 @@ export function renderMenu(host, games, { open, setMuted }) {
   const scroller = $('.scroller');
   const mute = $('.mute');
   const info = $('.info');
+  const langBtn = $('.lang');
   const say = text => speak(text, { onEnd() {} });
 
   const showMute = () => {
@@ -163,9 +167,56 @@ export function renderMenu(host, games, { open, setMuted }) {
     clearTimeout(sure);
     sure = armed ? setTimeout(askClear, 6000) : 0;
     askedAt = performance.now();
-    clear.textContent = armed ? 'Really take them all off? Tap again' : 'Take off all stickers';
+    const u = UI[store.lang];
+    clear.textContent = armed ? u.clearConfirm : u.clearStickers;
     clear.classList.toggle('sure', !!armed);
   };
+
+  function applyLang() {
+    const lang = store.lang;
+    const u = UI[lang];
+    mute.setAttribute('aria-label', u.sound);
+    $('.adults').textContent = u.grownUps;
+    $('.logo-tipi').setAttribute('aria-label', u.tipi);
+    $('.dock').setAttribute('aria-label', u.landsNav);
+    langBtn.setAttribute('aria-label', u.langLabel);
+    langBtn.querySelectorAll('span').forEach(s => s.classList.toggle('on', s.dataset.l === lang));
+    info.querySelectorAll('.lang-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.l === lang);
+      b.setAttribute('aria-pressed', b.dataset.l === lang);
+    });
+    for (const l of LANDS) {
+      const text = u.lands[l.id].name;
+      $(`#land-${l.id}`).setAttribute('aria-label', text);
+      $(`.dock [data-land="${l.id}"]`).setAttribute('aria-label', text);
+    }
+    for (const tile of root.querySelectorAll('.tile')) {
+      const g = gameInfo(games.find(x => x.id === tile.dataset.id), lang);
+      tile.querySelector('.name').textContent = g.title;
+    }
+    $('#info-title').textContent = u.infoTitle;
+    $('.info .close').textContent = u.close;
+    $('.info-p1').textContent = u.infoP1(games.length);
+    $('.info-p2').textContent = u.infoP2;
+    $('.col-game').textContent = u.colGame;
+    $('.col-skill').textContent = u.colSkill;
+    $('.info-rows').innerHTML = games.map(g => {
+      const loc = gameInfo(g, lang);
+      return `<tr><td>${loc.title}</td><td>${loc.skill}</td></tr>`;
+    }).join('');
+    askClear(!!sure);
+    refresh();
+  }
+
+  const pickLang = next => {
+    if (next === store.lang) return;
+    setLang(next);
+    sfx('tap');
+    say(UI[store.lang].langGreeting);
+  };
+  langBtn.addEventListener('click', () => pickLang(store.lang === 'tr' ? 'en' : 'tr'));
+  info.querySelectorAll('.lang-opt').forEach(b => b.addEventListener('click', () => pickLang(b.dataset.l)));
+
   askClear();
   $('.adults').addEventListener('click', () => {
     askClear();
@@ -196,7 +247,7 @@ export function renderMenu(host, games, { open, setMuted }) {
   $('.logo-tipi').addEventListener('click', e => {
     reply(e.currentTarget);
     sfx('toot');
-    say('Tipi-tooo!');
+    say(UI[store.lang].tipiSay);
     root.querySelectorAll('h1 b').forEach((b, i) => b.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 320, delay: 120 + i * 170, easing: 'ease-out' }));
   });
@@ -223,7 +274,7 @@ export function renderMenu(host, games, { open, setMuted }) {
   const buttons = [...root.querySelectorAll('.dock button')];
   buttons.forEach((b, i) => b.addEventListener('click', () => {
     sfx(LANDS[i].sound);
-    say(LANDS[i].say);
+    say(UI[store.lang].lands[LANDS[i].id].say);
     const land = $(`#land-${LANDS[i].id}`);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     scroller.scrollTo({ top: i ? land.offsetTop + Math.min(120, land.offsetHeight / 6) : 0, behavior: calm ? 'auto' : 'smooth' });
@@ -256,12 +307,14 @@ export function renderMenu(host, games, { open, setMuted }) {
     const t = performance.now();
     calm = from ? { ...lastPress, until: t + 700 } : null;
     if (from) root.querySelector(`.tile[data-id="${from}"]`)?.focus({ preventScroll: true });
+    const u = UI[store.lang];
     for (const tile of root.querySelectorAll('.tile')) {
       const wins = store.wins(tile.dataset.id);
       tile.classList.toggle('won-it', wins > 0);
-      tile.setAttribute('aria-label', wins ? `${tile.querySelector('.name').textContent}, played` : tile.querySelector('.name').textContent);
+      const name = tile.querySelector('.name').textContent;
+      tile.setAttribute('aria-label', wins ? u.played(name) : name);
     }
   }
-  refresh();
-  return { root, refresh, closeInfo };
+  applyLang();
+  return { root, refresh, closeInfo, applyLang };
 }

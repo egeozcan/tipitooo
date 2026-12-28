@@ -5,6 +5,8 @@ let master = null;
 let noiseBuffer = null;
 let muted = false;
 let bus = null; // everything the open game plays, so leaving can silence it at once
+const sfxBuffers = new Map();
+let sfxPreloaded = false;
 
 const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -42,6 +44,31 @@ function ensure() {
 export function unlock() {
   const c = ensure();
   if (c && c.state !== 'running') c.resume().catch(() => {});
+  if (c && !sfxPreloaded) preloadSfx(c);
+}
+
+export function getAudio() {
+  const c = ensure();
+  return c ? { ctx: c, master } : null;
+}
+
+function preloadSfx(c) {
+  sfxPreloaded = true;
+  const names = Object.keys(SFX);
+  let i = 0;
+  // Fetch in small batches after a brief yield so game module imports are never starved.
+  const next = () => {
+    if (i >= names.length) return;
+    const name = names[i++];
+    const url = new URL(`../../assets/audio/sfx/${name}.mp3`, import.meta.url).href;
+    fetch(url)
+      .then(r => (r.ok ? r.arrayBuffer() : null))
+      .then(buf => (buf ? c.decodeAudioData(buf) : null))
+      .then(decoded => { if (decoded) sfxBuffers.set(name, decoded); })
+      .catch(() => {})
+      .finally(next);
+  };
+  setTimeout(() => { for (let k = 0; k < 3; k++) next(); }, 250);
 }
 
 // Games stand still while the page is hidden, so nothing would end a sound that goes on.
@@ -200,7 +227,24 @@ export function sfx(name, { pitch = 1, vol = 1 } = {}) {
     console.error(`kit.sfx: unknown sound "${name}"`);
     return;
   }
-  if (vol > 0) synth(({ t }) => SFX[name](t, pitch, vol));
+  if (vol <= 0) return;
+  const c = ensure();
+  if (!c || c.state !== 'running' || muted) return;
+  if (!sfxPreloaded) preloadSfx(c);
+  const buf = sfxBuffers.get(name);
+  if (buf) {
+    try {
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.max(0.25, Math.min(4, pitch));
+      const g = c.createGain();
+      g.gain.value = Math.min(1.5, vol * 0.9);
+      src.connect(g).connect(out());
+      src.start(c.currentTime + 0.005);
+      return;
+    } catch { /* fall through to synth */ }
+  }
+  synth(({ t }) => SFX[name](t, pitch, vol));
 }
 
 const VOICES = {

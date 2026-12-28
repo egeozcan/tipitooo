@@ -367,6 +367,24 @@ const tests = [
     await t.shoot('muted');
   }),
 
+  () => test('language selector switches between Turkish and English and survives a reload', 'phone', async t => {
+    t.ok(await t.page.evaluate(() => document.documentElement.lang) === 'tr', 'defaults to Turkish');
+    t.ok(await t.page.textContent('.adults') === 'Büyükler', 'Turkish menu label');
+    await t.tap('.lang');
+    await sleep(300);
+    t.ok(await t.page.evaluate(() => document.documentElement.lang) === 'en', 'switches to English');
+    t.ok(await t.page.textContent('.adults') === 'Grown-ups', 'English menu label');
+    await t.page.reload();
+    await t.page.waitForSelector('.tile');
+    t.ok(await t.page.evaluate(() => document.documentElement.lang) === 'en', 'English survives reload');
+    await t.tap('.adults');
+    await sleep(300);
+    await t.tap('.lang-opt[data-l="tr"]');
+    await sleep(300);
+    t.ok(await t.page.evaluate(() => document.documentElement.lang) === 'tr', 'switches back to Turkish inside grown-ups dialog');
+    await t.tap('.info .close');
+  }),
+
   () => test('turning the screen keeps the place in the menu', 'phone', async t => {
     const id = GAMES[13].id;
     await bring(t.page, id);

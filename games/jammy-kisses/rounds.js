@@ -238,8 +238,8 @@ export function createRounds(world, cast) {
     }
     kit.after(900, () => wagon.sleepers.forEach(s => { s.shoulders = 0; }));
     await kit.wait(400);
+    ready = true; // whoever has seen enough may press during the joke already
     if (kisser.idle) await joke(wagon, cast.joke, cast.first ? wagon.sleepers.find(s => s.n === 0) : kit.pick(wagon.sleepers));
-    ready = true;
     world.cues = 'prints';
     world.delayCues(6600);
     // First only the light and the notes, so that a child can find the bare cheek alone. The dimple comes with the repeat.
@@ -332,9 +332,10 @@ export function createRounds(world, cast) {
       s.part = null;
       s.react();
       await kit.tween(320, k => { s.hop = Math.sin(Math.PI * k) * 46; }, 'linear');
-      s.setMood('peep');
+      const still = () => s.mode === 'rest' && !kisser.pendingFor(s); // not while he is being kissed
+      if (still()) s.setMood('peep');
       await kit.wait(200);
-      s.setMood('pretend');
+      if (still()) s.setMood('pretend');
     } else if (kind === 'snore') {
       sound.hiss({ from: 300, to: 700, ms: 260, vol: 0.18 });
       await kit.tween(280, k => { s.hop = 16 * k; }, 'out');

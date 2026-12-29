@@ -288,7 +288,7 @@ export function createFinale(world, cast) {
   // --- 3 and 4: the mess and the lick ---
   async function mess(glass) {
     const T = glass.tongue, start = kit.now();
-    let stroke = null, wind = null, lastMove = kit.now(), licking = false, duckUntil = 0, shownAt = 0, held = 0;
+    let stroke = null, wind = null, lastMove = kit.now(), licking = false, duckUntil = 0, shownAt = 0, held = 0, smeared = false;
     bruno.setFace('open', [0, 0.7]);
     kit.after(900, () => { if (!licking) bruno.setFace('open', [0, 0]); });
     kit.after(1700, () => { if (!licking) bruno.setFace('half', [0, 0.8]); });
@@ -313,6 +313,7 @@ export function createFinale(world, cast) {
         const w = sound.smear();
         return { move(dx, dy, p) { T.finger = p; lastMove = kit.now(); w.set({ pitch: 900 - p.y * 0.5, vol: 0.16 }); }, up() { w.stop(); held = 0; slurp(); } };
       }
+      smeared = true;
       glass.splat(pt);
       const mine = (stroke = glass.begin(pt));
       wind?.stop();
@@ -329,7 +330,8 @@ export function createFinale(world, cast) {
         up() { wind?.stop(); wind = null; if (stroke === mine) stroke = null; if (kit.now() - start > 18000) slurp(); },
       };
     };
-    world.move = () => (T.state === 'wait' && !licking && T.tip < L.tongue.y + 30 ? { path: kit.pos([{ x: 600, y: 745 }, { x: 600, y: 520 }, { x: 600, y: 280 }, { x: 600, y: 45 }], [{ x: 400, y: 1135 }, { x: 400, y: 800 }, { x: 400, y: 400 }, { x: 400, y: 45 }]) } : null);
+    const swipe = kit.pos([{ x: 420, y: 330 }, { x: 760, y: 380 }, { x: 460, y: 470 }], [{ x: 240, y: 480 }, { x: 580, y: 560 }, { x: 260, y: 680 }]);
+    world.move = () => (T.state === 'away' && !smeared && !licking && kit.now() - start > 500 ? { path: swipe } : T.state === 'wait' && !licking && T.tip < L.tongue.y + 30 ? { path: kit.pos([{ x: 600, y: 745 }, { x: 600, y: 520 }, { x: 600, y: 280 }, { x: 600, y: 45 }], [{ x: 400, y: 1135 }, { x: 400, y: 800 }, { x: 400, y: 400 }, { x: 400, y: 45 }]) } : null);
     const stop = world.onStep((dt, t) => {
       if (licking) return;
       if (T.state === 'away' && !T.done && (t - start > 7500 || t - lastMove > 3000)) { T.state = 'wait'; shownAt = t; T.tip = stage.view.y + stage.view.h + 30; sound.lick(); kit.sfx('squeak', { vol: 0.2, pitch: 0.5 }); }
@@ -423,7 +425,7 @@ export function createFinale(world, cast) {
       await kit.tween(800, k => { hole.r = 40 + (L.portrait ? 330 : 350) * k + 10 * Math.sin(k * 40) * (1 - k); shape(); }, 'inOut');
     } else {
       // Slower and slower he blinks, and falls asleep on the spot, one cheek squashed against the glass.
-      for (const ms of [240, 420]) { bruno.setFace('shut'); await kit.wait(ms); bruno.setFace('half', [0, 0.6]); await kit.wait(300); }
+      for (const ms of [220, 360]) { bruno.setFace('shut'); await kit.wait(ms); bruno.setFace('half', [0, 0.6]); await kit.wait(260); }
       bruno.setFace('shut');
       bruno.setBrow(1);
       await bruno.goTo({ rot: 17, y: L.step2.y + 46, x: L.step2.x + 20 }, 520, 'bounce');
@@ -431,9 +433,25 @@ export function createFinale(world, cast) {
       const f = fog(170);
       breathing(f, 1.35);
     }
-    await kit.wait(500);
+    // Whoever pokes him now gets a snort and a flap of the ears. He sleeps on.
+    const nose = () => ({ x: bruno.p.x, y: Math.min(bruno.p.y, L.h - 70) });
+    let poked = false;
+    world.router = pt => {
+      kit.ring(pt.x, pt.y);
+      if (distance(pt, nose()) > 260) { kit.sfx('squeak', { vol: 0.25, pitch: 1.2 }); return null; }
+      poked = true;
+      sound.snort();
+      bruno.earGoal = -1;
+      kit.after(260, () => { bruno.earGoal = 0.6; });
+      const y = bruno.p.y;
+      if (!bruno.poking) { bruno.poking = true; kit.tween(340, k => { bruno.p.y = y - 16 * Math.sin(Math.PI * k); }, 'linear').then(() => { bruno.poking = false; }); }
+      return null;
+    };
+    world.move = () => (poked ? null : { tap: nose() });
+    await kit.wait(300);
     talk.say(LINES.night);
-    await kit.wait(1500);
+    await kit.wait(1700);
+    world.move = () => null;
     glass.tongue.state = 'away';
     kit.win();
   }

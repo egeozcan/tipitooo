@@ -258,20 +258,11 @@ export class Sleeper {
       this.chest.setAttribute('transform', `translate(${f1(c.x)} ${f1(c.y)}) rotate(${f1(swing)} 0 60) scale(${(s * this.pop).toFixed(3)} ${(s * this.pop * (1 + 0.012 * this.breath)).toFixed(3)})`);
       const legs = this.legs ??= this.chest.querySelector('.legs');
       legs?.setAttribute('transform', this.lift > 20 ? `rotate(${f1(18 * Math.sin(this.world.t / 60))} 0 226)` : '');
-      this.bodyEl.setAttribute('d', !this.onPost && this.lift + Math.abs(o.x) > 12 ? dough({ x: c.x, y: c.y + 110 * s }, { x: c.x, y: c.y + 60 * s }, { x: chin.x, y: chin.y + 40 * s }, chin, () => 104 * s) : '');
-      this.neckShade.setAttribute('d', '');
-    } else {
-      const w = Math.max(40, 112 - 0.26 * Math.max(0, len - 72 * s)) * s;
-      const width = t => w + (Math.max(146 * s, w) - w) * Math.max(0, 1 - t * 3.2) ** 1.5 + 18 * s * Math.max(0, t - 0.75) * 4;
-      const bend = (chin.x - dent.x) * 0.5;
-      const c1 = { x: dent.x - bend * 0.25, y: dent.y - len * 0.45 }, c2 = { x: chin.x - bend * 0.5, y: chin.y + len * 0.42 };
-      const key = `${f1(chin.x)},${f1(chin.y)},${f1(dent.x)}`;
-      if (key !== this.neckKey) {
-        this.neckKey = key;
-        this.bodyEl.setAttribute('d', dough(dent, c1, c2, chin, width));
-        this.neckShade.setAttribute('d', dough({ x: dent.x + w * 0.3, y: dent.y }, { x: c1.x + w * 0.3, y: c1.y }, { x: c2.x + w * 0.3, y: c2.y }, { x: chin.x + w * 0.3, y: chin.y }, t => width(t) * 0.38));
-      }
-    }
+      // His neck comes out from behind his chest, and only when the head has left it.
+      const root = { x: c.x, y: c.y + 112 * s }, out = Math.hypot(chin.x - root.x, chin.y - root.y);
+      if (!this.onPost && out > 90 * s) this.drawNeck(root, chin, out, 128);
+      else if (this.neckKey) { this.neckKey = ''; for (const e of [this.bodyEl, this.neckShade]) e.setAttribute('d', ''); }
+    } else this.drawNeck(dent, chin, len, 146);
     // ears and other parts
     for (const e of this.ears) {
       const turnBy = e.rot + this.earNow * e.side * -1 + (part.ear || 0) + (this.sink ? 8 * this.sink : 0) + 3 * this.breath * (1 - this.sink) + this.shoulders * 6 * Math.sin(this.world.t / 42);
@@ -304,6 +295,19 @@ export class Sleeper {
       q.halo.setAttribute('opacity', (g * 0.9).toFixed(2));
     });
     this.world.drawExtras?.(this);
+  }
+
+  // A rubber neck from the body to the chin: wide at the foot, thinner the longer it gets.
+  drawNeck(dent, chin, len, foot) {
+    const key = `${f1(chin.x)},${f1(chin.y)},${f1(dent.x)},${f1(dent.y)}`;
+    if (key === this.neckKey) return;
+    this.neckKey = key;
+    const s = this.scale, w = Math.max(40, 112 - 0.26 * Math.max(0, len - 72 * s)) * s;
+    const width = t => w + (Math.max(foot * s, w) - w) * Math.max(0, 1 - t * 3.2) ** 1.5 + 18 * s * Math.max(0, t - 0.75) * 4;
+    const bend = (chin.x - dent.x) * 0.5;
+    const c1 = { x: dent.x - bend * 0.25, y: dent.y - len * 0.45 }, c2 = { x: chin.x - bend * 0.5, y: chin.y + len * 0.42 };
+    this.bodyEl.setAttribute('d', dough(dent, c1, c2, chin, width));
+    this.neckShade.setAttribute('d', dough({ x: dent.x + w * 0.3, y: dent.y }, { x: c1.x + w * 0.3, y: c1.y }, { x: c2.x + w * 0.3, y: c2.y }, { x: chin.x + w * 0.3, y: chin.y }, t => width(t) * 0.38));
   }
 
   straws(n) {

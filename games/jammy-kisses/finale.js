@@ -50,20 +50,28 @@ export function createFinale(world, cast) {
     await waitAsk();
 
     // The rooster has been hiding a little jar all evening.
-    const jar = stage.add(jarSvg(kit, { lid: false }), { x: rooster.rest().x + 74, y: rooster.rest().y + 70, scale: 0, layer: 'main' });
+    // He holds it up beside his comb, on the side away from Bruno.
+    const beside = (s, side) => ({ x: s.rest().x + side * 128, y: s.rest().y - 92 }), out = Math.sign(rooster.rest().x - L.bruno.x) || 1;
+    let jarSpot = () => beside(rooster, out);
+    const jar = stage.add(jarSvg(kit, { lid: false }), { ...rooster.rest(), scale: 0, layer: 'main' });
+    jar.el.setAttribute('pointer-events', 'none');
+    world.onTurn = () => jar.set(jarSpot());
     rooster.setMood('oneeye');
     glide(rooster, { sink: 0, roll: 0 }, 160);
-    jar.to({ scale: 0.52, y: rooster.rest().y + 34 }, 240, 'back');
+    glide(rooster, { tall: 0.8 }, 240, 'back');
+    jar.to({ scale: 1.15, ...jarSpot() }, 300, 'back');
     sound.clink();
-    await kit.wait(230);
-    glide(rooster.away, { x: 62, y: 6, rot: 24 }, 120).then(() => glide(rooster.away, { x: 0, y: 0, rot: 0 }, 120));
+    await kit.wait(560);
+    glide(rooster.away, { x: out * 34, y: -14, rot: out * 22 }, 120).then(() => glide(rooster.away, { x: 0, y: 0, rot: 0 }, 120));
     sound.blup();
     await kit.wait(200);
     bruno.hoof(false, 160);
     bruno.setFace('wide', [-0.4, 0.8]);
     bruno.goTo({ y: L.bruno.y + (L.portrait ? 60 : 70), rot: 6 }, 200);
     rooster.setMood('scrunch');
-    await fling(rooster, 0, { x: -60, y: 66 }, 210);
+    const flight = fling(rooster, 0, { x: -60, y: 66 }, 210);
+    jar.front();
+    await flight;
     smackBruno(0, false);
     talk.say(LINES.oneBruno);
     rooster.setMood('delighted');
@@ -71,7 +79,9 @@ export function createFinale(world, cast) {
     bruno.earGoal = 0.4;
     await kit.wait(180);
     back(rooster);
-    jar.to({ x: rest[0].rest().x + 60 }, 380);
+    glide(rooster, { tall: 0 }, 420, 'inOut');
+    jarSpot = () => beside(rest[0], 1);
+    jar.to(jarSpot(), 380);
     await kit.wait(460);
     bruno.setFace('open', [0.6, 0.3]);
     bruno.goTo({ rot: -6 }, 240);
@@ -85,7 +95,9 @@ export function createFinale(world, cast) {
     bruno.setFace('squeeze');
     sound.mmmUp = sound.mmm();
     await kit.wait(130);
-    await Promise.all(rest.map((s, i) => fling(s, 1, [{ x: 86, y: -48 }, { x: 98, y: 50 }, { x: 14, y: 108 }][i], 230)));
+    const flights = rest.map((s, i) => fling(s, 1, [{ x: 86, y: -48 }, { x: 98, y: 50 }, { x: 14, y: 108 }][i], 230));
+    jar.front();
+    await Promise.all(flights);
     rest.forEach(s => s.setMood('scrunch'));
     await kit.tween(240, k => sound.mmmUp.set(1800 * k), 'linear');
     sound.mmmUp.stop();
@@ -108,8 +120,8 @@ export function createFinale(world, cast) {
     glide(bruno, { flap: 0 }, 420, 'linear');
     glide(bruno.p, { rot: 0 }, 300);
     await kit.wait(480);
-    jar.remove();
-    world.littleJar = true;
+    world.onTurn = null;
+    jar.to({ scale: 0 }, 200).then(() => jar.remove());
   }
 
   // A head flies up to one of Bruno's cheeks on its long neck.
@@ -180,7 +192,7 @@ export function createFinale(world, cast) {
     glide(world.dim, { opacity: 0.25 }, 500);
     coming = false;
     world.onTurn = () => { glass.relayout(); at(L.step2, 0); };
-    glass.relayout();
+    world.onTurn(); // also puts him right if the screen has turned on his way
     world.onStep((dt, t) => glass.step(dt, t));
     world.hand.front();
 
@@ -205,24 +217,25 @@ export function createFinale(world, cast) {
     }
 
     async function big(h) {
-      const home = { ...L.step2 };
       bruno.setFace('squeeze');
       sound.fwip();
-      const goal = () => ({ x: home.x + (h.p.x - home.x) * 0.45, y: Math.min(home.y, h.p.y - 170 * 1) });
+      // His head follows only so far that his eyes stay in the picture; the lips stretch for the rest.
+      const spot = () => glass.clampLips(h.p);
+      const goal = () => { const home = L.step2, q = spot(); return { x: home.x + (q.x - home.x) * 0.45, y: Math.max(home.y - 90, Math.min(home.y, q.y - 170)) }; };
       bruno.goTo(goal(), 200);
-      await bruno.reach(() => h.p, 200);
-      lips = stage.add(flatLipsSvg(kit), { ...h.p, layer: 'front', scale: 0.55 });
+      await bruno.reach(spot, 200);
+      lips = stage.add(flatLipsSvg(kit), { ...spot(), layer: 'front', scale: 0.55 });
       lips.el.setAttribute('pointer-events', 'none');
       bruno.lips.el.setAttribute('visibility', 'hidden');
       lips.to({ scale: 1 }, 160, 'back');
       const m = sound.mmm();
       kit.sfx('squeak', { vol: 0.3, pitch: 0.6 });
-      let last = { ...h.p }, t = 0;
+      let last = spot(), t = 0;
       const stop = world.onStep((dt, now) => {
         t += dt;
         m.set(t);
-        const e = ease(dt, 110);
-        lips.set({ x: lips.x + (h.p.x - lips.x) * e, y: lips.y + (h.p.y - lips.y) * e, rot: 3 * Math.sin(now / 90) });
+        const e = ease(dt, 110), q = spot();
+        lips.set({ x: lips.x + (q.x - lips.x) * e, y: lips.y + (q.y - lips.y) * e, rot: 3 * Math.sin(now / 90) });
         const g = goal();
         bruno.p.x += (g.x - bruno.p.x) * e; bruno.p.y += (g.y - bruno.p.y) * e;
         if (distance(last, lips) > 60) { last = { x: lips.x, y: lips.y }; kit.sfx('squeak', { vol: 0.22, pitch: kit.rand(0.6, 0.9) }); }
@@ -379,14 +392,17 @@ export function createFinale(world, cast) {
     kit.progress(5, 5);
     world.wagon.sleepers.forEach(s => { s.setMood('asleep'); glide(s, { sink: 1, roll: s.rollTo || 12 }, 300); });
     const fog = r => { const f = stage.add(`<circle r="${r}" fill="url(#jammy-kisses-fog)"/>`, { ...L.glass, scale: 0.2, layer: 'front' }); f.el.setAttribute('pointer-events', 'none'); return f; };
-    const breathing = (f, big) => { const go = async () => { sound.snore(0, 0.1); await f.to({ scale: big }, 1100, 'inOut'); await f.to({ scale: big * 0.55 }, 1100, 'inOut'); go(); }; go(); };
+    // Where he rests and what lies on the glass, for every ending: asked again when the screen turns.
+    let rest = () => ({ ...L.step2, rot: 0 }), redraw = () => {};
+    world.onTurn = () => { glass.relayout(); bruno.goTo(rest(), 0); redraw(); };
+    // The fog goes on breathing under the win card, but without a sound.
+    const breathing = (f, big) => { redraw = () => f.set({ ...L.glass }); const go = async () => { if (!world.hush) sound.snore(0, 0.1); await f.to({ scale: big }, 1100, 'inOut'); await f.to({ scale: big * 0.55 }, 1100, 'inOut'); go(); }; go(); };
     if (world.rider) { world.rider.wave = 0; kit.after(700, () => world.rider.mood('asleep')); }
     if (cast.sleep === 'tongue') {
       // His tongue sticks to the glass; he pulls, plop, and is gone.
-      const p = { x: L.glass.x + 90, y: L.glass.y + 30 }, strand = stage.add(`<path fill="${color.coral.light}"/><ellipse class="stuck" rx="62" ry="46" fill="${color.coral.base}"/><ellipse class="stuck" rx="52" ry="37" cx="-4" cy="-3" fill="${color.coral.light}"/>`, { layer: 'front' });
+      const strand = stage.add(`<path fill="${color.coral.light}"/><ellipse class="stuck" rx="62" ry="46" fill="${color.coral.base}"/><ellipse class="stuck" rx="52" ry="37" cx="-4" cy="-3" fill="${color.coral.light}"/>`, { layer: 'front' });
       strand.el.setAttribute('pointer-events', 'none');
-      strand.findAll('.stuck').forEach(e => e.setAttribute('transform', `translate(${p.x} ${p.y})`));
-      const draw = () => { const m = bruno.mouth(), len = distance(m, p), w = Math.max(16, 70 * Math.sqrt(90 / Math.max(90, len))); strand.find('path').setAttribute('d', dough(m, { x: m.x, y: m.y + 60 }, { x: p.x - 30, y: p.y - 30 }, p, t => w + 40 * (2 * t - 1) ** 6)); };
+      const draw = () => { const p = { x: L.glass.x + 90, y: L.glass.y + 30 }; strand.findAll('.stuck').forEach(e => e.setAttribute('transform', `translate(${p.x} ${p.y})`)); const m = bruno.mouth(), len = distance(m, p), w = Math.max(16, 70 * Math.sqrt(90 / Math.max(90, len))); strand.find('path').setAttribute('d', dough(m, { x: m.x, y: m.y + 60 }, { x: p.x - 30, y: p.y - 30 }, p, t => w + 40 * (2 * t - 1) ** 6)); };
       const stop = world.onStep(draw);
       kit.sfx('squeak', { vol: 0.35, pitch: 0.7 });
       bruno.setFace('wide', [0.2, 0.8]);
@@ -398,7 +414,8 @@ export function createFinale(world, cast) {
       sound.pop(0);
       sound.twang();
       bruno.setFace('squeeze');
-      await bruno.goTo({ y: L.h + 120 * (L.portrait ? 2 : 1.6), x: L.step2.x, rot: 0 }, 480, 'in');
+      rest = () => ({ ...L.step2, y: L.h + 120 * (L.portrait ? 2 : 1.6), rot: 0 });
+      await bruno.goTo(rest(), 480, 'in');
       kit.sfx('thud', { vol: 0.5, pitch: 0.7 });
       jolt();
       bruno.setFace('shut');
@@ -411,24 +428,27 @@ export function createFinale(world, cast) {
       await glide(bruno, { fat: 1.5 }, 700, 'inOut');
       const all = stage.add('<path fill-rule="evenodd" fill="#fff" opacity=".78"/>', { layer: 'front', opacity: 0 });
       all.el.setAttribute('pointer-events', 'none');
-      const hole = { r: 0.1 }, c = { x: L.glass.x, y: L.h * (L.portrait ? 0.45 : 0.5) };
-      const shape = () => all.find('path').setAttribute('d', `M-3000-3000H4000V4000H-3000ZM${c.x - hole.r} ${c.y}a${hole.r} ${hole.r} 0 1 0 ${2 * hole.r} 0a${hole.r} ${hole.r} 0 1 0 ${-2 * hole.r} 0Z`);
+      let open = 0;
+      const shape = () => { const c = { x: L.glass.x, y: L.h * (L.portrait ? 0.45 : 0.5) }, hole = { r: open ? 40 + (L.portrait ? 330 : 350) * open + 10 * Math.sin(open * 40) * (1 - open) : 0.1 }; all.find('path').setAttribute('d', `M-3000-3000H4000V4000H-3000ZM${c.x - hole.r} ${c.y}a${hole.r} ${hole.r} 0 1 0 ${2 * hole.r} 0a${hole.r} ${hole.r} 0 1 0 ${-2 * hole.r} 0Z`); };
       shape();
+      redraw = shape;
       await all.to({ opacity: 1 }, 420);
       bruno.fat = 1; bruno.puff = 0;
       bruno.bulk = undefined; // he steps back behind the wagon while nobody can see it
       stage.layers.back.append(bruno.shoulders.el);
-      bruno.goTo({ ...{ x: L.bruno.x, y: L.bruno.y + 20, scale: L.bruno.scale }, rot: 10 }, 10);
+      rest = () => ({ ...L.bruno, y: L.bruno.y + 20, rot: 10 });
+      bruno.goTo(rest(), 10);
       glide(world.dim, { opacity: 0 }, 10);
       await kit.wait(260);
       for (let i = 0; i < 5; i++) kit.after(i * 130, () => kit.sfx('squeak', { vol: 0.25, pitch: 0.9 + i * 0.08 }));
-      await kit.tween(800, k => { hole.r = 40 + (L.portrait ? 330 : 350) * k + 10 * Math.sin(k * 40) * (1 - k); shape(); }, 'inOut');
+      await kit.tween(800, k => { open = k; shape(); }, 'inOut');
     } else {
       // Slower and slower he blinks, and falls asleep on the spot, one cheek squashed against the glass.
       for (const ms of [220, 360]) { bruno.setFace('shut'); await kit.wait(ms); bruno.setFace('half', [0, 0.6]); await kit.wait(260); }
       bruno.setFace('shut');
       bruno.setBrow(1);
-      await bruno.goTo({ rot: 17, y: L.step2.y + 46, x: L.step2.x + 20 }, 520, 'bounce');
+      rest = () => ({ ...L.step2, rot: 17, y: L.step2.y + 46, x: L.step2.x + 20 });
+      await bruno.goTo(rest(), 520, 'bounce');
       kit.sfx('squeak', { vol: 0.3, pitch: 0.6 });
       const f = fog(170);
       breathing(f, 1.35);
@@ -453,6 +473,7 @@ export function createFinale(world, cast) {
     await kit.wait(1700);
     world.move = () => null;
     glass.tongue.state = 'away';
+    world.hush = true;
     kit.win();
   }
 

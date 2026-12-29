@@ -16,36 +16,37 @@ export function createRounds(world, cast) {
     return j => {
       if (!j.child) return;
       const f = j.face, n = f.shown;
-      const line = n === 2 ? LINES.two : lapOf && world.sleepers().every(s => s.shown === 1) ? LINES.lastOne : LINES.one;
+      if (lapOf && world.sleepers().every(s => s.shown === 1)) return; // the last one of the first lap is counted together with the turn
+      const line = n === 2 ? LINES.two : LINES.one;
       talk.count(line, () => !f.removed && kisser.idle && f.shown === n);
     };
   }
 
   // --- between the wagons ---
   async function roll(beds, { rider = false, before } = {}) {
-    const old = world.wagon, far = Math.max(L.w, kit.stage.view.w) + 160;
+    const old = world.wagon, far = () => Math.max(L.w, kit.stage.view.w) + 160; // asked anew every frame, the screen may turn
     bruno.setBrow(0.2);
     world.sighs();
-    const p = L.bruno;
-    bruno.goTo({ x: p.x + (L.portrait ? 130 : 220), y: p.y + 40, rot: -12 }, 260);
+    bruno.goTo({ x: L.bruno.x + (L.portrait ? 130 : 220), y: L.bruno.y + 40, rot: -12 }, 260);
     await kit.wait(260);
     if (rider) rider = climb();
     const wagon = new Wagon(world, beds);
     old.sprite.el.before(wagon.sprite.el);
-    wagon.x = far;
+    world.next = wagon;
+    wagon.x = far();
     wagon.step(0, kit.now());
     world.old = old;
     kit.sfx('slide', { vol: 0.4 });
     kit.sfx('rustle', { vol: 0.3 });
     const start = kit.now();
-    glide(old, { x: -far }, 760, 'inOut').then(() => { old.gone = true; old.remove(); if (world.old === old) world.old = null; });
-    glide(wagon, { x: 0 }, 760, 'inOut');
-    bruno.goTo({ x: p.x - 60, rot: -16 }, 500);
+    kit.tween(760, k => { old.x = -far() * k; wagon.x = far() * (1 - k); }, 'inOut').then(() => { old.gone = true; old.remove(); if (world.old === old) world.old = null; });
+    bruno.goTo({ x: L.bruno.x - 60, rot: -16 }, 500);
     world.newRow();
     before?.(wagon);
     const stands = kit.wait(760);
     await kit.wait(380);
     world.wagon = wagon;
+    world.next = null;
     world.phase = 'play';
     await stands;
     wagon.kick(3, -1);
@@ -74,7 +75,8 @@ export function createRounds(world, cast) {
     await world.until(() => {
       if (!turned && kisser.idle && row.every(s => s.n === 1 && s.shown === 1)) {
         turned = true;
-        talk.task(LINES.otherCheek);
+        talk.say(LINES.lastOne);
+        talk.task(LINES.otherCheek, { queued: true });
         row.forEach((s, i) => { sound.hmm(i); s.calm(); kit.after(120, () => { if (s.n < 2) { s.dimple(1000); glide(s, { push: 1 }, 200, 'back').then(() => kit.wait(500)).then(() => glide(s, { push: 0 }, 200)); } }); });
         world.delayCues(1800);
       }

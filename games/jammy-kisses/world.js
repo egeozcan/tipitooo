@@ -22,7 +22,7 @@ export function createWorld(kit) {
   stage.defs(barnDefs(kit) + faceDefs() + brunoDefs() + jarDefs() + roosterDefs());
   const world = {
     kit, svg, L: createLayout(kit), glide: createGlide(kit), sound: createSounds(kit), recipes: recipes(kit),
-    t: 0, phase: 'play', wagon: null, old: null, post: null, rider: null, lump: null, given: [], clean: true, onGlass: false,
+    t: 0, phase: 'play', wagon: null, old: null, next: null, hush: false, post: null, rider: null, lump: null, given: [], clean: true, onGlass: false,
     onSmack: () => {}, move: () => null,
     sleepers: () => world.wagon?.sleepers || [],
   };
@@ -62,8 +62,7 @@ export function createWorld(kit) {
     world.lantern.set(world.L.lantern);
     if (world.pull.held) world.pull.cancel();
     world.kisser.letGoAll();
-    world.wagon?.build();
-    world.old?.build();
+    for (const w of new Set([world.wagon, world.old, world.next])) w?.build();
     world.post?.relayout();
     world.onTurn?.();
   });
@@ -74,8 +73,7 @@ export function createWorld(kit) {
     world.t = t;
     world.kisser.step(dt);
     world.bruno.step(dt, t);
-    world.old?.step(dt, t);
-    world.wagon?.step(dt, t);
+    for (const w of new Set([world.old, world.wagon, world.next])) w?.step(dt, t);
     world.post?.step(dt, t);
     world.pull.step(dt);
     world.rider?.step(dt, t);

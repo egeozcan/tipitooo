@@ -221,7 +221,7 @@ export function createRoom(world) {
     const go = i => {
       if (wagon.gone || wagon.sleepers.every(s => s.mood !== 'asleep')) return;
       const quiet = wagon === world.wagon ? 0.05 : 0.025;
-      wagon.sleepers.forEach((s, j) => { if (s.mood === 'asleep') { sound.snore(j, quiet / 1.5); glide(s, { hop: 5 }, 900, 'inOut').then(() => glide(s, { hop: 0 }, 900, 'inOut')); } });
+      wagon.sleepers.forEach((s, j) => { if (s.mood === 'asleep') { if (!world.hush) sound.snore(j, quiet / 1.5); glide(s, { hop: 5 }, 900, 'inOut').then(() => glide(s, { hop: 0 }, 900, 'inOut')); } });
       kit.after(2100, () => go(i + 1));
     };
     kit.after(500, () => go(0));

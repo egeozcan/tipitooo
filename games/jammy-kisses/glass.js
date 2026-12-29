@@ -15,6 +15,7 @@ export function createGlass(world) {
   const tongue = { tip: 9999, state: 'away', x: 0, since: 0, vel: 0 };
   const slab = stage.add('', { layer: 'front' });
   slab.el.setAttribute('pointer-events', 'none');
+  slab.el.setAttribute('display', 'none'); // only step() shows it, once it is in its place
   let half = 700, strokes = [], marks = [], points = 0, drop = null, drawn = '';
 
   const bottom = () => stage.view.y + stage.view.h;
@@ -25,6 +26,7 @@ export function createGlass(world) {
     strokes.forEach(draw);
     marks.forEach(m => m.el.setAttribute('transform', `translate(${f1(m.x * L.w)} ${f1(m.y * L.h)}) rotate(${m.rot}) scale(${m.s})`));
     if (drop) drop.set(corner());
+    step(0, kit.now()); // never one frame at the old place
   }
   const corner = () => ({ x: L.w - 78, y: 84 });
 

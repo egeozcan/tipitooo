@@ -300,6 +300,5 @@ export function createPull(world) {
       const r = rooster.rest(), L = world.L, half = L.pos ? 0 : L.portrait ? 98 : 118;
       return distance(p, { x: r.x, y: r.y - 30 }) < L.circle(4) || (Math.abs(p.x - r.x) < half && p.y > r.y && p.y < r.y + 178);
     },
-    fmt: f1,
   };
 }

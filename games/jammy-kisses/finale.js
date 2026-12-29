@@ -409,11 +409,13 @@ export function createFinale(world, cast) {
       await glide(bruno, { fat: 1.5 }, 700, 'inOut');
       const all = stage.add('<path fill-rule="evenodd" fill="#fff" opacity=".78"/>', { layer: 'front', opacity: 0 });
       all.el.setAttribute('pointer-events', 'none');
-      const hole = { r: 0.1 }, c = { x: L.glass.x, y: L.h * 0.5 };
+      const hole = { r: 0.1 }, c = { x: L.glass.x, y: L.h * (L.portrait ? 0.45 : 0.5) };
       const shape = () => all.find('path').setAttribute('d', `M-3000-3000H4000V4000H-3000ZM${c.x - hole.r} ${c.y}a${hole.r} ${hole.r} 0 1 0 ${2 * hole.r} 0a${hole.r} ${hole.r} 0 1 0 ${-2 * hole.r} 0Z`);
       shape();
       await all.to({ opacity: 1 }, 420);
       bruno.fat = 1; bruno.puff = 0;
+      bruno.bulk = undefined; // he steps back behind the wagon while nobody can see it
+      stage.layers.back.append(bruno.shoulders.el);
       bruno.goTo({ ...{ x: L.bruno.x, y: L.bruno.y + 20, scale: L.bruno.scale }, rot: 10 }, 10);
       glide(world.dim, { opacity: 0 }, 10);
       await kit.wait(260);

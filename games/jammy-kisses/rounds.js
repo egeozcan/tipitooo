@@ -63,6 +63,7 @@ export function createRounds(world, cast) {
   async function one() {
     const wagon = world.wagon = new Wagon(world, beds([cast.one, cast.one, cast.one], [0, 0, 0]));
     world.newRow();
+    world.settle();
     world.phase = 'play';
     world.cues = 'loud';
     world.onSmack = countAloud(true);

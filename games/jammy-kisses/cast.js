@@ -27,8 +27,9 @@ export function castFor(kit, plays, last = {}) {
       : { takers: [taker, second], start: [2, 2, 0, 0], others: [special[0], take()] };
   const three = { special: special[1], others: [take(), take()], start: other([[0, 2, 1], [0, 2, 0], [0, 1, 1]].map(String), last.start3).split(',').map(Number) };
   const four = { special: special[2], others: [take(), take()], start: other([8, 7, 6], last.start4) };
+  const joke = other(['hiccup', 'snore', 'toe'], last.joke), sleep = other(['glass', 'tongue', 'yawn'], last.sleep);
   return {
-    one, two, three, hidden, four, joke: other(['hiccup', 'snore', 'toe'], last.joke), sleep: other(['glass', 'tongue', 'yawn'], last.sleep),
-    memory: { one, hidden, special2: special[0], kind, taker, start3: String(three.start), start4: four.start },
+    one, two, three, hidden, four, joke, sleep,
+    memory: { one, hidden, special2: special[0], kind, taker, start3: String(three.start), start4: four.start, joke, sleep },
   };
 }

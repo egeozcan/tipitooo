@@ -70,7 +70,7 @@ export function createWorld(kit) {
 
   const steps = [];
   world.onStep = fn => { steps.push(fn); return () => steps.splice(steps.indexOf(fn), 1); };
-  kit.frame((dt, t) => {
+  const step = (dt, t) => {
     world.t = t;
     world.kisser.step(dt);
     world.bruno.step(dt, t);
@@ -80,7 +80,9 @@ export function createWorld(kit) {
     world.pull.step(dt);
     world.rider?.step(dt, t);
     for (const fn of [...steps]) fn(dt, t);
-  });
+  };
+  kit.frame(step);
+  world.settle = () => step(0, kit.now()); // puts everything in its place before the first picture
 
   // Resolves as soon as test() is true. Looks once per frame.
   world.until = test => new Promise(done => {

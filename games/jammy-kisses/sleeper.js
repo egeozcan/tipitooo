@@ -6,7 +6,6 @@ import { LIPS, cleanSvg, dimpleSvg, printSvg } from './art-print.js';
 import { REACT } from './reactions.js';
 import { add, clamp, dough, ease, f1, turn } from './shapes.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 export const LIFT = 115, LIFT_LONG = 150;
 let ids = 0;
 
@@ -29,7 +28,7 @@ export class Sleeper {
     this.lean = 0; this.hop = 0; this.sink = 0; this.roll = 0; this.duck = 0; this.tremble = 0; this.push = 0; this.rise = 0;
     this.cheek = 0; this.cheekNow = 0; // -1: left cheek up, 1: right
     this.squash = 0; this.squashV = 0;
-    this.tall = this.r.big && !onPost ? 0 : 0;
+    this.tall = 0; // 1 while the rooster sits up to show his plastered chest
     this.earNow = 0; this.lastX = null;
     this.feet = 0; this.pat = 0; this.pop = 1; this.shoulders = 0;
     this.cover = null; // the quilt over the head

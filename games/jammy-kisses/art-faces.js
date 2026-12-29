@@ -15,7 +15,7 @@ export const SLOTS = [
 ];
 
 export function recipes({ color, mix }) {
-  const { snow, sand, cocoa, stone, sun, tangerine, coral, ink, lagoon, grape } = color;
+  const { snow, sand, cocoa, stone, sun, tangerine, coral, ink, lagoon } = color;
   const cream = mix(sand.light, snow.base, 0.55);
   const inner = mix(coral.light, sand.light, 0.45);
   const ear = (x, y, rot, d, fill, extra = '', move = 1) => ({ x, y, rot, move, svg: `<path d="${d}" fill="${fill}"/>${extra}` });

@@ -98,6 +98,7 @@ export const GAMES_TR = {
   'flat-flop': { title: 'Saklanan Balık', say: 'Saklanan Balık!', skill: 'Özgürce boyama ve desenle şekil gizleme' },
   'puffer-seesaw': { title: 'Şişen Tahterevalli', say: 'Şişen Tahterevalli!', skill: 'Büyük, küçük, aynı: boyutları karşılaştırma ve sıralama' },
   'bathtub-moose': { title: 'Küvetteki Geyik', say: 'Küvetteki Geyik!', skill: 'Yüzme, batma, yüksek ve alçak' },
+  'jammy-kisses': { title: 'Reçelli Öpücük', say: 'Reçelli Öpücük!', skill: 'Adil paylaşma: herkese eşit verme ve kimde hiç olmadığını fark etme' },
 };
 
 export function gameInfo(game, lang) {
@@ -799,6 +800,40 @@ export const STATIC_TR = {
   'Elephant slippers!': 'Fil terlikleri!',
   'One big blanket left. Tap!': 'Kocaman bir battaniye kaldı. Dokun!',
   'You hung all those stars. Warm yak!': 'Bütün yıldızları astın. Sıcacık yak!',
+
+  // jammy-kisses
+  'Bruno kisses goodnight! Press a lamb!': 'Bruno iyi geceler öpücüğü veriyor! Kuzuya dokun!',
+  'Bruno kisses goodnight! Press a kitten!': 'Bruno iyi geceler öpücüğü veriyor! Yavru kediye dokun!',
+  'Bruno kisses goodnight! Press a bunny!': 'Bruno iyi geceler öpücüğü veriyor! Tavşana dokun!',
+  'The other cheek too! One more each!': 'Öbür yanağa da! Herkese bir tane daha!',
+  'Rooster has none yet! Two for him too!': 'Horozda hiç yok! Ona da iki tane!',
+  'Calf has two already! Now the others!': 'Buzağıda iki tane var bile! Sıra ötekilerde!',
+  'Foal has two already! Now the others!': 'Tayda iki tane var bile! Sıra ötekilerde!',
+  'Puppy has two already! Now the others!': 'Yavru köpekte iki tane var bile! Sıra ötekilerde!',
+  'Two of them have two! Who has none?': 'İkisinde iki tane var! Kimde hiç yok?',
+  "They're only pretending! Who needs a kiss?": 'Uyuyor gibi yapıyorlar! Kime öpücük lazım?',
+  'Wait! Somebody has none!': 'Dur! Birinde hiç yok!',
+  'Look, no kisses at all!': 'Bak, hiç öpücüğü yok!',
+  'Rooster has too many! Pull one off!': 'Horozda çok fazla var! Çek birini!',
+  'All the animals have two. And Bruno?': "Hayvanların hepsinde iki tane var. Ya Bruno'da?",
+  'And who has none now? YOU!': 'Peki şimdi kimde hiç yok? SENDE!',
+  'One for you!': 'Bir tane sana!',
+  'And one for you!': 'Bir tane de sana!',
+  'Now you have two!': 'Sende iki oldu!',
+  'You found the mouse!': 'Fareyi buldun!',
+  'You found the duckling!': 'Ördek yavrusunu buldun!',
+  'You found the kitten!': 'Yavru kediyi buldun!',
+  "The jam's all gone!": 'Reçel bitti!',
+  'One for Bruno!': "Bruno'ya bir tane!",
+  'Bruno has two now!': "Artık Bruno'da da iki tane var!",
+  'Now you have two! The same for everybody!': 'Artık sende de iki tane var! Herkese aynı!',
+  'He LICKED it!': 'Yaladı!',
+  'Good night! Everybody got the same.': 'İyi geceler! Herkes eşit aldı.',
+  'All the lambs have two! Good night!': 'Kuzuların hepsinde iki tane var! İyi geceler!',
+  'All the kittens have two! Good night!': 'Yavru kedilerin hepsinde iki tane var! İyi geceler!',
+  'All the bunnies have two! Good night!': 'Tavşanların hepsinde iki tane var! İyi geceler!',
+  'Everybody has two! Good night!': 'Herkeste iki tane var! İyi geceler!',
+  'Nobody forgotten! Good night!': 'Kimse unutulmadı! İyi geceler!',
 };
 
 // --- Dynamic line translation helpers (used both at runtime and by the audio pregenerator) ---

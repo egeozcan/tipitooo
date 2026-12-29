@@ -254,6 +254,9 @@ turkishDirect.add(BBS_AGAIN_TAIL);
   }
 }
 
+// jammy-kisses
+{ const { allLines } = await load('games/jammy-kisses/lines.js'); addEn(allLines()); }
+
 // yarn-yak
 {
   const { LINES } = await load('games/yarn-yak/lines.js');

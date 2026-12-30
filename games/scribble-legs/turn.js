@@ -1,17 +1,18 @@
 // His go: one clock for the whole game. It runs from the moment the finger lifts, and any touch starts it again.
-// A drawing with nine lines is full: then there is nothing left to ask, and every gap between two touches counts.
-const FULL = 9;
+// Whoever scribbles without a break never leaves him that long: then nine lines are enough, he hurries,
+// and every gap between two touches counts. Whoever draws with care has fourteen.
+const PLENTY = 14;
+const QUICK = { lines: 9, gap: 400 };
 const CLOCK = { sneak: 0, beak: 1500, ask: 1700, feet: 2700, done: 3300 };
 const SHORT = { sneak: 0, beak: 300, feet: 500, done: 1100 };
 
 export function makeTurn(w) {
-  let owner = null, t = 0, next = 0, full = false, marks = [];
+  let owner = null, t = 0, next = 0, full = false, marks = [], waited = 0;
 
   const turn = {
-    CLOCK,
     get running() { return !!owner; },
     get owner() { return owner; },
-    get full() { return full; },
+    get hurried() { return full; },
     // The time a stage lasts, so that everything in it can fit.
     span(name) {
       const c = full ? SHORT : CLOCK, names = Object.keys(c), i = names.indexOf(name);
@@ -19,17 +20,22 @@ export function makeTurn(w) {
     },
     // who: { sneak(), beak(), ask(), feet(), done() }, with `lines` drawn so far.
     start(who, lines) {
-      const nowFull = lines >= FULL;
-      if (owner !== who || !nowFull || !full) { t = 0; next = 0; }
-      else if (next) next--; // picks up again where he was
+      const again = owner === who;
+      if (!again) { full = false; waited = 0; }
+      else if (!full) waited += t;
+      if (!full || !again) {
+        full = lines >= PLENTY || (lines >= QUICK.lines && waited < QUICK.gap * lines);
+        t = next = 0;
+      } else if (next) next--; // picks up again where he was
       owner = who;
-      full = nowFull;
       marks = Object.entries(full ? SHORT : CLOCK);
     },
+    // No time left to ask: he gets on with it.
+    hurry(who) { turn.start(who, PLENTY); },
     // A touch that drew nothing still made him a statue; he goes on with what he was about to do.
     again() { if (owner && next) next--; },
     // The screen was turned: everything lies somewhere else now.
-    restart() { if (owner) turn.start(owner, full ? FULL : 0); },
+    restart() { if (owner) t = next = 0; },
     stop() { owner = null; },
     tick(dt) {
       if (!owner || w.drawing) return;

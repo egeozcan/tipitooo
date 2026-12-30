@@ -30,6 +30,7 @@ export class Sausage extends Actor {
       return { leg: el.firstElementChild, boot: el.lastElementChild };
     });
     this.legs = [];
+    this.given = 0; // how many lines he was given
     this.front = 0; // pushes its front end up
     this.a = this.b = 0;
     const tube = this.g.querySelector('.tube');
@@ -52,6 +53,7 @@ export class Sausage extends Actor {
   }
   // A line becomes a leg, where it was drawn.
   addLeg(stroke, colour) {
+    this.given++;
     if (this.legs.length >= 9) { // no room left: its shortest leg grows
       const short = this.legs.reduce((a, l) => (l.len < a.len ? l : a));
       short.longer(60, 200);

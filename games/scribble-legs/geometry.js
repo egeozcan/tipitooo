@@ -5,7 +5,6 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const r1 = n => Math.round(n * 10) / 10;
 export const plot = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
-export const shift = (ps, dx, dy) => ps.map(p => [p[0] + dx, p[1] + dy]);
 
 export function box(ps) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;

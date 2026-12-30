@@ -10,7 +10,7 @@ const ONCE_MORE = 12000;
 export function ask(w, { steps, reset, aside, hold, answered, line, first = 0 }) {
   const { kit, oskar } = w;
   return new Promise(done => {
-    let t = first, next = steps.filter(s => s[0] < first).length, tries = 0, touched = false, begun = false, reminded = false, over = false;
+    let t = first, quiet = 0, next = steps.filter(s => s[0] < first).length, tries = 0, touched = false, begun = false, reminded = false, over = false;
     // Whatever he has begun, he drops.
     const drop = () => { if (begun) reset?.(); begun = false; };
     const finish = how => {
@@ -31,8 +31,9 @@ export function ask(w, { steps, reset, aside, hold, answered, line, first = 0 })
     });
     const stop = w.gap.frame(dt => {
       if (over) return;
-      if (touched) { touched = false; t = -500; next = 0; }
-      if (w.quiet > ONCE_MORE && !reminded) { reminded = true; if (!kit.talking) kit.say(line); }
+      if (touched) { touched = false; t = -500; next = 0; quiet = 0; }
+      quiet += dt; // since this wish began, or since the last touch
+      if (quiet > ONCE_MORE && !reminded && !kit.talking) { reminded = true; kit.say(line); }
       if (kit.hinting) {
         if (next) {
           drop();

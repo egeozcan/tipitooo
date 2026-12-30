@@ -15,6 +15,7 @@ const map = (s, fn, k = 1) => ({ ...s, p: s.p.map(fn), ...(s.r ? { r: s.r * k } 
 function within(s, ring) {
   if (isBall(ring) || ring === s) return false;
   const a = box(s.p), b = box(ring.p);
+  if (a.w === b.w && a.h === b.h) return false; // the same line twice: neither lies inside the other
   if (a.x0 < b.x0 || a.x1 > b.x1 || a.y0 < b.y0 || a.y1 > b.y1) return false;
   return insidePolygon([a.cx, a.cy], ring.p) && dist(ring.p[0], ring.p.at(-1)) < Math.max(b.w, b.h) * 0.55;
 }
@@ -22,8 +23,10 @@ function within(s, ring) {
 // Pieces slide together until they touch. Returns them in the order they were drawn.
 function assemble(raw) {
   const lines = raw.filter(s => !isBall(s));
-  const main = lines.length ? lines.reduce((a, s) => (length(s.p) > length(a.p) ? s : a)) : raw[0];
   const home = new Map(raw.map(s => [s, lines.filter(l => within(s, l)).sort((a, b) => box(a.p).w - box(b.p).w)[0]]));
+  // The longest line stays where it is, and everything else comes to it. Not one inside a ring: that stays with its ring.
+  const outer = lines.filter(s => !home.get(s));
+  const main = outer.length ? outer.reduce((a, s) => (length(s.p) > length(a.p) ? s : a)) : raw[0];
   const moved = new Map([[main, [0, 0]]]);
   const body = [main];
   const waiting = raw.filter(s => s !== main && !home.get(s));

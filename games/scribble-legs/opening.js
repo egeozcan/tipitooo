@@ -10,7 +10,6 @@ export function squiggle(w) {
   const at = p => oskar.reach({ x: p[0], y: p[1] - 8 }, { side: 1, by: 16 });
   let sound = null, writing = null;
   const hush = () => { sound?.stop(); sound = null; };
-  const child = () => ({ x: kit.stage.w / 2, y: kit.stage.h * 1.5 });
   return {
     points,
     start() {
@@ -36,7 +35,7 @@ export function squiggle(w) {
       hush();
       oskar.trembling(0);
       oskar.pose('watch', 200);
-      oskar.gaze(child);
+      oskar.gaze(w.child);
       kit.after(500, () => !w.drawing && oskar.blink(300));
     },
     sink(ms = 850) {
@@ -50,7 +49,7 @@ export function squiggle(w) {
       const { x, y } = w.L().oskar;
       oskar.pose('sneak', 260);
       oskar.trembling(0.8);
-      oskar.gaze(child);
+      oskar.gaze(w.child);
       oskar.sneak({ x, y }, 420, { flip: 1, steps: 2 });
     },
   };
@@ -111,7 +110,6 @@ export async function opening(w, { friend }) {
         const own = w.mine.begin({ x: p[0][0], y: p[0][1] });
         p.slice(1).forEach(q => w.mine.extend(own, { x: q[0], y: q[1] }));
         w.mine.lift(own);
-        w.quiet = 0;
         pending = true;
         answer.ctx.lifted(own);
       },

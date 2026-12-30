@@ -14,13 +14,14 @@ const BAND = [
   [[0, 1, 2, 4, 5, 6], 'C5'],
 ];
 const VOICE = { bird: 'pluck', sock: 'flute', flipper: 'bass', spring: 'marimba' };
+const LEAP = 1500; // two jumps of everybody together, at the very end
 const PATIENCE = 16000; // when so long nobody new has come, that was all
 
 export async function parade(w, big) {
   const { kit, oskar, lines, sea } = w;
   const P = () => w.L().parade;
   const row = []; // { a, slot, at }: slot is the place in the row, at glides towards it
-  let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1, half = -1;
+  let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1, half = -1, joy = 0, leaps = 0;
   const band = []; // those who play along
   let closing = false, final = null, finish; // the last one of hers that joined ends it, once it has passed
   const over = new Promise(done => { finish = done; });
@@ -66,6 +67,7 @@ export async function parade(w, big) {
   // --- drawing in the parade ---
 
   const answer = makeAnswer(w, {
+    show: home,
     field: () => { const [a, b, , d] = w.L().field; return [a, b, kit.pos(300, 560), d]; },
     onUp(being) {
       mine++;
@@ -77,14 +79,15 @@ export async function parade(w, big) {
       band.push(being);
       closing ||= mine >= WANTED;
       if (closing) final = r;
-      kit.after(closing ? 260 : 520, () => {
+      kit.after(closing ? 260 : 620, () => {
         being.mode = 'walk';
         being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: closing ? 600 : 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; });
       });
     },
   });
-  // Back to his dry seat, if nothing is waiting for him.
+  // Back to his dry seat, at once: down here he would stand in front of whoever is just passing.
   function home() {
+    oskar.trembling(0);
     oskar.pose('bothFeet', 120);
     oskar.leap(riderSeat(), { ms: 460, h: 110, flip: -1 }).then(() => {
       if (w.drawing || w.turn.running) return;
@@ -112,19 +115,22 @@ export async function parade(w, big) {
     ...answer.ctx,
     top: () => P().free,
     released() {
-      if (!marching) return;
-      // The more there are, the bigger the BOMM.
-      kit.sfx('drum', { pitch: 0.6 - 0.05 * mine, vol: 0.9 });
-      kit.sfx('thud', { pitch: 0.85 - 0.08 * mine, vol: 0.5 + 0.12 * mine });
-      big.squashV += 5 + mine;
-      for (const { a } of row) {
-        a.bounce(-4);
-        if (mine && a.x > 0 && a.x < kit.stage.w) kit.puff(a.x, a.y, { color: kit.color.sand.light, n: 2 + mine });
-      }
+      if (marching) bomm(mine); // the more there are, the bigger it is
     },
     relay() { Object.assign(big, { x: P().x, y: P().y, scale: P().scale }); oskar.scale = riderSize = P().rider; answer.ctx.relay(); },
   });
   if (w.mine.strokes.some(s => !s.live)) answer.ctx.lifted();
+
+  // Every foot comes down at once.
+  const bomm = size => {
+    kit.sfx('drum', { pitch: 0.6 - 0.05 * size, vol: 0.9 });
+    kit.sfx('thud', { pitch: 0.85 - 0.08 * size, vol: 0.5 + 0.12 * size });
+    big.squashV += 5 + size;
+    for (const { a } of row) {
+      a.bounce(-4);
+      if (size && a.x > 0 && a.x < kit.stage.w) kit.puff(a.x, a.y, { color: kit.color.sand.light, n: 2 + size });
+    }
+  };
 
   w.move = () => {
     if (w.mine.strokes.length || w.drawing || w.turn.running || closing) return null;
@@ -137,7 +143,12 @@ export async function parade(w, big) {
   marching = true;
   oskar.pose('bliss', 260);
   kit.frame(dt => {
-    if (!w.drawing) { beat += dt / BEAT; calm += dt; }
+    if (!w.drawing) {
+      if (joy) joy += dt / LEAP; else beat += dt / BEAT;
+      calm += dt;
+    }
+    const up = joy && joy < 1 ? Math.abs(Math.sin(joy * 2 * Math.PI)) : 0; // all of them in the air
+    if (joy && Math.floor(joy * 2) > leaps && leaps < 2) { leaps++; bomm(4); }
     if (!finish) w.loud = loud = Math.max(0, loud - dt / 2400); // behind the card they march on tiptoe
     const free = !oskar.ride && !oskar.busy && !w.drawing && !w.turn.running && (!finish || !w.mine.strokes.length);
     rested = free ? rested + dt : 0;
@@ -157,7 +168,9 @@ export async function parade(w, big) {
       });
     }
     big.stamp = [0, 1].map(i => ((b + i) % 2 === 0 ? Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * (24 + 5 * mine) : 0));
-    big.flap = Math.max(0, Math.sin(beat * Math.PI));
+    if (up) big.stamp = [up * 50, up * 50];
+    big.y = P().y - up * 46;
+    big.flap = up || Math.max(0, Math.sin(beat * Math.PI));
     big.stare = [0.1, 0.8];
     const { view } = kit.stage;
     for (const r of row) {
@@ -169,7 +182,7 @@ export async function parade(w, big) {
         a.scale = size(a)();
         a.dir = 1;
         a.phase = beat / 2;
-        a.lift = lerp(Math.sin(clamp((k - 0.15) / 0.85, 0, 1) * Math.PI) * 42, HANG, a.fright);
+        a.lift = lerp(Math.sin(clamp((k - 0.15) / 0.85, 0, 1) * Math.PI) * 42 + up * 130, HANG, a.fright);
       }
       const passed = pos - r.at - 2 >= 0;
       if (passed && !r.passed) {
@@ -189,15 +202,24 @@ export async function parade(w, big) {
     if (calm > PATIENCE) closing = true;
     // What is still lying in the sand gets up and passes too.
     const busy = w.drawing || w.turn.running || w.mine.strokes.length;
-    if (finish && closing && (final ? final.passed && final.a.mode === 'march' : !busy)) {
+    if (finish && closing && !joy && (final ? final.passed && final.a.mode === 'march' : !busy)) {
+      // The last one is in, and the big bird toots: everybody jumps at once.
+      joy = 0.001;
+      kit.sfx('toot', { pitch: 0.55, vol: 0.9 });
+      kit.sfx('yay', { vol: 0.5 });
+      row.forEach(({ a }) => { a.giggling = LEAP; });
+      kit.sparkle(big.x, big.y - 300, { n: 16 });
+      if (oskar.ride) oskar.pose('bothFeet', 90);
+    }
+    if (finish && joy >= 1) {
       finish();
       finish = null;
-      // What is still being drawn stays a line in the sand.
-      w.turn.stop();
-      answer.forget();
-      w.ctx.lifted = () => w.mine.stir();
+      joy = 0;
+      if (oskar.ride) oskar.pose('bliss', 200);
+      w.close();
+      // What is still in the sand gets up behind the card, and Oskar goes back to his seat.
+      if (w.mine.strokes.length) w.turn.hurry(owner);
     }
   });
   await over;
-  w.over = true;
 }

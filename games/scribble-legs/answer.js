@@ -7,7 +7,6 @@ import { bag } from './world.js';
 import { clamp, dist, lerp, r1 } from './geometry.js';
 
 const SCALE = ['C4', 'E4', 'G4', 'A4', 'C5'];
-const child = (w) => () => ({ x: w.kit.stage.w / 2, y: w.kit.stage.h * 1.5 });
 
 // "Ta-daa!" He hops beside it and shows it off, with room for his wing and his beak. On a narrow beach
 // he lands behind it, above its head; and where there is no room at all he throws his head back.
@@ -32,11 +31,12 @@ function present({ oskar, kit, floor }, at, { box, legs }, goes = at.x) {
   oskar.pose('proud', 160, over);
 }
 
-// onUp(being): it has just got up. field(): where it may stand.
-export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
+// onUp(being): it has just got up. field(): where it may stand. show(): what Oskar does then, if not "ta-daa!".
+export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
   const { kit, oskar, turn } = w;
   const eyeBag = (w.eyeBag ||= bag(kit, EYE_KINDS));
   let slid = 0; // how far the pieces have slid together, 0 to 1
+  let newest = null; // the one that has just got up, and where it stands
   let plan = null, colour = null, eyes = null, face = null, feet = null, spot = null;
 
   function clearMarks() {
@@ -95,7 +95,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
   const owner = {
     sneak(span) {
       replan();
-      oskar.gaze(child(w));
+      oskar.gaze(w.child);
       oskar.pose('sneak', 170);
       oskar.trembling(1);
       oskar.sneak(spot, span * 0.92, { flip: spot.flip }).then(() => { if (turn.owner === owner && !w.drawing) oskar.pose('draw', 120, { bend: spot.bend, by: spot.by }); });
@@ -115,7 +115,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
     ask() {
       face?.f.look(0, 0.5);
       oskar.pose('ask', 180, { bend: spot.bend - 4, by: spot.by });
-      oskar.gaze(child(w));
+      oskar.gaze(w.child);
       oskar.trembling(0.7);
       kit.after(420, () => { if (!w.drawing && turn.owner === owner) oskar.blink(420); });
     },
@@ -154,10 +154,16 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
       // Built from the lines as they lie there now, with every piece where it slid to.
       plan = build(w.mine.raw(), field());
       const data = { ...plan.data, colour, eyes, spent: w.mine.strokes.reduce((n, s) => n + s.p.length, 0) };
-      const being = new Being(w, data, host?.());
+      const being = new Being(w, data);
       const s0 = Math.min(1.3, Math.max(0.55, 1 / plan.k)), mid = data.box.h / 2;
       const [sx, sy] = plan.toSand([0, -(data.legs + (data.box.h - 60) / 2)]);
-      const from = { x: sx, y: sy + (mid - 30) * s0 }, to = plan.place;
+      const from = { x: sx, y: sy + (mid - 30) * s0 }, { place } = plan;
+      // Asked again and again: the screen may turn while it gets up.
+      const stand = () => {
+        const [x0, x1, y0, y1] = field(), half = data.box.w / 2 + 10;
+        return { x: clamp(place.x, x0 + half, Math.max(x0 + half, x1 - half)), y: Math.min(y1, Math.max(place.y, y0 + data.legs + data.box.h)) };
+      };
+      newest = { being, stand };
       being.rise = 0;
       Object.assign(being, from, { scale: s0, dir: from.x < kit.stage.w / 2 ? 1 : -1 });
       w.mine.clear();
@@ -170,7 +176,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
       being.squeezeV = 6;
       const e = k => kit.ease.back(k);
       kit.tween(330, k => {
-        const q = e(k);
+        const q = e(k), to = stand();
         being.rise = lerp(0, 1, q);
         Object.assign(being, { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), scale: lerp(s0, 1, q) });
       }, 'linear');
@@ -180,11 +186,20 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
         kit.sfx('sneeze', { pitch: 1.9, vol: 0.35 });
         kit.after(170, () => { kit.puff(being.x + 60 * being.dir, being.y - data.legs - data.box.h * 0.6, { color: kit.color.sand.light, n: 5 }); });
       });
+      // He was given all the time he needs: the two of them jump for joy.
+      if (!turn.hurried) kit.after(345, () => {
+        if (being.trip || w.drawing) return;
+        being.jump(stand, { ms: 260, hop: 64 });
+        being.giggling = 420;
+        kit.sfx('giggle', { pitch: 1.5, vol: 0.45 });
+        if (!oskar.ride && !oskar.busy && !turn.running) oskar.leap({ x: oskar.x, y: oskar.y }, { ms: 260, h: 64 });
+      });
       onUp(being);
       if (!w.drawing) {
         oskar.trembling(0);
-        present(w, to, data, being.seat?.().x);
-        oskar.gaze(child(w));
+        oskar.gaze(w.child);
+        if (show) show();
+        else present(w, stand(), data, being.seat?.().x);
         kit.sfx('ding', { vol: 0.5 });
       }
     },
@@ -211,7 +226,12 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
         face.holder.setAttribute('transform', face.dots.length ? `translate(${r1(mx + c[0] * (1 - face.size))} ${r1(my + c[1] * (1 - face.size))}) scale(${face.size.toFixed(3)})` : `translate(${r1(face.x)} ${r1(face.y)}) scale(${face.size.toFixed(3)})`);
         face.f.tick(dt);
       },
-      relay() { clearMarks(); planned = 0; turn.restart(); },
+      relay() {
+        if (newest && !newest.being.trip && newest.being.mode === 'stand') Object.assign(newest.being, newest.stand());
+        clearMarks();
+        planned = 0;
+        turn.restart();
+      },
     },
     forget() { clearMarks(); colour = eyes = null; },
   };

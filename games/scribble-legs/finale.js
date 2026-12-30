@@ -6,8 +6,6 @@ import { BigBird, PARTS } from './bigbird.js';
 import { isWet, makeWave } from './wave.js';
 import { parade } from './parade.js';
 
-const child = kit => () => ({ x: kit.stage.w / 2, y: kit.stage.h * 1.5 });
-
 // Colours from those who swim here, no two neighbours alike, and one kept back for the legs.
 function chooseColours(w) {
   const { kit } = w, legs = w.colours();
@@ -69,7 +67,7 @@ export async function finale(w) {
 
   const seat = () => ({ x: big.x - w.L().seat.back, y: big.under() - w.L().seat.up + 92 * SIZE });
   oskar.pose('stand', 200);
-  oskar.gaze(child(kit));
+  oskar.gaze(w.child);
   const seated = oskar.getTo(seat, { ms: 480, h: 150, flip: -1 }).then(() => {
     oskar.pose('stand', 120);
     oskar.flip = -1;
@@ -93,7 +91,7 @@ export async function finale(w) {
     kit.sfx('splash', { pitch: 1.4, vol: 0.4 });
     oskar.gaze(() => ({ x: oskar.x, y: oskar.y + 40 }));
     steps.forEach(([p, t], i) => kit.after(t, () => { if (gone()) return; oskar.pose(p, 80); kit.sfx('squeak', { pitch: 1.2 + i * 0.25, vol: 0.55 }); }));
-    kit.after(1000, () => { if (gone()) return; oskar.pose('stand', 120); oskar.bounce(6); big.squashV = 3; oskar.gaze(child(kit)); big.stare = [-0.2, 0.7]; });
+    kit.after(1000, () => { if (gone()) return; oskar.pose('stand', 120); oskar.bounce(6); big.squashV = 3; oskar.gaze(w.child); big.stare = [-0.2, 0.7]; });
     big.stare = [-0.8, 0.4];
   };
   const dryFeet = () => {
@@ -149,7 +147,7 @@ export async function finale(w) {
   kit.say(lines.dry);
   kit.sfx('hum', { pitch: 1.2 });
   kit.sparkle(oskar.x, oskar.y - 300, { n: 14 });
-  oskar.gaze(child(kit));
+  oskar.gaze(w.child);
   if (!w.drawing) oskar.pose('bliss', 260);
   oskar.bounce(5);
   big.stare = [-0.2, 0.6];

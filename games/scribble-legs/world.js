@@ -16,7 +16,12 @@ const SLOTS = { back: ['foam', 'ripple', 'sea', 'his', 'sand'], main: ['actors']
 export function makeWorld(kit) {
   const { stage } = kit;
   const slots = {};
-  for (const [layer, names] of Object.entries(SLOTS)) for (const name of names) slots[name] = stage.add('', { layer }).artEl;
+  for (const [layer, names] of Object.entries(SLOTS)) for (const name of names) {
+    const sprite = stage.add('', { layer });
+    // One pointer hears everything. Whatever moves in front of others must never carry the finger away with it.
+    sprite.el.setAttribute('pointer-events', 'none');
+    slots[name] = sprite.artEl;
+  }
 
   const w = {
     kit, slots, lines: LINES,
@@ -24,9 +29,9 @@ export function makeWorld(kit) {
     drawing: false, finger: null, stroke: null,
     actors: new Set(),
     catches: 0, // how often he was caught in this drawing
-    quiet: 0, // how long nobody has touched the glass
     ctx: null,
     move: null,
+    child: () => ({ x: stage.w / 2, y: stage.h * 1.5 }), // where the child sits
     floor: () => layout(kit).sand + 4, // nobody's feet go higher than this
   };
   w.noises = makeNoises(w);
@@ -115,13 +120,12 @@ export function makeWorld(kit) {
   }
   const top = () => w.ctx.top?.() ?? w.L().sand;
 
-  kit.pointer({
+  const pointer = kit.pointer({
     down(p) {
       // A palm that lay still and gave way to a finger was not a drawing.
       if (waiting?.ball && waiting.rest > 650 && waiting.at === kit.now()) { w.mine.drop(waiting); waiting = null; }
       handOver();
       w.drawing = true;
-      w.quiet = 0;
       w.finger = p;
       const wet = p.y >= top();
       if (wet) begin(p);
@@ -140,7 +144,6 @@ export function makeWorld(kit) {
     },
     move(p) {
       w.finger = p;
-      w.quiet = 0;
       if (!w.stroke) {
         if (p.y < top()) return;
         begin(p);
@@ -152,7 +155,6 @@ export function makeWorld(kit) {
     },
     up() {
       w.drawing = false;
-      w.quiet = 0;
       w.noises.freeze(false);
       w.noises.lift();
       w.oskar.freed();
@@ -167,6 +169,9 @@ export function makeWorld(kit) {
     },
   });
 
+  // Behind the win card the beach is no longer to be touched.
+  w.close = () => { w.over = true; pointer.enabled = false; };
+
   function touches(a, p, r) {
     const q = a.at(p.x, p.y);
     return Math.abs(q.x) < a.spec.w / 2 + r && q.y < r && q.y > -a.spec.h - r;
@@ -179,7 +184,6 @@ export function makeWorld(kit) {
   kit.frame(dt => {
     handOver();
     if (!w.drawing) {
-      w.quiet += dt;
       w.turn.tick(dt);
       for (const j of [...jobs]) j(dt);
     }

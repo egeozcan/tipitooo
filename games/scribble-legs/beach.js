@@ -14,9 +14,9 @@ export function makeBeach(w) {
     grad('wet', mix(C.sand.base, C.sun.base, 0.12), mix(C.sand.base, C.sand.shade, 0.45)));
 
   const foam = w.slots.foam, sheet = w.slots.ripple;
-  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="${C.sand.shade}" opacity=".16"/>`;
+  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="${C.sand.shade}" opacity=".16"/><g/>`;
   sheet.innerHTML = `<g display="none"><path fill="#fff"/><path fill="${mix(C.lagoon.light, '#ffffff', 0.56)}"/></g>`;
-  const [far, near, edge, dry, wet, low] = foam.children, [rim, water] = sheet.firstElementChild.children;
+  const [far, near, edge, dry, wet, low, dunes] = foam.children, [rim, water] = sheet.firstElementChild.children;
   let L, ripple = null;
 
   // Far away and pale: an island with two palms, and a sail.
@@ -25,12 +25,21 @@ export function makeBeach(w) {
   const island = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${palm(-34, -36, 0.9)}${palm(6, -44, -0.7)}<path d="M-150 0Q-120-22-84-30Q-30-58 24-40Q60-26 92-22Q126-16 150 0Z" fill="${haze(C.leaf.light, 0.6)}"/><path d="M-20 0Q40-30 92-22Q126-16 150 0Z" fill="${haze(C.leaf.base, 0.66)}"/><path d="M-170 0Q0-14 170 0Q0 10-170 0Z" fill="${haze(C.sand.light, 0.3)}"/></g>`;
   const sail = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M2-10V-66L40-14Z" fill="#fff"/><path d="M-4-12V-54L-26-14Z" fill="${haze(C.coral.light, 0.4)}"/><path d="M-32-8H44Q36 8 22 8H-16Q-28 6-32-8Z" fill="${haze(C.cocoa.light, 0.4)}"/></g>`;
 
+  // Another coast, with a small striped lighthouse.
+  const cape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46-34L-40-104H-16L-10-34Z" fill="#fff"/><path d="M-44-54L-42-74H-14L-12-54ZM-40-94L-39-104H-17L-16-94Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-37-104V-118H-19V-104Z" fill="${haze(C.sun.light, 0.2)}"/><path d="M-44-117L-28-134L-12-117Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-190 0Q-150-20-108-20Q-70-46-20-42Q40-66 110-62Q190-96 300-84L1900-150V0Z" fill="${haze(C.leaf.light, 0.62)}"/><path d="M-60 0Q0-26 80-24Q180-60 300-50L1900-100V0Z" fill="${haze(C.leaf.base, 0.7)}"/></g>`;
+  // A dune with beach grass in both lower corners, half out of the picture. Quieter than anything that is drawn.
+  const blade = (x, dx, h) => `M${x - 5} 6Q${x + dx * 0.2} ${-h * 0.6} ${x + dx} ${-h}Q${x + dx * 0.45} ${-h * 0.5} ${x + 7} 6Z`;
+  const tuft = (x, y, s, flip) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s * flip} ${s})"><path d="M-900 400V-46Q-60-84 40-44Q130-10 210 60V400Z" fill="${mix(C.sand.base, C.sand.light, 0.7)}"/><g transform="translate(8 -48)"><path d="${blade(-34, -44, 92) + blade(-12, 30, 118) + blade(10, -16, 132) + blade(30, 54, 84)}" fill="${mix(C.leaf.light, C.sand.base, 0.45)}"/><path d="${blade(-22, -12, 104) + blade(2, 34, 88) + blade(20, 12, 112)}" fill="${mix(C.leaf.base, C.sand.base, 0.5)}"/></g></g>`;
+
   function lay() {
     L = layout(kit);
+    const { view } = stage, foot = view.y + view.h, [sx, sy, sr] = L.sun;
+    dunes.innerHTML = tuft(view.x, foot, L.tuft, 1) + tuft(view.x + view.w, foot, L.tuft * 0.85, -1);
     const [cx, cy, cs] = L.cloud;
     stage.background(`<rect x="${X}" y="-1500" width="${W}" height="${1500 + L.horizon}" fill="url(#scribble-legs-sky)"/>
+      <circle cx="${sx}" cy="${sy}" r="${sr * 1.6}" fill="${C.sun.light}" opacity=".3"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="${mix(C.sun.light, '#ffffff', 0.35)}"/>
       <g transform="translate(${cx} ${cy}) scale(${cs})" opacity=".8">${art.cloud(190)}</g><g transform="translate(${cx - 640} ${cy - 60}) scale(${cs * 0.7})" opacity=".55">${art.cloud(190)}</g>
-      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${island(...L.island)}${sail(...L.sail)}`);
+      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${cape(...L.cape)}${island(...L.island)}${sail(...L.sail)}`);
     low.setAttribute('d', `${wavy(L.low, 26, 1300)}V2800H${X}Z`);
     dry.setAttribute('d', `${wavy(L.shore + 8, 14, 460)}V2800H${X}Z`);
     wet.setAttribute('d', `${wavy(L.sand, 12, 700)}V2800H${X}Z`);

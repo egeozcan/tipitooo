@@ -33,10 +33,6 @@ export class Actor {
   }
 
   get z() { return this.y; }
-  remove() {
-    this.w.actors.delete(this);
-    this.el.remove();
-  }
 
   bounce(v = 5) { this.squeezeV += v; }
 

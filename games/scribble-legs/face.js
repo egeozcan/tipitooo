@@ -38,23 +38,22 @@ export function makeFace(kit, host, { kind = 'pair', r = 31, spots, mouth = 'smi
   const open = [...el.querySelectorAll('.eye')], pupils = [...el.querySelectorAll('.pupil')], shut = [...el.querySelectorAll('.shut')];
   open.forEach((e, i) => { e.firstElementChild.style.animationDelay = `${-((i ? 0 : kit.now() * 0.0137) % 5).toFixed(2)}s`; });
   if (open.length) open.forEach(e => { e.firstElementChild.style.animationDelay = open[0].firstElementChild.style.animationDelay; });
-  const now = { look: [0, 0], lid: 1, wide: 1, mouth, happy: false };
+  const now = { look: [0, 0], wide: 1, mouth, happy: false };
   let want = [0, 0];
   const face = {
     el, eyes, now,
     look(x, y) { want = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
-    // k: 1 open, 0 closed. happy: squeezed shut with joy.
-    set({ lid, wide, happy, mouth: m }) {
+    // happy: squeezed shut with joy.
+    set({ wide, happy, mouth: m }) {
       if (m !== undefined && m !== now.mouth && mouth !== 'none') { now.mouth = m; mouthEl.innerHTML = mouthSvg(kit, m, mouthY, mouthW); }
       if (happy !== undefined && happy !== now.happy) {
         now.happy = happy;
         open.forEach(e => e.setAttribute('visibility', happy ? 'hidden' : 'visible'));
         shut.forEach(e => e.setAttribute('display', happy ? 'inline' : 'none'));
       }
-      if ((lid ?? now.lid) !== now.lid || (wide ?? now.wide) !== now.wide) {
-        now.lid = lid ?? now.lid;
-        now.wide = wide ?? now.wide;
-        open.forEach(e => e.setAttribute('transform', `scale(${r1(now.wide * 100) / 100} ${Math.max(0.06, Math.round(now.lid * now.wide * 100) / 100)})`));
+      if (wide !== undefined && wide !== now.wide) {
+        now.wide = wide;
+        open.forEach(e => e.setAttribute('transform', `scale(${Math.round(wide * 100) / 100})`));
       }
     },
     tick(dt) {

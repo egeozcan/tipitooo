@@ -67,7 +67,8 @@ With the next drawing it begins at the top again. So stopping and starting is a 
 
 - **Everything drawn before the *plop* is one creature.** A touch at any moment before it makes him a statue, and the clock starts again at 0. Eyes and feet he has already put on hop to where they now fit best, pieces that have slid together stay together, and until pieces slide, eyes and feet sit on the piece that carries them, wherever it lies. So a child who looks up for three seconds between two lines keeps her drawing, and one who cannot wait sees it open its eyes after a second and a half.
 - **A touch that draws nothing** (sea, sky) makes him a statue too, but his clock goes on from where it was.
-- **A drawing is full with nine lines** (a whole person has nine). Then there is nothing left to ask: he goes straight to work, eyes, feet, *plop*, 1100 ms, and gets on with it in every gap you leave him, without starting over. So scribblers and mashers get their creature too.
+- **Whoever scribbles without a break** (nine lines, and on average less than 400 ms between them) never leaves him that long. For her he hurries: eyes, feet, *plop*, 1100 ms, and he gets on with it in every gap she leaves him, without starting over. So scribblers and mashers get their creature too. **Whoever draws with care keeps the full clock up to her fourteenth line:** hair, fingers and buttons still belong to the same person.
+- **Waiting is worth it:** when he was given all the time he needs, the new creature giggles and he and it jump for joy together. A hurried one just gets up and goes.
 
 **He answers what you drew, for a reason anybody can see:**
 
@@ -81,7 +82,7 @@ With the next drawing it begins at the top again. So stopping and starting is a 
 Eyes come from a shuffled bag: a pair · one big, one small · three · one enormous.
 
 ### Drawings keep their meaning
-- Pieces slide together until they touch, *schlup*, wherever on the beach they were drawn. **Pieces inside a ring stay where they are:** a smile stays a smile and is the mouth.
+- Pieces slide together until they touch, *schlup*, wherever on the beach they were drawn. **Pieces inside a ring stay where they are,** however long they are (what the others slide to is the longest line that lies in no ring): a smile stays a smile and is the mouth.
 - **Balls and small circles inside are eyes.** Oskar's eyes sit exactly on them (up to three), and a circle becomes an eye of its own size, with or without a dot in it. Circles count in the upper part of the ring and at one height; a round nose or mouth lies lower and stays what it is. A child who draws a face gets that face back, looking at her.
 - **Whoever is touched** squeals in his own voice and squashes; no touch ever changes a face. Creatures in the sea dive and come up with a fountain; the sea holds no line.
 
@@ -103,7 +104,7 @@ Eyes come from a shuffled bag: a pair · one big, one small · three · one enor
 ### Round 1: you begin, Oskar answers (about 45 s)
 Wet golden sand. Oskar crouches in the middle. **He draws a short, wavy orange line with his beak, *krrrk*, and looks at you, very proud. The wet sand closes over it, gone,** and he looks at you again (still 1). This is his try; the first line is there at 0.3 s. At 0.4 s: **"Draw something for Oskar!"** Everything can be drawn on from the first frame; at a touch his squiggle sinks at once.
 **From the second visit on,** a scribble from last time (section 9) already swims in the sea and waves its whole body. The first line is then: "Look who's still here! Draw a friend!"
-**Two creatures.** After the first: "It's walking! Draw another one!" The round is over when the second walks off; a third that was begun before then still gets up. Cheer, ripple. **Rounds overlap:** the ripple comes while the last one is still on its way into the sea, and the next guest is drawn while the water runs back. From the end of Oskar's go to the next wish it takes under 4 s. What is drawn after that waits in the sand, and the next one who asks gets it.
+**Two creatures.** After the first: "It's walking! Draw another one!" The round is over when the second walks off; a third that was begun before then still gets up. Cheer, ripple. **Rounds overlap:** the ripple comes while the last one is still on its way into the sea, and the next guest is drawn while the water runs back. From the end of Oskar's go to the next wish it takes under 4 s. What is drawn after that waits in the sand, and the next one who asks gets it. Until his wish has been seen he stands on top of those lines, never under them.
 
 ### Rounds 2 and 3: Oskar begins, you finish (order shuffled)
 Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsense. **Every line is on the guest the moment you lift your finger, *plop*.** The guest never moves away: draw on his head, on his belly or right across his face, he holds still and giggles. He tries the new thing out at once and is delighted. Meanwhile Oskar comes sneaking, on the same clock, and you can freeze him as always.
@@ -126,9 +127,9 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
    - **Legs long enough:** the wave rolls through underneath (still 9). Oskar stretches one toe towards it: he cannot reach it. He settles down, fluffs himself up and is the happiest hen in the world. "Oskar's feet are dry!"
    - The big one has two legs, like Oskar. The first two lines are those. Every further one clicks in visibly **under the shorter leg**, *klick*. He stands on the longer one. So one line as long as a hand does it alone, and three little balls do it too.
 4. **The parade: the core game with everybody in it.** The big one stamps on the spot at the water's edge on **the legs you gave him**, *bomm, bomm*, and that is the beat. In front of him the others hop past in a row from left to right, and whoever is just passing him makes his own sound, *flap flap!* "Everybody march! Draw some more!"
-5. **And now draw: the whole beach is a statue!** (still 10) Finger on the sand, and everybody **hangs in the air**, stretched long and thin, eyes huge and all of them on your finger, their shadows far below. Oskar's legs shoot straight out, his hair stands off his head. *Eeeeee.* Lift, and they all come down, *BOMM*. Oskar flutters down to the sand and sneaks up on what you drew, on the same clock as always; it gets up, runs into the row and is the next to pass, every time. **Every new one brings its own voice to the march** (birds pluck, socks flute, flippers bass, springs marimba, each its own pattern of two bars, and it bounces when it plays), the big feet stamp higher and the BOMM grows, with more sand flying: the parade the child hears is the one she has drawn. He flutters back to his dry seat.
+5. **And now draw: the whole beach is a statue!** (still 10) Finger on the sand, and everybody **hangs in the air**, stretched long and thin, eyes huge and all of them on your finger, their shadows far below. Oskar's legs shoot straight out, his hair stands off his head. *Eeeeee.* Lift, and they all come down, *BOMM*. Oskar flutters down to the sand and sneaks up on what you drew, on the same clock as always; it gets up, Oskar flies straight back to his dry seat, so that he stands in front of nobody, and it runs into the row and is the next to pass, every time. **Every new one brings its own voice to the march** (birds pluck, socks flute, flippers bass, springs marimba, each its own pattern of two bars, and it bounces when it plays), the big feet stamp higher and the BOMM grows, with more sand flying: the parade the child hears is the one she has drawn.
 
-**The end is sure to come:** when **four of yours** have joined and the fourth has passed the big one, or when nobody new has come for 16 s (time with a finger on the glass does not count); a drawing that is in the sand just then still gets up and passes too. Then `kit.win()`. Until then the row goes round and round. Behind the card the march goes on and fades out; a line begun too late stays a line in the sand.
+**The end is sure to come:** when **four of yours** have joined and the fourth has passed the big one, or when nobody new has come for 16 s (time with a finger on the glass does not count); a drawing that is in the sand just then still gets up and passes too. Then `kit.win()`. Until then the row goes round and round. **The end is bigger than all before:** the big bird toots, and everybody jumps high into the air together, twice, *BOMM, BOMM*, eyes squeezed shut with joy (1.5 s, a finger holds it as always). Behind the card the march goes on and fades out, a line that is still in the sand gets up as well, and touches no longer do anything.
 
 ## 6. Layout (stage units)
 
@@ -158,9 +159,9 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
 
 | | x | water line | size |
 |---|---|---|---|
-| landscape | 125, 315, 505, 700, 885, 1075 | 192 | 145 |
-| landscape, once the big Oskar is there (they move aside for him) | 60, 170, 280, 920, 1030, 1140 | 192 | 100 |
-| portrait | 135, 400, 665, then again 135, 400, 665 | 316, then 160 | 165 |
+| landscape | 115, 309, 503, 697, 891, 1085 | 194 | 158 |
+| landscape, once the big Oskar is there (they move aside for him) | 75, 245, 955, 1125; further out, in the gaps, 160, 1040 | 196; 92 | 112; 84 |
+| portrait | 138, 400, 662; further out, in the gaps, 268, 532, 80 | 318; 138 | 182; 132 |
 
 - **Oskar's scale is 1.25** of the art in `proto/stills.mjs` (310 tall, as a statue 345), except where the table says otherwise.
 - **His statue place:** behind the drawing means feet 20 above its upper edge, but at least 90 above the finger; beside it means 160 from its edge. At a guest it is his first place; if the finger is within 130 of him there, his second.
@@ -182,7 +183,7 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
 | parade, while more may join | `{ path }`: a wave 260 wide round (560, 680) / (400, 950) |
 | Oskar sneaking or at work, getting up, trying out, the wave testing new legs, ripple, guests arriving, the cloud of sand, the end of the row | `null`; something always moves, and drawing works |
 
-All paths lie in the safe box less 20. **No touch:** the hint hand after about 7 s; the wish of the moment is said once more after 12 s; after 30 s Oskar's own try holds (section 4).
+All paths lie in the safe box less 20. **No touch:** the hint hand after about 7 s; the wish of the moment is said once more 12 s after it began or after the last touch; after 30 s Oskar's own try holds (section 4).
 
 ## 8. Lines (all; one `LINES` object, both languages recorded)
 **I** = `kit.instruction`, what the voice button repeats from then on. **S** = `kit.say`.
@@ -215,7 +216,7 @@ All paths lie in the safe box less 20. **No touch:** the hint hand after about 7
 - Which guest comes first; who gives which part of the big Oskar, and so his colours; eyes and colours of the creatures.
 
 ## 10. Look and sound
-- **Quiet beach, loud creatures.** Pale sky, on the horizon a pale island with two palms and a small sail, `lagoon.light` sea mixed with white, a dry strip, wet sand from `sand.base` towards `sand.shade`. No shells, stones or crabs, nothing that could be taken for a drawing. No arrows, stars or other signs: wishes are acted.
+- **Quiet beach, loud creatures.** Pale sky, on the horizon a pale island with two palms and a small sail, a second coast with a small striped lighthouse, a pale sun, `lagoon.light` sea mixed with white, a dry strip, wet sand from `sand.base` towards `sand.shade`. In both lower corners a pale dune with beach grass, half out of the picture. No shells, stones or crabs, nothing that could be taken for a drawing. No arrows, stars or other signs: wishes are acted.
 - **Colours:** the child's are berry, grape, lagoon, leaf, one per drawing from a shuffled bag. Oskar's lines in the sand are tangerine mixed with 30 % `sand.shade`; what he drew comes up in its own colour: the sausage coral, Baldy lime with cocoa hairs 13 thick. Legs Oskar puts on are orange, flippers lime, socks white and coral, wellies sun. White eyes, so every creature looks back at you from arm's length.
 - **Oskar's wings are wings in every pose,** three rounded feather tips, never hands.
 - **The big Oskar:** noodles 27 thick, no two neighbouring parts the same colour, lines that overshoot and leave gaps, white in body and head, one wing filled with its light tone. He has Oskar's own shape, only drawn by many: egg, tapering beak, brush. He looks to the right, small Oskar on his tail end to the left, so both faces are free. His legs have a colour that nothing else on him has.
@@ -236,11 +237,11 @@ All paths lie in the safe box less 20. **No touch:** the hint hand after about 7
 - **Turning the screen:** all places come from `layout.js`. A line being drawn is ended and kept as fractions of the field; walks end at the new place. Nothing starts over.
 - **Three children, one end:**
   - *Only taps:* a creature from every ball; a stump for the sausage; bobbles for Baldy; three balls (80, 80, then 80 under the first: 160) and Oskar is dry; a ball marches along.
-  - *Mashes:* nine balls, then 1100 ms of gaps, and up it gets, in every round alike; the wave and the row move on in the gaps, *BOMM, BOMM*.
+  - *Mashes:* nine quick balls, then 1100 ms of gaps, and up it gets, in every round alike; the wave and the row move on in the gaps, *BOMM, BOMM*.
   - *Does nothing:* Oskar's own try holds after 30 s: his squiggle gets up (twice), his leg carries the sausage, his hair stays on Baldy (then he has nothing to steal), he hops down and scratches two long legs under the big one; the row passes by itself. The end comes in under 4 minutes.
 - **Tests beyond the robot:**
   - `build`: 1000 random drawings of 1 to 14 pieces: eyes and feet in the safe box, 2 to 5 legs, feet as in the table, no NaN, every ball inside a drawing under an eye.
-  - Clock: ring, dot, dot, mouth and a person of nine strokes, with pauses of 3 s, give back exactly that face and that person; one line is up 3.3 s after lifting; endless scribbling with gaps of 0.2 s is alive after nine lines and 1.1 s of gaps.
+  - Clock: ring, dot, dot, mouth and a person of nine strokes, with pauses of 3 s, give back exactly that face and that person; one line is up 3.3 s after lifting; endless scribbling with gaps of 0.2 s is alive after nine lines and 1.1 s of gaps; thirteen careful lines with pauses of 0.7 and 1.1 s are one creature.
   - Statue: in every state a finger makes Oskar a statue within 100 ms, never with his body on the finger, his feet inside the safe box. **A finger on every point of the crouching bird leaves a ball.** While the finger draws, the hair cannot be taken.
   - Guests: **the hint path, and a line from every point of a grid over the guest, leave him where he is,** and the line is on him within 600 ms of lifting; the big Oskar on one leg of 80, 129, 130 and 500, on two of 80 and then a third: wet or dry in the picture exactly as in the code.
   - Touches: presses of 50, 300, 700 and 3000 ms in every state; strokes during Oskar's go, the cheer, the ripple, the cloud and the wave, none lost.

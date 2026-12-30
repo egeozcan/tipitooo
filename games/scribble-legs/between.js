@@ -3,9 +3,8 @@
 export async function between(w, line) {
   const { kit, oskar } = w;
   kit.cheer(line);
-  const child = () => ({ x: kit.stage.w / 2, y: kit.stage.h * 1.5 });
   const step = (at, fn) => w.gap.wait(at).then(() => { if (!w.drawing && !w.turn.running) fn(); });
-  step(60, () => { oskar.trembling(0); oskar.gaze(child); oskar.pose('stand', 160); });
+  step(60, () => { oskar.trembling(0); oskar.gaze(w.child); oskar.pose('stand', 160); });
   step(300, () => { oskar.gaze(() => ({ x: oskar.x + 20, y: oskar.y + 60 })); oskar.pose('oneFoot', 110); kit.sfx('squeak', { pitch: 1.3, vol: 0.4 }); });
   step(530, () => { oskar.pose('otherFoot', 90); kit.sfx('squeak', { pitch: 1.5, vol: 0.4 }); });
   step(740, () => { oskar.pose('bothFeet', 80); oskar.leap({ x: oskar.x, y: oskar.y }, { ms: 300, h: 50 }); kit.sfx('squeak', { pitch: 1.8, vol: 0.5 }); });

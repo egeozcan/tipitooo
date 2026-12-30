@@ -8,16 +8,16 @@ export const LINES = {
   pipInBo: 'Pip is in Bo, in Auntie Pom!',
   hic: "Hic! Knock on Auntie Pom's tummy!",
   onTop: 'ON top! Too big for Pip!',
+  onBo: 'ON top! Too big for Bo!',
   empty: "Pip's tummy stays empty.",
   whoFirst: 'Everybody into Auntie Pom! Who goes first?',
   full: 'So big! No more room!',
   allOut: 'Hic! Everybody OUT!',
-  landed: {
-    teapot: 'Pip is IN the teapot!',
-    cactus: 'Pip is IN the cactus!',
-    elephant: 'Pip is IN the elephant!',
+  room: {
+    teapot: 'The teapot has room! In you go!',
+    cactus: 'The cactus has room! In you go!',
+    elephant: 'The elephant has room! In you go!',
   },
-  onceMore: 'Once more! Who goes first?',
   nest: {
     teapot: 'Pip is in Bo, in the teapot, in Auntie Pom!',
     cactus: 'Pip is in Bo, in the cactus, in Auntie Pom!',

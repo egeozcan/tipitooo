@@ -38,7 +38,7 @@ export function makeQuiet(world, act) {
   };
 
   // Somebody outside lifts his top at a smaller neighbour; if nobody can, Auntie Pom peeps out under her own.
-  function invite() {
+  const invite = (world.invite = (ms = 750) => {
     const out = world.outside();
     if (world.phase !== 'play' && world.phase !== 'knock' || world.compare()) return;
     const big = biggest(out), small = out.find(w => RANK[w] < RANK[big]);
@@ -50,13 +50,13 @@ export function makeQuiet(world, act) {
       else pose.open([d], null, { side: other.p.x < d.p.x ? -1 : 1, notes: false });
       world.sound.pop(1, 0.4);
       const eyes = { look: other ? [Math.sign(other.p.x - d.p.x), 0.4] : [0, 0.6] };
-      world.face(d, { mouth: 'open', eyes }, 800);
+      world.face(d, { mouth: 'open', eyes }, ms + 50);
       // Not a turn of its own: the child can act meanwhile, and whoever moves her top then has it.
       const mine = d.pose;
-      await kit.wait(750);
+      await kit.wait(ms);
       if (d.pose === mine) pose.shut(d, { clack: 0.4 });
     })();
-  }
+  });
 
   kit.frame(dt => {
     if (input.down || kit.hinting) return; // the hand is never cut short

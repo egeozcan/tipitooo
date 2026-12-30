@@ -15,8 +15,9 @@ export const woodRim = ({ color: C }, rim, dy = 0) => {
 };
 
 // No flake or star lies behind the progress dots, which reach down to `dots`: white on white could not be told apart.
-export function skyTop({ art, color: C }, rim, sky, portrait, name = 'sky', dots = -Infinity) {
-  const clear = (x, y) => y - 26 > dots || Math.abs(x - rim.mid) > 285;
+export function skyTop({ art, color: C }, rim, sky, portrait, name = 'sky', dots = -Infinity, mark = null) {
+  // And none round the print, not even before it is there.
+  const clear = (x, y) => (y - 26 > dots || Math.abs(x - rim.mid) > 285) && !(mark && Math.hypot(x - mark.x, y - mark.y + 80) < 150 * mark.scale);
   let flakes = '';
   const big = flakeD(24);
   for (let y = portrait ? -385 : -140, k = 0; y < 180; y += 120, k++) for (let x = -600; x < 1800; x += 150) {
@@ -63,6 +64,12 @@ export function housePlan(portrait) {
   return plan;
 }
 
+// Quiet company in the snow in front, where a tall screen is empty once everybody is in. His head comes off like any top.
+const snowman = () => `<ellipse cy="2" rx="74" ry="13" fill="#C3D0EA" opacity=".6"/><circle cy="-48" r="58" fill="#D6E1F3"/><circle cx="-5" cy="-52" r="51" fill="#fff"/>
+  <circle cx="-4" cy="-44" r="5" fill="#8C97BC"/><circle cx="-4" cy="-22" r="5" fill="#8C97BC"/><g class="snowhead"><circle cy="-128" r="42" fill="#D6E1F3"/><circle cx="-4" cy="-131" r="37" fill="#fff"/>
+  <circle cx="-18" cy="-136" r="5" fill="#707CA6"/><circle cx="12" cy="-136" r="5" fill="#707CA6"/><path d="M-6-128L26-120L-5-117Z" fill="#F3B48D"/><path d="M-14-108Q-3-101 8-107" fill="none" stroke="#707CA6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M-40-156Q0-178 40-156L30-186Q0-206-30-186Z" fill="#B7A3D3"/></g><path d="M-36-98Q0-82 36-98" fill="none" stroke="#B7A3D3" stroke-width="15" stroke-linecap="round"/>`;
+
 export function streetBack(kit, layout, day) {
   const p = kit.stage.portrait, H = layout.horizon(), [wallTop, wallLow, far, near] = WALLS[day], lamp = layout.lamp();
   const steps = p ? [[330, 850], [385, 885], [430, 930], [490, 960], [540, 1005]] : [];
@@ -76,7 +83,7 @@ export function streetBack(kit, layout, day) {
     <path d="M-1500 ${H}Q-300 ${H - 34} 300 ${H + 12}T1300 ${H}T2700 ${H}V2700H-1500Z" fill="${far}"/>
     <path d="M-1500 ${H + 150}Q0 ${H + 90} 700 ${H + 140}T2700 ${H + 110}V2700H-1500Z" fill="${near}"/>
     ${steps.map(([x, y], i) => at(x, y, `<ellipse rx="10" ry="6" fill="#D9E4F4"/>`, 1, i % 2 ? 30 : 10)).join('')}<g class="prints"></g>
-    ${fence}<rect x="-1500" y="${fenceY + 62}" width="4200" height="28" fill="${kit.mix(wood, '#8FA0C8', 0.22)}"/><path d="M-1500 ${fenceY + 104}Q-600 ${fenceY + 124} 100 ${fenceY + 100}T2700 ${fenceY + 110}V2700H-1500Z" fill="#fff"/>`;
+    ${p ? at(layout.snowman().x, layout.snowman().y, snowman()) : ''}${fence}<rect x="-1500" y="${fenceY + 62}" width="4200" height="28" fill="${kit.mix(wood, '#8FA0C8', 0.22)}"/><path d="M-1500 ${fenceY + 104}Q-600 ${fenceY + 124} 100 ${fenceY + 100}T2700 ${fenceY + 110}V2700H-1500Z" fill="#fff"/>`;
 }
 
 // Where Pip bumped his head: the paint is off in his whole outline, bare wood with face and star as dents.
@@ -85,9 +92,9 @@ const CHIPS = '<path d="M50-104L76-92L74-66L58-60Z"/><path d="M60-44L80-30L62-12
 const LEAVES = '<path d="M-3-134C-8-164-34-172-46-164C-36-150-20-146-3-132ZM1-134C2-168 32-182 50-172C40-154 18-148 5-132Z"/>';
 let prints = 0;
 export function pipPrint({ color: C, mix, art }, sky) {
-  const id = `in-you-go-print${++prints}`, bare = `<path d="${EGG}"/>${CHIPS}${LEAVES}`, dent = mix(C.sand.shade, C.cocoa.base, 0.3), rough = mix(sky.base, '#ffffff', 0.62);
+  const id = `in-you-go-print${++prints}`, bare = `<path d="${EGG}"/>${CHIPS}${LEAVES}`, dent = mix(C.sand.shade, C.cocoa.base, 0.75), rough = mix(sky.base, '#ffffff', 0.62), wood = mix(C.sand.base, C.cocoa.light, 0.3);
   return `<clipPath id="${id}">${bare}</clipPath><g fill="${rough}" stroke="${rough}" stroke-width="7" stroke-linejoin="round">${bare}</g>
-    <g clip-path="url(#${id})"><rect x="-120" y="-200" width="240" height="230" fill="${mix(C.sand.shade, C.cocoa.base, 0.25)}"/><g transform="translate(6 7)" fill="${C.sand.base}" stroke="${C.sand.base}" stroke-width="3">${bare}</g></g>
+    <g clip-path="url(#${id})"><rect x="-120" y="-200" width="240" height="230" fill="${mix(C.sand.shade, C.cocoa.base, 0.25)}"/><g transform="translate(6 7)" fill="${wood}" stroke="${wood}" stroke-width="3">${bare}</g></g>
     <path d="M-56-26Q0 2 56-26" fill="none" stroke="${C.sand.shade}" stroke-width="4" stroke-linecap="round"/><ellipse cy="-86" rx="51" ry="39" fill="${C.sand.shade}"/><ellipse cx="2" cy="-83" rx="48" ry="35" fill="${C.sand.light}"/>
     <g fill="${dent}"><ellipse cx="-21" cy="-92" rx="8.5" ry="9.5"/><ellipse cx="21" cy="-92" rx="8.5" ry="9.5"/><path d="M-15-75H15Q15-54 0-54Q-15-54-15-75Z"/><path transform="translate(0 -23)" d="${art.starPath(18)}"/></g>`;
 }

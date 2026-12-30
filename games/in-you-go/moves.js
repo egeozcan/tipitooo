@@ -30,8 +30,7 @@ export function makeMoves(world) {
     if (land) d.squashDown(0.14);
     return true;
   }
-  // Where he stands when nobody holds him: at her feet after a first jump, else at his own place.
-  const comeDown = d => fly(d, () => (world.feet?.who === d.who ? layout.feet(d.who) : home(d.who)), 260, { height: 20 });
+  const comeDown = d => fly(d, () => world.stand(d.who), 260, { height: 20 });
   const hopHome = (d, ms = 420) => fly(d, () => home(d.who), ms, { height: 50 }).then(ok => { if (ok) sound.crunch(); return ok; });
 
   // Everybody has his own way of flying.
@@ -99,10 +98,13 @@ export function makeMoves(world) {
     path.slice(1).forEach((d, i) => sound.clack(PITCH[d.who] + 0.2, 0.6, i * 55));
     pose.shut(host, { ms: 110, clack: 0, crooked: host.who === 'G' });
     await kit.wait(110 + (n ? 50 : 0));
+    // A whole tower is heavy, and it clacks on inside her, down to the smallest.
+    const more = world.nest(a.who);
     sound.clack(host.who === 'G' ? 0.8 : 1.1, 1);
-    host.squashDown(0.12, 420);
+    host.squashDown(0.12 + more.length * 0.07, 420);
     dust(host);
-    kit.after(120, () => aaah(host));
+    more.forEach((w, i) => kit.after(110 + i * 110, () => { sound.clack(PITCH[w] + 0.2, 0.9); host.hopTop(26, 110); }));
+    kit.after(120 + more.length * 110, () => aaah(host));
     if (host.who === 'G') kit.after(300, straighten);
     await kit.wait(420);
   }
@@ -124,7 +126,10 @@ export function makeMoves(world) {
 
   // Too big: he sits on the little rim like a football on an egg cup and wears the little top as a hat.
   async function onTop(a, b) {
-    const s = a.scale;
+    const s = a.scale, { view } = kit.stage, room = SIZE[a.who].half[0] + 55;
+    // At the edge of the picture the little one steps aside, so that all of the big one can be seen.
+    const x = Math.max(view.x + room, Math.min(view.x + view.w - room, b.p.x)), aside = Math.abs(x - b.p.x) > 1;
+    if (aside) b.to({ x }, 130);
     a.flight = null;
     sound.pop(PITCH[b.who]);
     b.set({ stick: 0 });
@@ -157,6 +162,7 @@ export function makeMoves(world) {
     b.guest = under;
     const away = hopHome(a, 480);
     b.to({ lift: 0, dx: 0, rot: 0 }, 260, 'in');
+    if (aside && world.held?.doll !== b && !b.flight) b.to({ x: world.stand(b.who).x }, 260, 'inOut');
     await kit.wait(260);
     pose.settle(b);
     b.setTopInFront(false);
@@ -233,22 +239,23 @@ export function makeMoves(world) {
     world.feet = null;
     if (f && world.held?.doll.who !== f.who && world.isLoose(doll(f.who))) hopHome(doll(f.who));
   }
+  // He jumps at whoever has room for him.
   function tryAlone(d) {
     if (world.busy || d.flight?.trying) return d.wobble();
     if (world.feet && world.feet.who !== d.who) goHomeFromFeet();
-    const at = (world.feet ||= { who: d.who, tries: 0 });
+    const at = (world.feet ||= { who: d.who, tries: 0, host: world.goal(d.who) });
     at.tries++;
-    if (at.tries >= 3) return commit(d, G());
-    const { tries } = at;
+    const { tries } = at, g = doll(at.host);
+    if (tries >= 3) return commit(d, g);
     world.enqueue(async () => {
-      const g = G(), res = drop(world.inside, d.who, 'G');
-      if (!res || world.held?.doll === d || !world.isLoose(d)) return;
+      const res = drop(world.inside, d.who, g.who), there = () => world.held?.doll !== g && world.isLoose(g);
+      if (!res || world.held?.doll === d || !world.isLoose(d) || !there()) return;
       world.streetEl.append(d.el);
-      const foot = () => layout.feet(d.who);
+      const foot = () => layout.feet(d.who, g.who);
       if (tries === 1) {
         kit.sfx('grab', { pitch: PITCH[d.who] });
         // Somebody picked him up on the way: then he is wherever the child wants him.
-        if (!await fly(d, foot, 300, { height: 40, face: { mouth: 'open' } })) return;
+        if (!await fly(d, foot, 300, { height: 40, face: { mouth: 'open' } }) || !there()) return;
       }
       const path = res.path.map(doll);
       pose.open(path, res.out ? doll(res.out) : null, { stagger: 60 });
@@ -275,13 +282,14 @@ export function makeMoves(world) {
   // --- letting go ---
   // a is let go on b. The laws answer at once, the picture comes when it is its turn.
   function commit(a, b) {
+    if (a.isOpen) pose.shut(a, { ms: 90, clack: 0.4 }); // whoever peeped out of him ducks
     const res = drop(world.inside, a.who, b.who);
     if (world.feet?.who === a.who) world.feet = null;
     if (!res) {
       a.leaving = true;
       return world.enqueue(async () => { await onTop(a, b); }).then(() => { a.leaving = false; if (!world.compare()) kit.miss(); });
     }
-    if (world.feet && (world.feet.who === res.out || b.who === world.feet.who)) goHomeFromFeet();
+    if ([res.out, b.who].includes(world.feet?.who) || world.feet?.host === a.who) goHomeFromFeet();
     world.inside = res.inside;
     if (res.out) world.flew++;
     if (a.who === 'S') world.phase = 'scene';
@@ -290,7 +298,7 @@ export function makeMoves(world) {
     return world.enqueue(async () => {
       await goIn(a, res, {
         stay: a.who === 'S', // the small guest throws Pip up to the sky, and nobody shuts her top any more
-        flyOut: a.who === 'S' ? d => world.flight(d) : d => { d.leaving = false; world.hooks.out?.(d); return flyHome(d); },
+        flyOut: a.who === 'S' ? d => world.flight(d) : d => { d.leaving = false; world.hooks.out?.(d, b); return flyHome(d); },
       });
       a.leaving = false;
       world.hooks.in?.(a, b, res);
@@ -310,7 +318,8 @@ export function makeMoves(world) {
       if (h.leaving) continue;
       const res = a && drop(world.inside, a.who, h.who);
       // Whoever is in the air or in the hand is shut, whatever he was doing before.
-      const want = !a || h === a || h.flight ? '' : h === over ? 'full' : res ? 'peep' : '';
+      // Those in the one who is carried look out of him.
+      const want = !a || h.flight ? '' : h === a ? (h.guest ? 'peep' : '') : h === over ? 'full' : res ? 'peep' : '';
       const out = want === 'full' && res?.out ? doll(res.out) : null;
       if ((h.isOpen || '') === want && h.openFor === (want && a.who)) {
         if (out) pose.perchOn(h, out, sideOf(a, h, out));

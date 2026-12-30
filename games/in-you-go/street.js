@@ -21,7 +21,7 @@ export function makeStreet(world) {
     if (gone) return;
     back = stage.background(streetBack(kit, layout, day.sky));
     const rim = layout.rim(), mark = layout.mark();
-    sky.art(`<g class="top">${skyTop(kit, rim, colours, stage.portrait, 'sky', stage.view.y + 95)}<g class="mark" transform="translate(${mark.x} ${mark.y})">${marked ? pipPrint(kit, colours) : ''}</g>${woodRim(kit, rim)}</g>`);
+    sky.art(`<g class="top">${skyTop(kit, rim, colours, stage.portrait, 'sky', stage.view.y + 95, mark)}${woodRim(kit, rim)}<g class="mark" transform="translate(${mark.x} ${mark.y}) scale(${mark.scale.toFixed(3)})">${marked ? pipPrint(kit, colours) : ''}</g></g>`);
     gap.art(lift ? gapSvg(kit, rim) : '');
     glow.art(lift ? glowSvg(rim, kit.pos(760, 900)) : '');
     snow.art(drops.map(d => `<circle r="${d.r.toFixed(1)}" fill="#fff" opacity=".9"/>`).join(''));
@@ -82,6 +82,13 @@ export function makeStreet(world) {
       sky.find('.mark').innerHTML = pipPrint(kit, colours);
       loose(m.x, m.y + 30, 8, 70, () => paintChip(colours));
     },
+    // Look, there! The print jumps out once and glitters.
+    glint() {
+      const m = layout.mark(), s = m.scale;
+      kit.sparkle(m.x, m.y - 75 * s, { color: kit.color.sun.light, n: 12 });
+      kit.sfx('sparkle', { vol: 0.35 });
+      kit.tween(520, k => { const at = layout.mark(); sky.find('.mark')?.setAttribute('transform', `translate(${at.x} ${at.y}) scale(${(at.scale * (1 + 0.16 * Math.sin(Math.PI * k))).toFixed(3)})`); }, 'linear');
+    },
     // The sky stays open a crack, and warm light falls on the whole street.
     async open(ms = 500) {
       lift = 0.01;
@@ -125,6 +132,8 @@ export function makeStreet(world) {
       const lamp = layout.lamp();
       if (p.y < layout.rimY(p.x) + 24) return street.tok(p.x);
       if (Math.hypot(p.x - lamp.x, p.y - lamp.y + 350) < 85) { kit.sfx('click'); return toggleLamp(); }
+      const man = layout.snowman();
+      if (man && Math.hypot(p.x - man.x, p.y - man.y + 85) < 95) return popHead();
       const plan = housePlan(stage.portrait);
       for (const h of plan.reverse()) {
         const i = h.id, u = p.x - h.x, v = h.y - p.y;
@@ -147,6 +156,16 @@ export function makeStreet(world) {
     dump,
     close() { gone = true; [gap, sky, glow, snow].forEach(s => s.remove()); },
   };
+  // The snowman in front is one of them, too: off comes his head.
+  let popping = false;
+  function popHead() {
+    if (popping) return sound.tok(1.2, 0.5);
+    popping = true;
+    sound.pop(0.95, 0.7);
+    sound.squeak(0.8, 0.5, 160);
+    kit.tween(620, k => back.querySelector('.snowhead')?.setAttribute('transform', `translate(0 ${(-Math.sin(Math.PI * k) * 54).toFixed(1)}) rotate(${(Math.sin(Math.PI * 2 * k) * 14).toFixed(1)} 0 -120)`), 'linear')
+      .then(() => { popping = false; sound.flump(); const m = layout.snowman(); if (m) kit.puff(m.x, m.y - 98, { n: 5 }); });
+  }
   function dump(i, h = planOf(i)) {
     sound.flump();
     const c = cap(i);

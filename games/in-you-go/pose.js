@@ -7,8 +7,10 @@ const full = d => d.art.h * d.scale + 46;
 
 // How far somebody leans out over the rim, towards `dir`, so that his face shows beside the one who is held over it.
 function ledge(host, owner, dir, view) {
-  const at = host.base().x, room = (dir < 0 ? at - view.x : view.x + view.w - at) - owner.half[0] - 60;
-  return { x: dir * Math.max(0, Math.min(host.half[0] * 0.95, room)), depth: -18, tilt: dir * 27 };
+  // Where the edge of the picture is near he leans less, so that all of him stays in it.
+  const at = host.base().x, room = (dir < 0 ? at - view.x : view.x + view.w - at) - owner.half[0];
+  const far = host.half[0] * 0.95, lean = room - 105 < far ? 12 : 27;
+  return { x: dir * Math.max(0, Math.min(far, room - lean * 4)), depth: -18, tilt: dir * lean };
 }
 
 export function makePose(world) {
@@ -31,6 +33,7 @@ export function makePose(world) {
       if (!d.layer) d.set({ depth: -d.jy + 24 });
       d.setTopInFront(false);
       d.setLayer(true);
+      d.tuck(false);
       d.standing = false;
       d.to({ depth: -d.jy - STEP }, 170, 'back', i * stagger);
       if (notes) kit.after(i * stagger, () => kit.note(['E5', 'G5', 'C6'][i], { type: 'pluck', ms: 160, vol: 0.3 }));
@@ -84,6 +87,7 @@ export function makePose(world) {
     for (const d of inner(host)) {
       d.standing = false;
       d.perch = 0;
+      if (d.layer) d.tuck(true);
       d.to({ x: 0, tilt: 0, depth: d.layer ? -d.jy + 40 : full(d) }, ms * 0.7, 'in');
     }
     host.to({ lift: 0, back: 0, dx: 0, rot: crooked ? 5 : 0 }, ms, 'in');
@@ -93,7 +97,7 @@ export function makePose(world) {
       if (clack) sound.clack(host.who === 'G' ? 0.8 : 1.1, clack);
       if (host.who === 'G' && host.guest?.who === 'T') {
         host.setStick(host.guest.art.stick);
-        host.to({ stick: 1 }, 320, 'elastic');
+        host.to({ stick: 1 }, 260, 'back');
       }
     });
   }

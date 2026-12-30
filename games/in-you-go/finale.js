@@ -17,7 +17,7 @@ export function makeFinale(world, flyer) {
   const folk = { G: dolls.G, T: dolls.T, B: dolls.B, front: other };
   const everybody = [...Object.values(folk), flyer];
   let giant = null, scene = null, back = null, streetEl = null;
-  let zoom = 1, lid = 0, heap = 0, phase = 'watch', knocks = 0, lastTouch = 0, eyesAt = null, lookUntil = 0, look = [0, -1], drag = null;
+  let zoom = 1, lid = 0, heap = 0, phase = 'watch', knocks = 0, lastTouch = 0, eyesAt = null, lookUntil = 0, drag = null;
   let face = { mouth: 'o' }, small = { mouth: 'open' };
   const spot = () => layout.giant();
 
@@ -82,13 +82,15 @@ export function makeFinale(world, flyer) {
       d.p.tilt = tilt * heap;
     }
   }
+  // Up at the child's finger, or down into his own bowl, wherever that is on this screen.
+  const look = () => (!giant.looksDown ? [0, -1] : stage.portrait ? [0.2, 1.7] : [1.7, 1.4]);
   function faces(now) {
     const up = now < lookUntil && eyesAt;
     const m = { x: giant.p.x + giant.p.dx, y: giant.p.y - giant.p.lift - 100 * giant.scale };
     if (up && !face.eyes) {
       const dx = eyesAt.x - m.x, dy = eyesAt.y - m.y, len = Math.hypot(dx, dy) || 1;
       giant.express({ ...face, eyes: { look: [Math.round((dx / len) * 5) / 4, Math.round((dy / len) * 5) / 4] } });
-    } else giant.express(face.eyes ? face : { ...face, eyes: { look } });
+    } else giant.express(face.eyes ? face : { ...face, eyes: { look: look() } });
     everybody.forEach(d => d.express(d.own || small));
   }
 
@@ -263,9 +265,10 @@ export function makeFinale(world, flyer) {
     giant.setTopInFront(true);
     kit.instruction(LINES.notEmpty, { silent: true });
     kit.say(LINES.notEmpty);
-    look = stage.portrait ? [0.2, 1.7] : [1.7, 1.4];
     giant.to({ back: 0 }, 260);
-    giant.to({ lift: down.lift, dx: down.dx, rot: down.rot, faceX: f[0], faceY: f[1] }, 600, 'inOut');
+    // First down, then aside, so that he never passes in front of the progress row.
+    giant.to({ lift: down.lift, faceX: f[0], faceY: f[1] }, 380, 'inOut');
+    giant.to({ dx: down.dx, rot: down.rot }, 520, 'inOut', 80);
     sound.squeak(0.45, 1.3);
     await kit.wait(500);
     // Tiny Pip waves up at himself.
@@ -276,7 +279,7 @@ export function makeFinale(world, flyer) {
     await kit.wait(250);
   }
   const tricks = makeTricks(world, {
-    spot, everybody, look: v => { look = v; }, face: v => { face = v; }, small: v => { small = v; },
+    everybody, face: v => { face = v; }, small: v => { small = v; },
     heap: v => { heap = v; }, get giant() { return giant; }, get streetEl() { return streetEl; },
   });
 
@@ -333,12 +336,10 @@ export function makeFinale(world, flyer) {
   return {
     async play() {
       await pullBack();
-      look = [0, -1];
       await world.pause(800, 450);
       await lookDown();
       await tricks[day.trick]();
       face = { mouth: 'smile' };
-      look = stage.portrait ? [0.2, 1.7] : [1.7, 1.4];
       phase = 'lid';
       top(0);
       // The little ones wave the top down.

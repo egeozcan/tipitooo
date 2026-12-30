@@ -10,13 +10,12 @@ export function makeTricks(world, stagehand) {
     const { giant } = stagehand;
     stagehand.face({ mouth: 'open', eyes: { asleep: true } });
     kit.sfx('hum', { pitch: 0.8, vol: 0.8 });
-    giant.kick('top', 560, k => ({ lift: Math.sin((Math.PI / 2) * k) * 50 }));
     giant.kick('breath', 560, k => ({ sx: 0.03 * k, sy: 0.02 * k }));
     await kit.wait(520);
     kit.sfx('sneeze', { pitch: 0.62, vol: 1 });
     await kit.wait(60);
     stagehand.face({ mouth: 'o', eyes: { happy: true } });
-    giant.squashDown(0.1, 500);
+    giant.squashDown(0.05, 500);
     kit.sfx('whoosh', { vol: 0.8 });
     const path = stage.portrait ? DOWN : ACROSS;
     path.forEach(([x, y, r], i) => kit.after(i * 38, () => {
@@ -54,7 +53,7 @@ export function makeTricks(world, stagehand) {
   async function yawn() {
     const { giant } = stagehand, big = { mouth: 'o', eyes: { asleep: true } };
     stagehand.face(big);
-    giant.kick('top', 1300, k => ({ lift: Math.sin(Math.PI * k) * 26 }));
+    giant.kick('top', 1300, k => ({ lift: Math.sin(Math.PI * k) * 16 }));
     ['G4', 'C4'].forEach((n, i) => kit.note(n, { type: 'choir', ms: 700, vol: 0.6, delay: i * 420 }));
     stagehand.everybody.forEach((d, i) => kit.after(320 + i * 170, () => {
       d.own = big;

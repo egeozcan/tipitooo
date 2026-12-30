@@ -4,7 +4,7 @@ import { Doll } from './doll.js';
 import { makeLayout } from './layout.js';
 import { makeSounds } from './sounds.js';
 import { SKIES } from './art-parts.js';
-import { chain, outside, roots } from './state.js';
+import { chain, goal, outside, roots } from './state.js';
 
 export function makeWorld(kit, plays) {
   const day = castFor(plays);
@@ -20,11 +20,12 @@ export function makeWorld(kit, plays) {
     held: null,
     lastTouch: 0,
     flew: 0, // how many had to come out again in this round
-    feet: null, // who stands at Auntie Pom's feet after a tap: { who, tries }
+    feet: null, // who stands at somebody's feet after a tap: { who, tries, host }
     ready: () => true, // may the hand point at something yet?
     depth: 0, // how many layers a knock opens; 0 = all of them
     thinking: false, // the first help of this round is still to come, and it is a comparison
     showing: false, // that comparison is on
+    tower: false, // the last round: the big guest takes the others first
     hooks: {},
     tilt: () => 0, // everybody rocks to the tune
   };
@@ -56,6 +57,9 @@ export function makeWorld(kit, plays) {
   };
   world.outside = () => outside(world.cast(), world.inside);
   world.roots = () => roots(world.cast(), world.inside).map(w => world.dolls[w]);
+  world.goal = who => goal(world.cast(), world.inside, who, world.tower);
+  // Where he stands when nobody holds him: at the feet of whoever he jumped at, else at his own place.
+  world.stand = who => (world.feet?.who === who ? world.layout.feet(who, world.feet.host) : world.layout.home(who));
   world.nest = who => chain(world.inside, who);
   world.isLoose = d => !d.host && !d.leaving && world.roots().includes(d);
   world.isCold = d => d.who !== 'G' && !world.warm && !d.host;

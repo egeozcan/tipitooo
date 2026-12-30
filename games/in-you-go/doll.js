@@ -126,8 +126,11 @@ export class Doll {
   setLayer(on) {
     if (this.layer === on) return;
     this.layer = on;
+    this.tuck(false);
     if (this.art.sprung) this.limbsEl.innerHTML = on ? this.art.sprung : this.art.limbs;
   }
+  // On the way down into her he pulls his things in; they would stick out over her rim.
+  tuck(on) { if (this.art.sprung && this.tucked !== on) { this.tucked = on; this.limbsEl.setAttribute('display', on ? 'none' : 'inline'); } }
   // One ring in this lining for every top that hangs in it.
   setRings(dolls) {
     const { j, jw } = this.art;

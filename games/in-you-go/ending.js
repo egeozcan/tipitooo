@@ -70,6 +70,7 @@ export function makeEnding(world) {
   async function light() {
     const { G, S, P } = dolls;
     world.lookUp(2600, layout.mark());
+    kit.after(150, street.glint);
     const gape = { mouth: 'o' };
     for (const d of [G, S, P]) d.told = null;
     const m = layout.mark();
@@ -86,10 +87,28 @@ export function makeEnding(world) {
     kit.instruction(LINES.push);
     world.rules = rules();
     world.phase = 'light';
+    const calling = kit.every(2400, call);
+    kit.after(500, call);
     const flyer = await new Promise(done => { world.through = done; });
+    calling();
     world.phase = 'scene';
     input.letGo();
     return flyer;
+  }
+
+  // Without a word: the small one stretches for the light, and Pip hops towards Auntie Pom and pushes the air.
+  function call() {
+    const { G, S, P } = dolls;
+    if (world.phase !== 'light' || world.busy || world.held || S.flight || P.flight || !S.host) return;
+    const g = G.mid(), p = P.mid(), far = Math.hypot(g.x - p.x, g.y - p.y), dx = (g.x - p.x) / far, dy = (g.y - p.y) / far, turn = Math.sign(dx);
+    world.face(P, { mouth: 'open', eyes: { look: [dx, dy] } }, 1300);
+    P.kick('call', 1300, k => {
+      const there = Math.min(1, Math.min(k, 1 - k) * 5), shove = Math.max(0, Math.sin((k - 0.2) * Math.PI * 5)) * (k > 0.2 && k < 0.8 ? 1 : 0);
+      return { x: dx * (44 * there + 34 * shove), y: dy * (44 * there + 34 * shove) - 4 * there * (1 - there) * 46, tilt: turn * (6 * there + 14 * shove), sx: 0.08 * shove };
+    });
+    for (const ms of [390, 900]) kit.after(ms, () => { if (P.kicks.call) sound.squeak(1.3, 0.3); });
+    S.kick('call', 1300, k => { const a = Math.abs(Math.sin(Math.PI * 2 * k)); return { y: -46 * a, sy: 0.16 * a, sx: -0.07 * a }; });
+    sound.sing('S', { ms: 160, vol: 0.5, octave: 1.19, delay: 200 });
   }
 
   function rules() {
@@ -133,7 +152,7 @@ export function makeEnding(world) {
         world.enqueue(() => moves.goIn(from, res, { stay: true, flyOut: d => into(d) }));
       },
       extra: () => (S.host && !taken && !pushing ? [S] : []),
-      lift(d) { if (d === S && S.host) S.leave(); },
+      lift(d) { delete d.kicks.call; if (d === S && S.host) S.leave(); },
       rim(d) { into(d); },
       knock() {
         sound.tok(1);
@@ -146,11 +165,14 @@ export function makeEnding(world) {
         moves.hopHome(d);
       },
       tap(d) {
-        if (taken || world.busy || d.flight) return d.wobble();
+        delete d.kicks.call;
+        // The tap slid a little and lifted him out of the seat: whatever else is going on, he sits down again.
+        const lifted = d === S && !S.host && !S.flight;
+        if (taken || world.busy || d.flight) return lifted ? sitDown() : d.wobble();
         if (d === S) {
-          tries++; // also when the tap slid a little and lifted him out of the seat
+          tries++;
           if (tries >= 3) return into(S);
-          if (!S.host) return sitDown(tries * 50);
+          if (lifted) return sitDown(tries * 50);
           sound.fweee(180, 1 + tries * 0.2, 0.7);
           S.kick('leap', 520, k => ({ y: -4 * k * (1 - k) * (tries === 1 ? 60 : 105) }));
           return;

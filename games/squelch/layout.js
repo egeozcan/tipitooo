@@ -46,7 +46,7 @@ export function layoutFor(stage) {
   L.hugArms = p ? { x: 160, up: 24, k: 0.8 } : { x: 160, up: 16, k: 0.6 };
   // the puddle on its feet: the frog on its hat sits below the stars, and has room above it to be thrown up by a stamp
   const tall = clamp(575 - view.y, 575, 595), part = tall / 640;
-  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, up: 0.32, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, up: 0.37, wild: lerp(20, 90, clamp(-view.y / 65)) };
+  L.giant = p ? { G: 1080, h: 850, w: 235, k: 1.1, reach: 62, mitt: 1.02, up: 0.32, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, up: 0.37, wild: lerp(20, 90, clamp(-view.y / 65)) };
   L.dance = p
     ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
     : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };

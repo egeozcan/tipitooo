@@ -2,7 +2,7 @@
 // Others set what it feels and does; every frame it moves a little closer to that.
 import { bloom, bud, flowerFace, lily, mitt, mudEye, puddle } from './art-mud.js';
 import { frog } from './art-guests.js';
-import { clamp, lerp, steps } from './layout.js';
+import { clamp, lerp, smooth, steps } from './layout.js';
 import { MUD, at, f1, line, move, put, ribbon, show } from './shapes.js';
 
 const PAIRS = 8;
@@ -34,6 +34,8 @@ export function createMud(world) {
     grip: { dx: 60, y: 0, k: 0.5, from: 'arms' },
     open: 0,                   // pairs of flowers
     singers: [],               // which of them have a face, because the hand was slow
+    coaxing: false,            // the hand was too quick: the waiting buds show their faces and hum, to be pulled slowly
+    worn: 0,                   // 0: the garland lies on the rim, 1: the giant wears it round its tummy
     singing: false,            // the hand is slow right now, and they sing
     growing: 0,                // how far the next pair of buds has swollen
     frogHome: false,
@@ -41,7 +43,8 @@ export function createMud(world) {
     trembling: false,
   };
   let tune = 0, noteAt = 0;
-  const now = { song: 0, sway: 0, glee: 0, tilt: 0, huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, bud: 0, frogHop: 0 };
+  let hidden = false;
+  const now = { song: 0, coax: 0, sway: 0, glee: 0, tilt: 0, huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, bud: 0, frogHop: 0 };
   let flowers = [], t = 0;
 
   const eyeSprites = [-1, 1].map(() => kit.stage.add('', { parent: layers.eyes }));
@@ -111,13 +114,15 @@ export function createMud(world) {
 
   // While the hand is slow, the Mud rocks to and fro, and every flower with a face sings along.
   function sing(dt) {
-    const on = mud.singing && mud.singers.some(Boolean);
+    const calling = mud.coaxing && mud.open < PAIRS;
+    const on = calling || ((mud.singing || mud.coaxing) && mud.singers.some(Boolean));
+    now.coax = ease(now.coax, calling ? 1 : 0, dt, 110);
     now.song = ease(now.song, on ? 1 : 0, dt, 120);
     now.glee = Math.max(0, now.glee - dt / 2.6);
-    now.sway = ease(now.sway, Math.max(mud.singing ? 0.55 : 0, Math.min(1, now.glee * 2)), dt, 200);
+    now.sway = ease(now.sway, Math.max(mud.singing || mud.coaxing ? 0.55 : 0, Math.min(1, now.glee * 2)), dt, 200);
     now.tilt = Math.sin(t * 5) * 0.035 * now.sway;
     noteAt -= dt;
-    if (on && noteAt <= 0) { noteAt = 0.34; world.sounds.choir(tune++, mud.singers.filter(Boolean).length); }
+    if (on && noteAt <= 0) { noteAt = 0.34; world.sounds.choir(tune++, Math.max(1, mud.singers.filter(Boolean).length)); }
   }
 
   mud.flowerAt = pt => {
@@ -133,6 +138,10 @@ export function createMud(world) {
   mud.tick = dt => {
     const { L } = world;
     t += dt;
+    // while the giant dances there is no puddle to draw
+    const gone = mud.shown <= 0.02 && mud.worn === 1;
+    if (gone && hidden) return;
+    hidden = gone;
     now.huddle = ease(now.huddle, mud.huddle, dt, 90);
     now.width = ease(now.width, mud.width, dt, 90);
     now.bud = ease(now.bud, mud.growing, dt, 80);
@@ -159,7 +168,7 @@ export function createMud(world) {
     show(layers.lip.el, s > 0.2);
     show(layers.lipBack.el, s > 0.2);
     show(layers.eyes.el, s > 0.2 && !mud.faceless);
-    show(layers.wreath.el, s > 0.2);
+    show(layers.wreath.el, mud.worn > 0 ? mud.worn < 1 : s > 0.2);
   };
 
   function drawEyes(L, dt) {
@@ -295,6 +304,13 @@ export function createMud(world) {
     });
   }
 
+  // Where flower f is on its way from the rim to the giant's tummy, the outer ones first.
+  function onTheWay(f, y) {
+    const q = smooth(mud.worn * 1.7 - (f.pair / PAIRS) * 0.7), n = flowers.indexOf(f), many = mud.open * 2;
+    const to = world.giant.beltAt(n < PAIRS ? n : many - PAIRS * 2 + n);
+    return { x: lerp(f.x, to.x, q), y: lerp(y, to.y, q) - Math.sin(Math.PI * q) * 110 };
+  }
+
   function drawFlowers(L, dt) {
     for (const f of flowers) {
       const open = f.pair < mud.open;
@@ -306,20 +322,24 @@ export function createMud(world) {
       } else f.size = 0;
       show(f.bud, next);
       show(f.bloom, open);
-      const nod = Math.sin(t * 1.8 + f.x / 90) * 4, y = f.y + now.jig * 5 + (f.x - L.cx) * now.tilt;
-      if (next) move(f.bud, 0, 0, nod, (0.42 + 1.05 * now.bud) * (now.bud > 0.8 ? 1 + 0.06 * Math.sin(t * 30) : 1));
+      const nod = Math.sin(t * 1.8 + f.x / 90) * 4;
+      let { x } = f, y = f.y + now.jig * 5 + (f.x - L.cx) * now.tilt;
+      if (open && mud.worn > 0) ({ x, y } = onTheWay(f, y));
+      if (next) move(f.bud, 0, 0, nod, (0.42 + 1.05 * now.bud + 0.3 * now.coax) * (1 - mud.worn) * (now.bud > 0.8 ? 1 + 0.06 * Math.sin(t * 30) : 1));
       if (open) move(f.bloom, 0, 0, f.turn + nod, Math.max(0.05, f.size));
       const faced = open && !!mud.singers[f.pair];
-      show(f.face, faced);
-      if (faced) {
+      const calling = next && now.coax > 0.03;
+      show(f.face, faced || calling);
+      if (faced || calling) {
+        const size = faced ? Math.max(0.05, f.size) : now.coax * (0.85 + 0.2 * now.bud);
         const mouth = now.song > 0.3 || f.spin > 0;
         show(f.hush, !mouth);
         show(f.song, mouth);
         const beat = Math.abs(Math.sin(t * 9.24 + f.pair)) * Math.max(now.song, f.spin);
-        move(f.face, f.x, y - 7 * beat, Math.sin(t * 4.6 + f.pair) * 12 * now.song, Math.max(0.05, f.size) * (1 + 0.1 * beat));
-        if (now.song > 0.02) move(f.bloom, 0, 0, f.turn + nod + Math.sin(t * 4.6 + f.pair) * 14 * now.song, Math.max(0.05, f.size) * (1 + 0.08 * beat));
+        move(f.face, x, y - 7 * beat, Math.sin(t * 4.6 + f.pair) * 12 * now.song, size * (1 + 0.1 * beat));
+        if (faced && now.song > 0.02) move(f.bloom, 0, 0, f.turn + nod + Math.sin(t * 4.6 + f.pair) * 14 * now.song, Math.max(0.05, f.size) * (1 + 0.08 * beat));
       }
-      put(f.el, 'transform', `translate(${f1(f.x)} ${f1(y)})`);
+      put(f.el, 'transform', `translate(${f1(x)} ${f1(y)})`);
     }
   }
   return mud;

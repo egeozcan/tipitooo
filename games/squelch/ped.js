@@ -9,6 +9,7 @@ import { boot, f1, move, put, show } from './shapes.js';
 
 const HEAD = 170;                       // above the middle
 const BEADS = [85, 10, -65];            // from the top; the last bead sits on the huge boots
+const BRIM = 224;                       // where his hat sits, above the middle
 const BOOT = { h: 170, w: 92, apart: 58 };
 
 export class Ped {
@@ -61,6 +62,8 @@ export class Ped {
     this.thing = thing;
     this.parts.onHead.innerHTML = thing ? `<g transform="translate(4 ${-128 + ON_HEAD[thing]}) rotate(-8)">${THINGS[thing]()}</g>` : '';
   }
+  // The middle of him, when only his hat stands in the lip.
+  hiding(L) { return L.S + 6 + BRIM * this.size(L); }
   tall() { return 298 + (this.thing ? TOP[this.thing] - ON_HEAD[this.thing] : 0); }
   headTop() { return { x: this.x, y: this.y - 294 * this.k }; }
   // Where bead i is on the stage; the one that pops out of the lip next is asked for this.

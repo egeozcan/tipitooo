@@ -46,9 +46,13 @@ export class Giant {
     const open = this.world.mud.open;
     // the garland as the child has made it, up and down in turn, so that every face can be seen
     const { singers } = this.world.mud, many = open * 2;
-    const garland = draw => Array.from({ length: many }, (_, i) => {
-      const t = (i + 0.5) / many, pair = Math.min(i, many - 1 - i);
-      return at((t * 2 - 1) * w * 0.98, top + h * 0.6 + Math.sin(t * Math.PI) * 40 + (i % 2 ? 23 : -23), draw(pair, singers[pair]), 0.95);
+    this.places = Array.from({ length: many }, (_, i) => {
+      const t = (i + 0.5) / many;
+      return { x: (t * 2 - 1) * w * 0.98, y: top + h * 0.6 + Math.sin(t * Math.PI) * 40 + (i % 2 ? 23 : -23) };
+    });
+    const garland = draw => this.places.map((p, i) => {
+      const pair = Math.min(i, many - 1 - i);
+      return at(p.x, p.y, draw(pair, singers[pair]), 0.95);
     }).join('');
     const belt = garland((pair, singer) => `<g class="flower">${bloom(pair, singer)}</g>`) + garland((pair, singer) => (singer ? `<g class="flowerFace">${flowerFace()}</g>` : ''));
     const eye = s => at(s * 84 * k, top + EYES_BELOW_TOP, `<circle r="${86 * k}" cy="${2 * k}" fill="${MUD.base}"/><circle r="${59 * k}" fill="#fff"/><g class="pupil"><circle r="${36 * k}" fill="${INK}"/><circle cx="${-11 * k}" cy="${-13 * k}" r="${12 * k}" fill="#fff"/><circle cx="${12 * k}" cy="${12 * k}" r="${6 * k}" fill="#fff"/></g>` +
@@ -62,7 +66,7 @@ export class Giant {
       `<g class="mouth"></g>${[-1, 1].map(() => `<g class="arm"><path class="armDark" fill="none" stroke="${MUD.shade}" stroke-width="${88 * k}" stroke-linecap="round"/><path class="armBase" fill="none" stroke="${MUD.limb}" stroke-width="${82 * k}" stroke-linecap="round"/><g class="hand">${mitt()}</g></g>`).join('')}` +
       `<g class="cap">${at(-4, top + 2, `${lily()}<g class="rider"><g transform="translate(-8 -22) scale(.62)">${frog()}</g></g>`, 1.3 * k, 0)}</g></g>`);
     const all = c => this.s.findAll(`.${c}`);
-    this.el = { body: this.s.find('.body'), pupils: all('pupil'), blinks: all('blink'), mouth: this.s.find('.mouth'), arms: all('arm').map(g => ({ g, dark: g.querySelector('.armDark'), base: g.querySelector('.armBase'), hand: g.querySelector('.hand') })), legs: all('leg').map(g => ({ g, dark: g.querySelector('.thighDark'), base: g.querySelector('.thigh'), sole: g.querySelector('.sole') })), flowers: all('flower'), faces: all('flowerFace'), hush: all('hush'), song: all('song'), cap: this.s.find('.cap'), rider: this.s.find('.rider') };
+    this.el = { body: this.s.find('.body'), belt: this.s.find('.belt'), pupils: all('pupil'), blinks: all('blink'), mouth: this.s.find('.mouth'), arms: all('arm').map(g => ({ g, dark: g.querySelector('.armDark'), base: g.querySelector('.armBase'), hand: g.querySelector('.hand') })), legs: all('leg').map(g => ({ g, dark: g.querySelector('.thighDark'), base: g.querySelector('.thigh'), sole: g.querySelector('.sole') })), flowers: all('flower'), faces: all('flowerFace'), hush: all('hush'), song: all('song'), cap: this.s.find('.cap'), rider: this.s.find('.rider') };
     const mw = 92 * k, y = top + h * 0.3, d = h * 0.15;
     this.el.mouth.innerHTML = `<g class="jaw"><path d="M${-mw} ${y}Q0 ${y + d * 0.14} ${mw} ${y}Q${mw * 0.8} ${y + d} 0 ${y + d}T${-mw} ${y}Z" fill="${C.ink.shade}" stroke="${MUD.lip}" stroke-width="${18 * k}" stroke-linejoin="round"/><path d="M${-mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 0.45} ${mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 1.06} ${-mw * 0.52} ${y + d * 0.78}Z" fill="${C.coral.light}"/></g>`;
     this.mouthY = y;
@@ -72,6 +76,8 @@ export class Giant {
   get ground() { return this.world.L.giant.G; }
   top() { return this.ground + this.sunk - this.y + this.dim.top; }
   frogSeat() { return { x: this.world.L.cx + this.x, y: this.top() - 32 * this.dim.k, k: 0.8 * this.dim.k }; }
+  // The place of a flower of the belt, on the stage.
+  beltAt(i) { const p = this.places[i]; return { x: this.world.L.cx + this.x + p.x, y: this.ground + this.sunk - this.y + p.y }; }
   mittAt(i) { return this.mitts?.[i] || { x: 0, y: 0 }; }
 
   // BOOM: the raised boot comes down, and it bounces towards the finger, higher the more power is in it.
@@ -107,6 +113,7 @@ export class Giant {
     const round = Math.cos(2 * Math.PI * smooth(this.twirl)), turn = Math.sign(round || 1) * Math.max(0.05, Math.abs(round));
     const breath = Math.sin(now / 520) * 0.008, sq = this.squash + breath + (this.crouch || 0);
     put(this.s.el, 'transform', `translate(${f1(L.cx + this.x)} ${f1(this.ground + this.sunk - this.y)}) scale(${((1 + sq) * turn).toFixed(3)} ${(1 - sq).toFixed(3)})`);
+    show(this.el.belt, this.world.mud.worn === 1);      // until then the flowers are still on their way
     const line = this.waterline;
     put(this.water, 'y', f1(line - 9000));
 

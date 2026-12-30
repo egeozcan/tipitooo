@@ -75,7 +75,7 @@ export async function playFinale(world, cast, guests) {
           giant.lookAt = world.hand.held ? { x: world.hand.pt.x, y: world.hand.pt.y - 200 } : null;
           mud.width = lerp(1.15, 1.5, p.d);
           mud.kiss = 0;
-          if (p.climbing) { sounds.hum({ r: p.r, long: p.d, shaking: false }, now); humming = true; if (kit.chance(0.12)) drops.burst(L.cx + kit.rand(-1, 1) * 150, L.S, { n: 1, speed: 420 }); } else if (humming) { sounds.hush(); humming = false; }
+          if (p.climbing) { sounds.hum({ r: p.r, long: p.d, shaking: false }, now); humming = true; if (kit.chance(1 - Math.exp(-dt * 7))) drops.burst(L.cx + kit.rand(-1, 1) * 150, L.S, { n: 1, speed: 420 }); } else if (humming) { sounds.hush(); humming = false; }
         },
         next() {
           if (mode.over) return null;
@@ -157,6 +157,7 @@ export async function playFinale(world, cast, guests) {
       giant.sunk = down * depth() * (1 - backOut(q));
       giant.waterline = lerp(L.S + 34, L.giant.G + 60, smooth(clamp(k * 1.4 - 0.4)));
       mud.shown = 1 - smooth(clamp((k - 0.3) / 0.5));
+      mud.worn = clamp((k - 0.05) / 0.8);
       giant.arms = smooth(clamp((k - 0.35) / 0.55));
       world.scenery.zoom = lerp(1, 0.55, smooth(k));
       for (const who of ['bear', 'ped']) dance[who].place = P => mixPlace(from[who](P), P.dance[who], smooth(k));
@@ -165,6 +166,7 @@ export async function playFinale(world, cast, guests) {
     giant.standing = true;
     stoodAt = kit.now();
     mud.shown = 0;
+    mud.worn = 1;
     giant.waterline = 5000;
     for (const who of ['bear', 'ped']) dance[who].place = P => P.dance[who];
     guests.ped.dance = 1;
@@ -207,8 +209,7 @@ export async function playFinale(world, cast, guests) {
     });
     riding = world.paint((ms, now) => {
       const { giant, L } = world;
-      // the higher one flies as high as the picture allows, the other one well below him
-      const high = clamp(Math.min(giant.mittAt(0).y, giant.mittAt(1).y) - L.view.y - 200, 90, 210);
+      const sky = L.view.y + 74;       // up there are the stars of the progress
       for (const s of seats) {
         s.t = Math.min(1, s.t + ms / (s.roll ? 760 : 520));
         const m = giant.mittAt(s.i), g = s.g, big = (g.who === 'hare' ? 0.36 : 0.42) * (world.L.p ? 1 : 0.9);
@@ -216,7 +217,12 @@ export async function playFinale(world, cast, guests) {
         g.k = lerp(s.from.k, big, s.t);
         const y = m.y - up - g.SIT * g.k;
         g.x = lerp(s.from.x, m.x, s.t);
-        g.y = lerp(s.from.y, y, s.t) - Math.sin(Math.PI * s.t) * (s.roll > 0 ? high : high * 0.5);
+        // the higher one flies as high as the picture allows, the other one well below him
+        g.y = lerp(s.from.y, y, s.t);
+        if (s.roll) {
+          const high = clamp(g.y - g.SIT * g.k - sky, 0, 210);
+          g.y -= Math.sin(Math.PI * s.t) * (s.roll > 0 ? high : high - 110);
+        } else g.y -= Math.sin(Math.PI * s.t) * 90;
         g.rot = (s.i ? 1 : -1) * 4 + s.roll * smooth(s.t) + Math.sin(now / 260) * 5;
         const a = (g.rot * Math.PI) / 180;
         g.feet = { x: g.x - Math.sin(a) * g.SIT * g.k, y: g.y + Math.cos(a) * g.SIT * g.k, rot: g.rot };
@@ -240,11 +246,11 @@ export async function playFinale(world, cast, guests) {
       const was = t, to = seats[at]();
       t = Math.min(1, t + ms / 700);
       s.set(t < 1
-        ? { x: lerp(from.x, to.x, t), y: Math.max(world.L.view.y + 60, lerp(from.y, to.y, t) - Math.sin(Math.PI * t) * 200), scale: lerp(from.k, to.k, t), rot: 360 * t * Math.sign(to.x - from.x) }
+        ? { x: lerp(from.x, to.x, t), y: Math.max(world.L.view.y + 105, lerp(from.y, to.y, t) - Math.sin(Math.PI * t) * 200), scale: lerp(from.k, to.k, t), rot: 360 * t * Math.sign(to.x - from.x) }
         : { x: to.x, y: to.y, scale: to.k, rot: 0 });
       if (was < 1 && t === 1) { sounds.blup(1.4); landed?.(); landed = null; }
     });
-    const go = n => { from = seats[at](); at = n; t = 0; sounds.quaak(1.1); };
+    const go = n => { from = t < 1 ? { x: s.x, y: s.y, k: s.scale } : seats[at](); at = n; t = 0; sounds.quaak(1.1); };
     return {
       next() { if (t === 1) go((at + 1) % seats.length); },
       // back on the lily, before the big jump
@@ -259,9 +265,8 @@ export async function playFinale(world, cast, guests) {
     guests.ped.dance = 0;
     giant.tx = 0;
     giant.lookAt = { x: world.L.cx, y: 0 };
-    // the riders get off first
-    riding?.();
-    for (const who of ['stork', 'hare']) backToGrass(guests[who]);
+    // the riders get off once the bear has gone past
+    kit.after(600, () => { riding(); for (const who of ['stork', 'hare']) backToGrass(guests[who]); });
     for (const who of ['bear', 'ped']) {
       const r = world.resting.get(guests[who]), from = r.place;
       kit.tween(1500, k => { r.place = P => mixPlace(from(P), P.gift[who], smooth(k)); }, 'linear').then(() => { r.place = P => P.gift[who]; });
@@ -295,6 +300,7 @@ export async function playFinale(world, cast, guests) {
     }, 'linear');
     shadow.remove();
     mud.gather = 0;
+    mud.worn = 0;
     mud.faceless = false;
     mud.frogHome = false;
     mud.mood = 'shut';

@@ -93,6 +93,7 @@ export function createSounds(kit) {
     blup: (pitch = 1) => tone({ from: 220 * pitch, to: 430 * pitch, ms: 90, vol: 0.22 }),
     bloop: (pitch = 1) => { tone({ from: 130 * pitch, to: 420 * pitch, ms: 190, vol: 0.28 }); hiss({ from: 500, to: 1100, ms: 130, vol: 0.12 }); },
     gulp: () => { tone({ from: 420, to: 110, ms: 200, vol: 0.28 }); tone({ from: 200, to: 320, ms: 80, vol: 0.16, delay: 210 }); },
+    peek: () => ['G4', 'E4'].forEach((n, i) => kit.note(n, { type: 'choir', ms: 260, vol: 0.2 * loud(), delay: i * 260 })),
     plop: i => { tone({ from: 180, to: 520, ms: 80, vol: 0.28 }); kit.note(['C4', 'D4', 'E4'][i % 3], { type: 'choir', ms: 420, vol: 0.4 * loud() }); },
     pwip: () => { tone({ from: 500, to: 1500, ms: 70, vol: 0.24 }); tone({ from: 900, to: 380, ms: 420, vol: 0.12, delay: 90, vibrato: 60, rate: 9 }); },
     slup: () => { hiss({ from: 900, to: 260, ms: 130, vol: 0.24 }); tone({ from: 420, to: 150, ms: 120, vol: 0.24 }); },

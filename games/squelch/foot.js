@@ -34,13 +34,13 @@ export class BareFoot {
 }
 
 // The bare foot comes up and wants something. The guest holds up what was lying in the mud, the child brings it.
-// round 0: it tries the thing on. 1: then it throws it to somebody by itself. 2: a second foot comes and grabs it;
-// they tug at it, and then they share it.
+// round 0: it tries the thing on. 1: then it throws it to somebody by itself. 2: two feet come up, already shoving
+// each other; whichever is nearer gets it, the other one grabs it, they tug at it, and then they share it.
 export async function tryOn(world, thing, guest, round) {
   const { kit, mud, sounds, talk, drops } = world;
   const two = round === 2;
-  const foot = new BareFoot(world, two ? -1 : 0), other = two && new BareFoot(world, 1);
-  const feet = two ? [foot, other] : [foot];
+  const feet = two ? [new BareFoot(world, -1), new BareFoot(world, 1)] : [new BareFoot(world)];
+  let foot = feet[0];            // the one that gets it
   const isFoot = who => feet.includes(who);
   const stop = world.paint((dt, now) => feet.forEach(f => {
     f.draw(now);
@@ -54,15 +54,29 @@ export async function tryOn(world, thing, guest, round) {
   const item = kit.stage.add(THINGS[thing](), { parent: world.layers.top, y: 3000 });
   guest.wear(null);
   guest.squash = -0.1;
-  foot.wiggle = 1.4;
-  sounds.bloop();
-  kit.tween(460, k => { foot.up = k; }, 'back');
+  feet.forEach((f, i) => kit.after(i * 140, () => { f.wiggle = 1.4; sounds.bloop(1 + i * 0.2); kit.tween(460, k => { f.up = k; }, 'back'); }));
   // the voice button knows what the foot wants, but only the first foot says so
   if (!round) talk.task(LINES.footOne); else kit.instruction(LINES.footOne, { silent: true });
   const since = kit.now();
+  // Two feet and one thing: they shove each other while they wait, and crane after it once it is in the hand.
+  let shoves = 0, wantedAt = since;
+  function want(where, x, k, now) {
+    const near = f => Math.abs(f.place(world.L).x - x);
+    if (where === 'hand') foot = feet.reduce((a, b) => (near(b) < near(a) ? b : a));
+    const beat = (now - since) / 260, shove = where === 'held' ? Math.sin(beat * Math.PI) * 12 : 0;
+    if (where === 'held' && feet[1].up > 0.9 && Math.floor(beat) > shoves) { shoves = Math.floor(beat); if (shoves % 2) { sounds.hop(0.1 + 0.3 * (shoves % 4 > 1)); mud.jolt(0.5); } }
+    const ease = Math.exp((wantedAt - now) / 90);
+    wantedAt = now;
+    for (const f of feet) {
+      const lean = where === 'held' ? -f.side * 7 + shove : clamp((x - f.place(world.L).x) * 0.06, -13, 13);
+      f.wiggle = Math.max(f.wiggle, 1);
+      f.rot = where === 'fly' ? f.rot * (1 - k) : lerp(lean, f.rot, ease);
+    }
+  }
+
   await carry(world, {
     wait: WAITS,
-    ready: () => foot.up > 0.9,
+    ready: () => feet.every(f => f.up > 0.9),
     goal: () => { const p = foot.place(world.L); return { x: p.x + on.x * p.k, y: p.y + on.y * p.k }; },
     from(now) {
       const h = guest.headTop();
@@ -70,6 +84,7 @@ export async function tryOn(world, thing, guest, round) {
     },
     draw({ where, x, y, vx, k, now }) {
       if (where !== 'fly') { foot.wiggle = Math.max(foot.wiggle, 1); guest.wave = 1; }
+      if (two) want(where, x, k, now);
       const turn = where === 'held' ? Math.sin(now / 190) * 9 : where === 'hand' ? clamp(vx * 1.2, -26, 26) : (360 + on.rot) * k;
       item.set({ x, y, rot: turn, scale: where === 'fly' ? lerp(held, size * foot.place(world.L).k, k) : where === 'hand' ? Math.max(held, 0.8) : held });
     },
@@ -88,7 +103,8 @@ export async function tryOn(world, thing, guest, round) {
   drops.burst(world.L.cx, world.L.S - 10, { n: 6, speed: 330 });
   sounds.trick[thing]();
   talk.later(LINES.notABoot[thing]);
-  if (two) kit.after(250, () => { sounds.bloop(1.2); other.wiggle = 2.4; kit.tween(460, k => { other.up = k; }, 'back'); });
+  feet.forEach(f => { f.rot = 0; });
+  const other = feet.find(f => f !== foot);
 
   // Now it is a game of catch. Every touch throws the thing to whoever is nearest to the finger, a guest or the
   // foot; and whoever is touched while he has it throws it on. On the foot it does its trick each time.

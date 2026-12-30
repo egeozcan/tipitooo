@@ -6,6 +6,8 @@ export const BOOTS = { tall: { pace: 0.5 }, huge: { pace: 0.35, slip: 0.6 } };
 const ALONE = 10000, ALONE_AGAIN = 3000;     // ms without a touch until the animal hops by itself
 const FOOT = { stork: 34, hare: 92, ped: 84, bear: 108 };       // half the width of the pillar's top
 const STROKE = 220;
+const PEEK = { every: 2600, from: 1000, to: 1900, eyes: 52, more: 34 };   // the centipede looks out from under his hat, ms and units
+const CALM = 450;                          // ms without a finger until the Mud shows how it likes to be pulled
 
 // Resolves when the boots are out.
 export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
@@ -13,13 +15,15 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
   return new Promise(resolve => {
     const since = kit.now();
     let hopAt = since + ALONE, lean = 0, leanTo = 0, bob = 0, bobV = 0, plopped = 0, purr = 0, fling = null, holding = first, tugAt = since + 1200, humming = false, squash = 0;
-    let trembled = 0;
+    let trembled = 0, peek = 0, risen = 0, stretched = false;
+    let coax = null, restedAt = since;         // coax: true once the hand has been too quick, false when that is dealt with
 
     const p = new Puller({
       pace, slip, free, hugs, bud: mud.growing,
       on: {
         flowers(slow) {
           mud.bloomPair(slow);
+          if (slow) coax = false;
           // told once, about the first flowers with a face: only a slow hand gets those
           const at = kit.now();
           if (slow && !world.flowered) talk.later(world.lines.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
@@ -30,6 +34,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
           guest.kick = 0;
           guest.rot = 0;
           squash = 0.25;
+          coax ??= true;
           mud.reach = [0, 0];
           sounds.slup();
           drops.burst(guest.feet.x, guest.feet.y - guest.boots.h * guest.k, { n: 5, speed: 260 });
@@ -58,7 +63,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
     function out() {
       sounds.hush();
       mode.over = true;
-      mud.trembling = mud.singing = false;
+      mud.trembling = mud.singing = mud.coaxing = false;
       mud.reach = [0, 0];
       mud.huddle = 0;
       mud.wink = [null, null];
@@ -71,7 +76,10 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
     const pose = L => {
       const k = (guest.k = guest.size(L));
       const so = L.s0 - L.D * (p.r - free);
-      return { k, so, y: L.s0 - guest.LEG * k - L.D * (p.d - free) };
+      // the centipede starts with his hat in the lip, higher than his long way would have it; the first pull makes up for that
+      const deep = L.s0 - guest.LEG * k + L.D * free;
+      const lift = plops ? Math.max(0, deep - guest.hiding(L) + PEEK.eyes * risen * k) * clamp(1 - p.d / 0.8) : 0;
+      return { k, so, y: deep - lift - peek * k - L.D * p.d };
     };
 
     const mode = {
@@ -92,7 +100,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
         const down = pt.y - hand.from.y;
         if (down > 30 && !hand.pulled && bob >= -2 && bobV <= 0) { bobV = 260; if (kit.now() - purr > 400) { purr = kit.now(); sounds.blup(0.7); } }
       },
-      up() { p.drop(); leanTo = 0; },
+      up() { p.drop(); leanTo = 0; restedAt = kit.now(); },
       turned(L) { draw(L, 0, kit.now()); },
       tap() { if (!mode.over) hop(); },
       tick(dt, now) { if (!mode.over) tick(dt, now); },
@@ -109,9 +117,8 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       if (holding) { holding = false; mud.jolt(1.2); }
       if (p.away) return;
       sounds.hop(p.x);
-      if (guest.who === 'bear' && p.inHug) squash = 0.1;
       p.hop();
-      squash = -0.14;
+      squash = p.inHug ? 0.1 : -0.14;      // in a hug nobody can hop
     }
 
     function tick(dt, now) {
@@ -121,6 +128,8 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       if (mode.over) return;
       // before the first touch she tugs, and the Mud holds on
       if (holding && now > tugAt) { tugAt = now + 1500; squash = -0.12; bobV = -170; mud.jolt(0.9); sounds.tug(); }
+      peeking(dt, now);
+      coaxing(now);
       if (p.x > 0.004 || p.climbing) {
         if (!p.away && !p.inHug) { sounds.hum({ r: p.r / p.way, long: p.long, shaking: p.shaking, lip: Math.max(0, (p.r / p.way - 0.66) * 2.4) }, now); humming = true; }
       } else if (humming) { sounds.hush(); sounds.fup(); humming = false; }
@@ -134,6 +143,25 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       mud.growing = p.bud;
       draw(L, dt, now);
       onUpdate?.(p);
+    }
+
+    // As long as nobody has touched him, his eyes look out from under the hat, and now and then he hums and stretches.
+    function peeking(dt, now) {
+      const at = (now - since) % PEEK.every, up = plops && !p.d && !hand.held && at > PEEK.from && at < PEEK.to;
+      if (up && !stretched) sounds.peek();
+      stretched = up;
+      peek = lerp(up ? PEEK.more : 0, peek, Math.exp(-dt * 9));
+      risen = Math.min(1, risen + dt * 4);
+    }
+
+    // Once in every pull: after the first shaking the waiting buds open their mouths and hum as soon as the hand rests,
+    // and the hint hand goes up slowly. A slow hand has understood.
+    function coaxing(now) {
+      if (p.shaking && !p.inHug) coax ??= true;
+      mud.coaxing = !hand.held && !p.away && !p.inHug && (coax || kit.hinting) && now - restedAt > 150;
+      if (!coax || hand.held || p.away || p.x > 0.004 || now - restedAt < CALM) return;
+      coax = false;
+      kit.showHint();
     }
 
     function draw(L, dt, now) {

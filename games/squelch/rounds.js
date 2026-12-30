@@ -218,7 +218,7 @@ export function createRounds(world, cast) {
     mud.lookAt = null;
     await kit.wait(350);
     const lone = kit.stage.add(hat(), { parent: world.layers.well });
-    const put = up => { const { L } = world, k = L.size.ped; lone.set({ x: L.cx, y: L.S + 6 + (1 - up) * 90, scale: k }); };
+    const put = up => { const { L } = world, k = L.size.ped; lone.set({ x: L.cx, y: L.S + 6 + (1 - up) * 90, scale: k, rot: Math.sin(kit.now() / 900) * 2 }); };
     put(0);
     sounds.hic();
     mud.jolt(2);

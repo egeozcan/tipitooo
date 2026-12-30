@@ -47,7 +47,6 @@ function giveTo(w, take) {
   const waiting = [...w.mine.strokes].filter(s => !s.live);
   waiting.forEach(s => { const data = w.mine.plain(s); w.mine.drop(s); take(data); });
 }
-const freely = w => () => (w.mine.strokes.length || w.drawing ? null : { path: w.guide() });
 
 // Oskar walks up to a guest with trembling beak: the first part of his turn is the same for all.
 function visit(w, target, more) {
@@ -116,7 +115,6 @@ export async function sausageRound(w, { ends }) {
   });
   function leave() {
     asking = false;
-    w.move = freely(w);
     guest.legs.forEach(l => l.putFoot());
     guest.stare = null;
     guest.bounce(5);
@@ -124,13 +122,13 @@ export async function sausageRound(w, { ends }) {
     if (!w.drawing) {
       oskar.trembling(0);
       oskar.gaze(child(kit));
-      oskar.leap(S().first, { ms: 240, h: 60, flip: -1 });
+      oskar.leap(S().show, { ms: 240, h: 60, flip: -1 });
       oskar.pose('proud', 160);
     }
     w.catches = 0;
     w.drawOver(false);
     w.ctx.lifted = () => w.mine.stir(); // from now on it is for the next one who asks
-    kit.after(500, () => { walk(); });
+    kit.after(250, walk);
   }
   const take = s => {
     colour ??= w.colourBut('berry');
@@ -138,17 +136,17 @@ export async function sausageRound(w, { ends }) {
     turn.start(owner, guest.legs.length);
   };
   w.use({
-    spots: () => (guest ? { first: S().first, second: S().second } : { first: { x: S().first.x, y: S().first.y }, second: S().second }),
+    spots: () => ({ first: S().first, second: S().second }),
     lifted(s) { if (asking) { const data = w.mine.plain(s); w.mine.drop(s); take(data); } else w.mine.stir(); },
-    relay() { if (guest && !guest.trip && guest.mode === 'stand') Object.assign(guest, feet()); turn.again(); },
+    relay() { if (guest && !guest.trip && guest.mode === 'stand') Object.assign(guest, feet()); turn.restart(); },
   });
-  w.move = freely(w);
+  w.move = null;
 
   const line = () => plot(30, t => [S().x + (S().len - 92) * (t - 0.5), S().y - 46]);
   guest = await drawGuest(w, line, () => Object.assign(new Sausage(w, { ends }), feet(), { stand: feet }));
   guest.stare = [0.1, 0.5];
-  showOff(w, S().first, -1);
-  await w.gap.wait(650);
+  showOff(w, S().show, -1);
+  await w.gap.wait(600);
 
   w.move = () => {
     if (!asking || guest.legs.length || w.drawing) return null;
@@ -161,15 +159,17 @@ export async function sausageRound(w, { ends }) {
   // What was waiting in the sand is his; but first everybody sees what is missing.
   if (w.mine.strokes.some(s => !s.live)) w.gap.wait(500).then(() => { if (asking) giveTo(w, take); });
 
-  let sinking = null;
+  let sinking = null, writing = null, sound = null;
+  const hush = () => { writing = null; sound?.stop(); sound = null; };
   const at = p => oskar.reach({ x: p[0], y: p[1] - 6 }, { side: -1, y: S().first.y });
   await ask(w, {
     line: lines.legs,
     answered: () => guest.legs.length > 0,
-    reset: () => { his.close(0.6); his.clear(); },
+    reset() { hush(); his.clear(); },
+    aside: () => { guest.gaze = null; oskar.gaze(child(kit)); oskar.leap(S().show, { ms: 260, h: 60, flip: -1 }); },
     steps: [
       [0, () => {
-        const ps = scratch(), first = at(ps[0]);
+        const ps = scratch(), first = at(ps[0]), mine = (writing = {});
         sinking = null;
         his.clear();
         guest.gaze = () => oskar.tip();
@@ -178,17 +178,16 @@ export async function sausageRound(w, { ends }) {
         oskar.leap(first, { ms: 220, h: 50, flip: -1 });
         oskar.pose('draw', 150, { bend: first.bend, by: first.by });
         w.gap.wait(230).then(() => {
-          if (w.drawing || guest.legs.length) return;
-          const sound = kit.steady({ type: 'sawtooth', pitch: 95, vol: 0.05 });
+          if (writing !== mine) return;
+          sound = kit.steady({ type: 'sawtooth', pitch: 95, vol: 0.05 });
           w.gap.tween(680, k => {
-            if (k === 1 || w.drawing || guest.legs.length) sound.stop();
-            if (w.drawing || guest.legs.length) return;
+            if (writing !== mine) return;
             his.write(scratch(), 0.06 + 0.94 * k);
             const p = at(his.strokes[0].p.at(-1));
             oskar.set(p);
             oskar.pose('draw', 40, { bend: p.bend, by: p.by });
+            if (k === 1) hush();
           });
-          kit.after(2000, () => sound.stop());
         });
       }],
       [1050, () => { oskar.trembling(0.5); oskar.pose('sneak', 160); oskar.leap({ x: S().first.x + 40, y: S().first.y }, { ms: 200, h: 14 }); guest.gaze = null; guest.stare = [0.2, 1]; oskar.gaze(() => ({ x: guest.x + 100, y: guest.y - 60 })); }],
@@ -205,15 +204,14 @@ export async function sausageRound(w, { ends }) {
       guest.addLeg({ p: scratch() }, 'tangerine');
       oskar.pose('proud', 160);
       await w.gap.wait(900);
-      leave();
+      if (!turn.running) leave(); // a line that came just now has its turn first
     },
   });
   his.clear();
   await away;
-  w.move = freely(w);
-  const swim = guest.intoSea(2100);
-  await kit.wait(1500);
-  return { cheer: lines.walks, swim };
+  guest.intoSea(2100);
+  await kit.wait(450);
+  return { cheer: lines.walks };
 }
 
 // --- Baldy, and the hair that Oskar cannot resist ---
@@ -277,8 +275,7 @@ export async function baldyRound(w, { how }) {
     colour = null;
     kit.sfx('whoosh', { pitch: 1.3 });
     kit.after(120, () => kit.sfx('pop'));
-    w.worn = { hairs, how };
-    w.wornEl = wearHair(kit, oskar.slots, hairs, how);
+    wearHair(kit, oskar.slots, hairs, how);
     kit.sparkle(oskar.tip().x, oskar.tip().y - 60, { n: 6 });
     guest.mood = 'o';
     guest.gaze = () => ({ x: oskar.x + 60, y: oskar.y - 240 });
@@ -347,7 +344,6 @@ export async function baldyRound(w, { how }) {
   });
   function off() {
     asking = false;
-    w.move = freely(w);
     turn.stop();
     w.catches = 0;
     w.drawOver(false);
@@ -376,10 +372,10 @@ export async function baldyRound(w, { how }) {
     relay() {
       if (guest && !guest.trip && guest.mode === 'stand') Object.assign(guest, feet());
       fallen.forEach(s => { s.flight = null; Object.assign(s, s.home()); s.high = 0; s.show(); });
-      turn.again();
+      turn.restart();
     },
   });
-  w.move = freely(w);
+  w.move = null;
 
   // Oskar draws an egg.
   const egg = () => plot(44, t => {
@@ -428,6 +424,7 @@ export async function baldyRound(w, { how }) {
       first: was === 1 ? 0 : -1200,
       answered: () => guest.hairs.length > 0 || phase !== was,
       reset: drop,
+      aside: () => { guest.gaze = null; oskar.gaze(child(kit)); oskar.leap(B().first, { ms: 260, h: 60, flip: 1 }); },
       steps: [
         [0, () => { // picks one up
           const h = mine.home(), s = oskar.reach({ x: h.x + 20, y: h.y - 14 }, { side: h.x > kit.stage.w - 200 ? 1 : -1, y: Math.min(h.y + 20, w.L().field[3]) });
@@ -462,16 +459,15 @@ export async function baldyRound(w, { how }) {
         oskar.pose('proud', 160);
         oskar.gaze(child(kit));
         await w.gap.wait(1300);
-        off();
+        if (!turn.running) off();
       },
     });
   }
   askAgain();
 
   await away;
-  w.move = freely(w);
-  const swim = guest.intoSea(2100);
+  guest.intoSea(2100);
   fallen.forEach(s => { w.things.delete(s); s.flight = null; kit.tween(500, k => s.el.setAttribute('opacity', 1 - k)).then(() => s.el.remove()); });
-  await kit.wait(1500);
-  return { cheer: lines.fine, swim };
+  await kit.wait(450);
+  return { cheer: lines.fine };
 }

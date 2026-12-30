@@ -45,11 +45,26 @@ function assemble(raw) {
     for (let i = 0; i < 9 && !moved.has(ring); i++) ring = home.get(ring);
     return moved.get(ring) || [0, 0];
   });
-  return { offsets, inner: raw.map(s => !!home.get(s)), main };
+  return { offsets, home: raw.map(s => home.get(s)), main };
+}
+
+// Small circles in the upper part of a ring are eyes, with or without a dot in them. A mouth or a nose lies lower.
+function eyesIn(raw, home) {
+  const small = raw.map((s, i) => {
+    if (!home[i] || isBall(s)) return null;
+    const b = box(s.p), R = box(home[i].p), big = Math.max(b.w, b.h);
+    const round = Math.min(b.w, b.h) > big * 0.45 && length(s.p) > big * 2.1;
+    return round && big < Math.min(R.w * 0.5, Math.max(110, R.w / 3)) && b.cy < R.cy + R.h * 0.08 ? { s, b, band: R.h * 0.18 } : null;
+  }).filter(Boolean);
+  if (!small.length) return { eyes: raw.filter((s, i) => home[i] && isBall(s)).slice(0, 3), pupils: [] };
+  const top = Math.min(...small.map(e => e.b.cy)), rings = small.filter(e => e.b.cy < top + e.band);
+  const pupils = raw.filter(s => rings.some(e => e.s !== s && within(s, e.s)));
+  const dots = raw.filter((s, i) => home[i] && isBall(s) && !pupils.includes(s) && Math.abs(s.p[0][1] - top) < rings[0].band);
+  return { eyes: [...rings.map(e => e.s), ...dots].slice(0, 3), pupils };
 }
 
 // How often the lines run over each other.
-function crowded(strokes, w) {
+export function crowded(strokes, w) {
   const cell = 12, seen = new Set(), r = w / 2;
   let ink = 0;
   for (const s of strokes) {
@@ -99,9 +114,9 @@ export function build(raw, field) {
   });
   const total = raw.reduce((n, s) => n + length(s.p), 0), step = Math.max(14, total / MOST_POINTS);
   raw = raw.map(s => (isBall(s) ? s : { p: smooth(resample(s.p, step)) }));
-  const { offsets, inner, main } = assemble(raw);
-  const mainAt = raw.indexOf(main);
-  let pieces = raw.map((s, i) => ({ ...move(s, ...offsets[i]), inner: inner[i], main: i === mainAt }));
+  const { offsets, home, main } = assemble(raw);
+  const { eyes, pupils } = eyesIn(raw, home);
+  let pieces = raw.map((s, i) => ({ ...move(s, ...offsets[i]), inner: !!home[i], main: s === main, eye: eyes.includes(s), pupil: pupils.includes(s) }));
   const bodyOf = () => pieces.filter(s => !s.inner);
   const points = () => bodyOf().flatMap(s => s.p);
   const beads = bodyOf().every(isBall);
@@ -131,12 +146,12 @@ export function build(raw, field) {
   const low = Math.max(...bodyOf().map(s => box(s.p).y1 + (isBall(s) ? s.r : w / 2)));
   const ground = low + legs;
 
-  // The face: on balls inside a ring if there are any, else up where a frog has its eyes.
-  const dots = pieces.filter(s => s.inner && isBall(s)).slice(0, 3);
-  const marks = pieces.filter(s => s.inner && !dots.includes(s));
-  const spots = dots.map(s => [...s.p[0]]).sort((p, q) => p[0] - q[0]);
+  // The face: on the eyes she drew inside a ring if there are any, else up where a frog has its eyes.
+  // A circle becomes an eye of its own size.
+  const marks = pieces.filter(s => s.inner && !s.eye && !s.pupil);
+  const spots = pieces.filter(s => s.eye).map(s => { const e = box(s.p); return [e.cx, e.cy, isBall(s) ? EYE : clamp(Math.max(e.w, e.h) / 2, 26, 48)]; }).sort((p, q) => p[0] - q[0]);
   for (let i = 1; i < spots.length; i++) {
-    const g = EYE * 2 + 2 - (spots[i][0] - spots[i - 1][0]);
+    const g = spots[i][2] + spots[i - 1][2] + 2 - (spots[i][0] - spots[i - 1][0]);
     if (g > 0 && Math.abs(spots[i][1] - spots[i - 1][1]) < 60) { spots[i - 1][0] -= g / 2; spots[i][0] += g / 2; }
   }
   const from = bodyOf().length > 2 && !beads ? pieces.find(s => s.main).p : points();
@@ -151,16 +166,16 @@ export function build(raw, field) {
   }
 
   // Into the field, then everything relative to the feet.
-  const top = Math.min(b.y0 - edge / 2, ...(spots.length ? spots.map(p => p[1] - EYE * 1.5) : [head[1] - 62 - EYE]));
+  const top = Math.min(b.y0 - edge / 2, ...(spots.length ? spots.map(p => p[1] - p[2] * 1.5) : [head[1] - 62 - EYE]));
   const side = Math.max(edge / 2, 46) + 10;
   const [fx0, fx1, fy0, fy1] = field;
   const x = clamp(b.cx, fx0 + b.w / 2 + side, fx1 - b.w / 2 - side), y = Math.min(fy1, Math.max(ground, fy0 + ground - top)); // feet on the sand come first
   const put = p => [p[0] - b.cx, p[1] - ground];
   const data = {
     kind, wool, w, feet: FEET[kind], legs,
-    body: bodyOf().map(s => ({ ...map(s, put), inner: undefined, main: undefined })).map(({ p, r }) => (r ? { p, r } : { p })),
+    body: bodyOf().map(s => ({ p: s.p.map(put), ...(s.r ? { r: s.r } : {}) })),
     marks: marks.map(s => ({ p: s.p.map(put), ...(s.r ? { r: 14 } : {}) })),
-    dots: spots.map(put),
+    dots: spots.map(p => [...put(p), p[2]]), // x, y and size of the eyes she drew
     head: put(head),
     hips: hips.map(h => [...put(h), h[2]]),
     box: { w: b.w + edge, h: low - top },

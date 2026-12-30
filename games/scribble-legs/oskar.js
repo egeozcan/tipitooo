@@ -27,7 +27,8 @@ export function makeOskar(w) {
   const oskar = {
     el, slots: rig.slots,
     x: 0, y: 0, scale: SIZE, flip: 1,
-    poseName: 'sneak', caught: false, ride: null, stuck: 0,
+    poseName: 'sneak', caught: false, ride: null,
+    perch: 'stand', // how he sits on the big bird
     get z() { return oskar.ride ? 5000 : oskar.y; },
 
     // over: overrides for single numbers. ms: roughly how long it takes.
@@ -64,7 +65,6 @@ export function makeOskar(w) {
       return new Promise(done => { walk = { from: { x: oskar.x, y: oskar.y }, to, t: 0, ms, n: steps || clamp(Math.round(ms / 230), 2, 7), step: -1, quiet, done }; oskar.flip = flip; });
     },
     get busy() { return !!(leap || walk); },
-    get walking() { return !!walk; },
 
     // Feet for which the tip of the beak touches x, y, with the bend that takes.
     reach(target, { side, y: stand, bend = 58, by = 12, head = 0 } = {}) {
@@ -90,7 +90,6 @@ export function makeOskar(w) {
     },
     // Is this point on him?
     under(p, r) {
-      if (oskar.ride) { return Math.abs(p.x - oskar.x) < 100 && p.y > oskar.y - 330 * oskar.scale / SIZE && p.y < oskar.y - 60; }
       if (now.rot > 200) return Math.abs(p.x - oskar.x) < 190 + r * 0.5 && p.y > oskar.y - 170 - r * 0.5 && p.y < oskar.y + r * 0.6;
       const top = oskar.y - (goal.by > 20 ? 190 : 330);
       const cy = clamp(p.y, top + 40, oskar.y);
@@ -104,7 +103,8 @@ export function makeOskar(w) {
       blink = null;
       squash = 0.16;
       squashV = -3;
-      if (oskar.ride) return oskar.pose('rideStatue', 60);
+      const most = () => { for (const k of KEYS) if (k !== 'rot') now[k] = lerp(now[k], goal[k], 0.55); };
+      if (oskar.ride) { oskar.pose('rideStatue', 45); return most(); }
       if (n >= 3 && fall === null && oskar.poseName === 'felled') {
         now.rot = 270;
         oskar.leap(place || oskar, { ms: 260, h: 60, flip: oskar.flip });
@@ -136,10 +136,14 @@ export function makeOskar(w) {
         if (n === 1 && now.rot < 90) now.rot = 110;
       }
       // Most of the way in the very first frame.
-      for (const k of KEYS) if (k !== 'rot') now[k] = lerp(now[k], goal[k], 0.55);
+      most();
     },
-    freed() { oskar.caught = false; fall = null; tired = 0; },
-    lying: () => oskar.poseName === 'felled',
+    freed() {
+      oskar.caught = false;
+      fall = null;
+      tired = 0;
+      if (oskar.ride) oskar.pose(oskar.perch, 200);
+    },
 
     tick(dt) {
       if (leap) {

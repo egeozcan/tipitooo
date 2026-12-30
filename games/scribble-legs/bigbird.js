@@ -26,9 +26,10 @@ export class BigBird {
     this.kit = kit;
     this.legColour = legColour;
     this.big = true;
-    const s = (this.scale = w.L().big.scale), q = ps => ps.map(p => [p[0] * s, (p[1] + UNDER) * s]);
-    const wide = 45 / 1.8 * s;
-    const draw = (ps, name, ww = wide) => noodleSvg(smooth(resample(q(ps), 9), 1), C[name], ww);
+    this.scale = w.L().big.scale; // everything inside is drawn at 1
+    const q = ps => ps.map(p => [p[0], p[1] + UNDER]);
+    const wide = 25;
+    const draw = (ps, name, ww = wide) => noodleSvg(smooth(resample(q(ps), 5.5), 1), C[name], ww);
     const fill = (ps, c) => `<path d="${path(q(ps))}Z" fill="${c}"/>`;
     const part = {
       tail: draw(LINES.tail, colours.tail),
@@ -43,8 +44,8 @@ export class BigBird {
     this.shade = this.el.firstElementChild;
     this.legHost = this.el.querySelector('.legs');
     this.top = this.el.querySelector('.top');
-    this.face = makeFace(kit, this.el.querySelector('.p-head'), { r: 25 * s * 0.62, mouth: 'none' });
-    this.face.el.setAttribute('transform', `translate(${r1(47 * s)} ${r1((-190 + UNDER) * s)})`);
+    this.face = makeFace(kit, this.el.querySelector('.p-head'), { r: 15.5, mouth: 'none' });
+    this.face.el.setAttribute('transform', `translate(47 ${UNDER - 190})`);
     this.wingEl = this.el.querySelector('.p-wing');
     Object.assign(this, { x: 0, y: 0, legs: [], tilt: 0, squash: 0, squashV: 0, stamp: [0, 0], stare: [-0.5, 0.5], complete: false, flap: 0 });
     w.things.add(this);
@@ -58,7 +59,7 @@ export class BigBird {
 
   async show(name) {
     const g = this.el.querySelector(`.p-${name}`);
-    const at = { body: [0, -122], tail: [-70, -115], wing: [-30, -120], head: [44, -188], beak: [70, -190], crest: [42, -220] }[name].map((v, i) => (v + (i ? UNDER : 0)) * this.scale);
+    const at = { body: [0, -122], tail: [-70, -115], wing: [-30, -120], head: [44, -188], beak: [70, -190], crest: [42, -220] }[name].map((v, i) => v + (i ? UNDER : 0));
     await this.kit.tween(300, k => g.setAttribute('transform', `translate(${r1(at[0])} ${r1(at[1])}) scale(${k.toFixed(3)}) translate(${r1(-at[0])} ${r1(-at[1])})`), 'back');
   }
 
@@ -95,8 +96,8 @@ export class BigBird {
     this.legs.forEach(l => l.tick(dt));
     const H = this.height(), breath = Math.sin(t * 2.1) * 0.008 + clamp(this.squash, -0.15, 0.15);
     const sway = this.legs.length === 1 ? Math.sin(t * 2.2) * 2.2 : this.legs.length ? 0 : Math.sin(t * 2.2) * 1.2;
-    this.top.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y - H)}) rotate(${r1(this.tilt + sway)}) scale(${(1 - breath).toFixed(4)} ${(1 + breath).toFixed(4)})`);
-    if (this.complete) this.wingEl.setAttribute('transform', `rotate(${r1(Math.sin(t * 2.6) * 2 - this.flap * 24)} ${r1(20 * this.scale)} ${r1((-124 + UNDER) * this.scale)})`);
+    this.top.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y - H)}) rotate(${r1(this.tilt + sway)}) scale(${(this.scale * (1 - breath)).toFixed(4)} ${(this.scale * (1 + breath)).toFixed(4)})`);
+    if (this.complete) this.wingEl.setAttribute('transform', `rotate(${r1(Math.sin(t * 2.6) * 2 - this.flap * 24)} 20 ${UNDER - 124})`);
     for (const l of this.legs) {
       const up = this.stamp[l.side] || 0, x = this.x + l.x;
       const hang = Math.max(0, H - l.now), paddle = hang > 8 ? Math.sin(t * 8 + l.side) * 10 : 0;

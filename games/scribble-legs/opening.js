@@ -59,10 +59,10 @@ export function squiggle(w) {
 export async function opening(w, { friend }) {
   const { kit, oskar, lines } = w;
   const line = friend ? lines.again : lines.start;
-  let up = 0, home = 0, pending = false, ended = false;
+  let up = 0, pending = false, ended = false;
   const creatures = [];
   let settle;
-  const twoHome = new Promise(done => { settle = done; });
+  const two = new Promise(done => { settle = done; });
 
   const answer = makeAnswer(w, {
     onUp(being) {
@@ -73,10 +73,9 @@ export async function opening(w, { friend }) {
       kit.after(420, () => { if (up === 1) kit.instruction(lines.walking); });
       kit.after(620, async () => {
         await being.intoSea();
-        home++;
-        if (home === 1) kit.sparkle(being.x, being.y - 60, { n: 6 });
-        if (home >= 2) settle();
+        if (creatures[0] === being) kit.sparkle(being.x, being.y - 60, { n: 6 });
       });
+      if (up === 2) kit.after(900, settle); // the wave comes while it is still on its way
     },
   });
   w.use({
@@ -89,11 +88,7 @@ export async function opening(w, { friend }) {
     },
   });
 
-  w.move = () => {
-    if (w.mine.strokes.length || w.drawing) return null;
-    if (ended || !w.turn.running) return { path: w.guide() };
-    return null;
-  };
+  w.move = () => (ended || up >= 2 || w.mine.strokes.length || w.drawing || w.turn.running ? null : { path: w.guide() });
 
   kit.after(400, () => kit.instruction(line));
   const s = squiggle(w), o = w.L().oskar;
@@ -102,12 +97,12 @@ export async function opening(w, { friend }) {
   if (friend) kit.after(900, () => { friend.bounce(6); friend.voice(0.9); kit.sparkle(friend.x, friend.y - 70, { n: 7 }); });
   while (up < 2 && !pending) {
     await ask(w, {
-      line,
+      line: up ? lines.walking : line,
       first: up ? -2300 : 0,
       answered: () => pending,
       reset: () => s.sink(260),
       steps: [[0, () => s.start()], [900, () => s.proud()], [1700, () => s.sink(), true], [2700, () => s.crouch()], [4000, () => oskar.blink(400)]],
-      // Nobody draws: his own line gets up.
+      // Nobody draws: his own line gets up. That is no catch.
       async hold() {
         s.proud();
         await w.gap.wait(300);
@@ -117,13 +112,14 @@ export async function opening(w, { friend }) {
         p.slice(1).forEach(q => w.mine.extend(own, { x: q[0], y: q[1] }));
         w.mine.lift(own);
         w.quiet = 0;
-        w.ctx.lifted(own);
+        pending = true;
+        answer.ctx.lifted(own);
       },
     });
     // Until this one is up, everything drawn belongs to it.
     while (pending) await kit.wait(60);
   }
-  await twoHome;
+  await two;
   // One that was begun before then still gets up.
   while (pending) await kit.wait(60);
   ended = true;

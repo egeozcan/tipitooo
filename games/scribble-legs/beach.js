@@ -40,9 +40,7 @@ export function makeBeach(w) {
   return {
     lay, splash,
     // A thin wave licks up the sand and runs back. Gap time: a finger on the glass holds it.
-    lick: () => new Promise(done => { ripple = { t: 0, done }; sheet.firstElementChild.setAttribute('display', 'inline'); kit.sfx('splash', { vol: 0.25, pitch: 0.6 }); }),
-    get licking() { return !!ripple; },
-    reach: () => (ripple ? Math.sin((Math.min(1, ripple.t / 1600)) * Math.PI) : 0),
+    lick() { ripple = { t: 0 }; sheet.firstElementChild.setAttribute('display', 'inline'); kit.sfx('splash', { vol: 0.25, pitch: 0.6 }); },
     tick(dt) {
       const t = kit.now() / 1000, s = Math.sin(t * 0.9) * 6;
       far.setAttribute('transform', `translate(${r1((t * 9) % 300)} 0)`);
@@ -64,7 +62,7 @@ export function makeBeach(w) {
       water.setAttribute('d', d);
       water.setAttribute('transform', 'translate(8 -17)');
       sheet.firstElementChild.setAttribute('opacity', r1(Math.min(1, (1 - k) * 5)));
-      if (k === 1) { const { done } = ripple; ripple = null; sheet.firstElementChild.setAttribute('display', 'none'); done(); }
+      if (k === 1) { ripple = null; sheet.firstElementChild.setAttribute('display', 'none'); }
     },
   };
 }

@@ -5,12 +5,15 @@ import { SIZE } from './layout.js';
 
 const BEAT = 600; // ms; a hop per beat, three hops to the next one's place
 const HANG = 48;
+const WANTED = 5; // so many new ones of hers join the row
+const PATIENCE = 16000; // when so long nobody new has come, that was all
 
 export async function parade(w, big) {
   const { kit, oskar, lines, sea } = w;
   const P = () => w.L().parade;
   const row = []; // { a, slot, at }: slot is the place in the row, at glides towards it
-  let beat = 0, marching = false, last = -1, mine = 0, closing = false, closed = false, finish;
+  let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1;
+  let closing = false, final = null, finish; // the last one of hers that joined ends it, once it has passed
   const over = new Promise(done => { finish = done; });
   const hops = () => { const b = Math.floor(beat), k = beat - b; return { k, pos: (b + (k < 0.2 ? 0 : 1 - (1 - (k - 0.2) / 0.8) ** 2)) / 3 }; };
   const xOf = r => P().x + (hops().pos - r.at - 2) * P().gap;
@@ -23,7 +26,8 @@ export async function parade(w, big) {
   const from = { x: big.x, y: big.y };
   big.legs.forEach(l => { l.was = l.len; });
   oskar.gaze(null);
-  const riderSeat = () => ({ x: big.x - w.L().seat.back, y: big.under() - w.L().seat.up + 92 * oskar.scale + (SIZE - oskar.scale) * 30, scale: oskar.ride ? riderSize : oskar.scale });
+  // Here he has one size, on his seat and on the sand.
+  const riderSeat = () => { const { back, up } = w.L().seat, k = big.scale / w.L().big.scale; return { x: big.x - back * k, y: big.under() - up * k + 92 * riderSize + (SIZE - riderSize) * 30, scale: riderSize }; };
   let riderSize = SIZE;
   oskar.ride = riderSeat;
   sea.crowd.forEach((a, i) => {
@@ -41,6 +45,7 @@ export async function parade(w, big) {
     big.x = lerp(from.x, P().x, e);
     big.y = lerp(from.y, P().y, e) - Math.abs(Math.sin(k * Math.PI * 4)) * 14;
     riderSize = lerp(SIZE, P().rider, e);
+    big.scale = lerp(w.L().big.scale, P().scale, e);
     big.legs.forEach(l => { l.len = lerp(l.was, Math.min(l.was, P().leg), e); });
     const n = Math.floor(k * 4);
     if (n !== steps.n) { steps.n = n; big.squashV += 2.5; kit.sfx('drum', { pitch: 0.7, vol: 0.6 }); }
@@ -55,27 +60,23 @@ export async function parade(w, big) {
     field: () => { const [a, b, , d] = w.L().field; return [a, b, kit.pos(300, 560), d]; },
     onUp(being) {
       mine++;
-      const next = Math.floor(hops().pos - 2 + 0.75) + 1, tail = Math.max(...row.map(r => r.slot)) + 1;
-      // The first one, and the very last one, run in just before the big bird; others join at the end.
-      const slot = mine === 1 || closing ? next : Math.max(next, tail);
-      const r = { a: being, slot, at: slot, mine: true };
-      if (mine === 1 || closing) row.forEach(q => { if (q.slot >= slot) q.slot++; });
+      calm = 0;
+      // It runs in just before the big bird: whatever she drew is the next to pass.
+      const slot = Math.floor(hops().pos - 2 + 0.75) + 1, r = { a: being, slot, at: slot };
+      row.forEach(q => { if (q.slot >= slot) q.slot++; });
       row.push(r);
-      if (closing) closed = true;
+      closing ||= mine >= WANTED;
+      if (closing) final = r;
       kit.after(closing ? 260 : 520, () => {
         being.mode = 'walk';
         being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: closing ? 600 : 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; });
       });
-      kit.after(1000, home);
     },
   });
   // Back to his dry seat, if nothing is waiting for him.
   function home() {
-    if (oskar.ride || w.drawing || w.turn.running || w.mine.strokes.length) return;
     oskar.pose('bothFeet', 120);
-    oskar.scale = SIZE;
-    const s = riderSeat();
-    oskar.leap(s, { ms: 460, h: 110, flip: -1 }).then(() => {
+    oskar.leap(riderSeat(), { ms: 460, h: 110, flip: -1 }).then(() => {
       if (w.drawing || w.turn.running) return;
       oskar.ride = riderSeat;
       oskar.flip = -1;
@@ -89,7 +90,6 @@ export async function parade(w, big) {
   owner.sneak = span => {
     if (!oskar.ride) return sneak(span);
     oskar.ride = null;
-    oskar.scale = SIZE;
     const b = w.mine.strokes.at(-1).p[0], left = b[0] > kit.stage.w / 2 ? -1 : 1;
     oskar.pose('bothFeet', 80);
     kit.sfx('whoosh', { pitch: 1.5, vol: 0.4 });
@@ -102,12 +102,12 @@ export async function parade(w, big) {
     ...answer.ctx,
     top: () => P().free,
     released() { if (marching) { kit.sfx('drum', { pitch: 0.55, vol: 0.9 }); kit.sfx('thud', { pitch: 0.8, vol: 0.6 }); big.squashV += 5; for (const r of row) r.a.bounce(-4); } },
-    relay() { if (big.moving) Object.assign(big, { x: P().x, y: P().y }); riderSize = P().rider; answer.ctx.relay(); },
+    relay() { Object.assign(big, { x: P().x, y: P().y, scale: P().scale }); oskar.scale = riderSize = P().rider; answer.ctx.relay(); },
   });
   if (w.mine.strokes.some(s => !s.live)) answer.ctx.lifted();
 
   w.move = () => {
-    if (w.mine.strokes.length || w.drawing || w.turn.running || (closing && !closed)) return null;
+    if (w.mine.strokes.length || w.drawing || w.turn.running || closing) return null;
     const [x, y] = w.L().paths.march;
     return { path: plot(18, t => ({ x: x - 130 + 260 * t, y: y - 34 * Math.sin(t * 2 * TAU) })) };
   };
@@ -117,17 +117,21 @@ export async function parade(w, big) {
   marching = true;
   oskar.pose('bliss', 260);
   kit.frame(dt => {
-    if (!w.drawing) beat += dt / BEAT;
+    if (!w.drawing) { beat += dt / BEAT; calm += dt; }
+    if (!finish) loud = Math.max(0, loud - dt / 2400); // behind the card they march on tiptoe
+    const free = !oskar.ride && !oskar.busy && !w.drawing && !w.turn.running && !w.mine.strokes.length;
+    rested = free ? rested + dt : 0;
+    if (rested > 750) home();
     const { k, pos } = hops(), b = Math.floor(beat);
     if (b !== last) {
       last = b;
-      if (b % 2 === 0) kit.sfx('drum', { pitch: 0.6, vol: 0.55 }); else kit.sfx('drum', { pitch: 0.95, vol: 0.22 });
+      if (loud) kit.sfx('drum', b % 2 ? { pitch: 0.95, vol: 0.22 * loud } : { pitch: 0.6, vol: 0.55 * loud });
       big.squashV += 1.6;
     }
     big.stamp = [0, 1].map(i => ((b + i) % 2 === 0 ? Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * 26 : 0));
     big.flap = Math.max(0, Math.sin(beat * Math.PI));
     big.stare = [0.1, 0.8];
-    const right = kit.stage.view.x + kit.stage.view.w + 220;
+    const { view } = kit.stage;
     for (const r of row) {
       if (!w.drawing) r.at += clamp(r.slot - r.at, -dt / 700, dt / 700);
       const { a } = r;
@@ -142,20 +146,22 @@ export async function parade(w, big) {
       const passed = pos - r.at - 2 >= 0;
       if (passed && !r.passed) {
         r.passed = true;
-        a.voice(0.8);
-        a.sound?.(b);
-        kit.note(['C5', 'E5', 'G5', 'A5', 'C6'][row.filter(q => q.passed).length % 5], { type: 'marimba', ms: 160, vol: 0.4 });
+        if (loud) {
+          a.voice(0.8 * loud);
+          a.sound?.(b);
+          kit.note(['C5', 'E5', 'G5', 'A5', 'C6'][passes++ % 5], { type: 'marimba', ms: 160, vol: 0.4 * loud });
+        }
       }
-      // Round again from the left, for as long as the card is up.
-      if (closing && r.passed && a.mode === 'march' && a.x > right) { r.slot += row.length; r.at = r.slot; }
+      // Out on the right, and round again from the left.
+      if (r.passed && a.mode === 'march' && a.x > view.x + view.w + 220) {
+        r.slot = r.at = Math.max(Math.max(...row.map(q => q.slot)) + 1, Math.ceil(pos - 2 + (P().x - view.x + 220) / P().gap));
+        r.passed = false;
+      }
     }
-    if (!closing && row.filter(r => !r.mine).every(r => r.passed)) closing = true;
-    if (closing && finish) {
-      const busy = w.turn.running || w.mine.strokes.length;
-      // The very last one passes while the card comes up.
-      const late = row.some(r => r.mine && r.a.mode !== 'march');
-      if (!w.drawing && !late && (closed || !busy)) { closed = true; finish(); finish = null; }
-    }
+    if (calm > PATIENCE) closing = true;
+    // What is still lying in the sand gets up and passes too.
+    const busy = w.drawing || w.turn.running || w.mine.strokes.length;
+    if (finish && closing && (final ? final.passed && final.a.mode === 'march' : !busy)) { finish(); finish = null; }
   });
   await over;
 }

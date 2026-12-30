@@ -68,7 +68,6 @@ export function makeSand(kit, host, { his = false } = {}) {
       if (d < 7) return 0;
       s.p.push([x, y]);
       if (s.p.length > 900) s.p = s.p.filter((p, i) => i > 500 || i % 2 === 0);
-      s.dirty = true;
       return d;
     },
     lift(s) {
@@ -127,7 +126,6 @@ export function makeSand(kit, host, { his = false } = {}) {
           while (s.trail.length > 1 && s.trail[1][0] < s.rest - 120) s.trail.shift();
           s.wet = Math.max(0, s.p.length - s.trail[0][1]);
           show(s);
-          s.dirty = false;
         }
       }
       if (!stirring) return;

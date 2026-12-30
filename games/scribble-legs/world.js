@@ -88,7 +88,8 @@ export function makeWorld(kit) {
   }
   function jumpAside(p, force) {
     const o = w.oskar;
-    if (o.ride) return;
+    // On the big bird nobody has to jump aside.
+    if (o.ride) { if (force) o.statue(w.catches); return; }
     if (!force && !o.under(p, 92)) return;
     const to = hideout(p);
     const flip = Math.abs(to.x - p.x) < 60 ? (to.x > stage.w / 2 ? -1 : 1) : to.x < p.x ? 1 : -1;

@@ -20,7 +20,7 @@ export async function finale(w) {
   const { kit, oskar, lines, sea } = w;
   const colours = chooseColours(w);
   const G = () => w.L().big;
-  w.move = () => ((w.mine.strokes.length && w.quiet < 2000) || w.drawing ? null : { path: w.guide() });
+  w.move = null;
   let place = () => {};
   w.use({ lifted: () => w.mine.stir(), relay: () => place() });
 
@@ -32,8 +32,10 @@ export async function finale(w) {
   sea.moveAside();
   oskar.trembling(0);
   oskar.gaze(() => ({ x: G().x, y: G().y - 150 }));
-  oskar.pose('watch', 200);
-  oskar.leap(kit.pos({ x: 270, y: 640 }, { x: 150, y: 1010 }), { ms: 400, h: 60, flip: 1 });
+  if (!w.drawing) {
+    oskar.pose('watch', 200);
+    oskar.leap(kit.pos({ x: 270, y: 640 }, { x: 150, y: 1010 }), { ms: 400, h: 60, flip: 1 });
+  }
   crowd.forEach((a, i) => {
     a.leaveSea();
     a.mode = 'walk';
@@ -41,16 +43,16 @@ export async function finale(w) {
     a.travel(spot(i), { ms: 520 + i * 50, bow: 20, ...a.gait(), stops: 0, pace: 4 });
   });
   const big = new BigBird(w, colours, colours.legs);
-  place = () => { if (!big.moving) Object.assign(big, { x: G().x, y: G().y }); };
+  place = () => { if (!big.moving) Object.assign(big, { x: G().x, y: G().y, scale: G().scale }); };
   place();
-  await w.gap.wait(500);
+  await w.gap.wait(380);
   const cloud = dust(w, () => ({ x: big.x, y: big.y - 110 }));
-  await w.gap.wait(200);
+  await w.gap.wait(150);
   for (const p of PARTS) {
     big.show(p);
     kit.sfx('munch', { pitch: kit.rand(0.7, 1.3), vol: 0.5 });
     kit.note(['C4', 'E4', 'G4', 'A4', 'C5', 'E5'][PARTS.indexOf(p)], { type: 'marimba', ms: 120, vol: 0.5 });
-    await w.gap.wait(170);
+    await w.gap.wait(130);
   }
   cloud.burst();
   big.complete = true;
@@ -61,21 +63,22 @@ export async function finale(w) {
     kit.after(120 + i * 70, () => a.intoSea(800));
   });
   kit.after(200, () => kit.sfx('squeak', { pitch: 0.35, vol: 0.9 }));
-  await w.gap.wait(350);
+  await w.gap.wait(250);
 
   // --- like a hen on her egg ---
 
   const seat = () => ({ x: big.x - w.L().seat.back, y: big.under() - w.L().seat.up + 92 * SIZE });
   oskar.pose('stand', 200);
   oskar.gaze(child(kit));
-  await oskar.getTo(seat, { ms: 480, h: 150, flip: -1 });
-  oskar.pose('stand', 120);
-  oskar.flip = -1;
-  oskar.ride = seat;
-  oskar.bounce(6);
-  big.squashV = 4;
-  kit.sfx('thud', { pitch: 1.6, vol: 0.4 });
-  big.starts = true;
+  const seated = oskar.getTo(seat, { ms: 480, h: 150, flip: -1 }).then(() => {
+    oskar.pose('stand', 120);
+    oskar.flip = -1;
+    oskar.ride = seat;
+    oskar.bounce(6);
+    big.squashV = 4;
+    kit.sfx('thud', { pitch: 1.6, vol: 0.4 });
+    big.starts = true;
+  });
 
   // --- legs, and the wave that tries them out ---
 
@@ -107,7 +110,8 @@ export async function finale(w) {
     fresh = true;
     wave.test();
   };
-  await new Promise(done => { wave.roll({ onPass() { wetFeet(); w.gap.wait(320).then(done); } }); });
+  // The first one is on its way while he hops up.
+  await new Promise(done => { wave.roll({ onPass: () => seated.then(() => { wetFeet(); done(); }) }); });
   kit.instruction(lines.wet, { queue: kit.talking });
   w.drawOver(true);
   asking = true;
@@ -140,8 +144,8 @@ export async function finale(w) {
   asking = false;
   w.ctx.lifted = () => w.mine.stir();
   w.drawOver(false);
-  let joy = true;
-  w.move = () => (joy || w.mine.strokes.length || w.drawing ? null : { path: w.guide() });
+  w.move = null;
+  oskar.perch = 'bliss';
   kit.say(lines.dry);
   kit.sfx('hum', { pitch: 1.2 });
   kit.sparkle(oskar.x, oskar.y - 300, { n: 14 });
@@ -149,10 +153,7 @@ export async function finale(w) {
   if (!w.drawing) oskar.pose('bliss', 260);
   oskar.bounce(5);
   big.stare = [-0.2, 0.6];
-  await w.gap.wait(300);
-  joy = false;
-  await w.gap.wait(450);
-  if (!w.mine.strokes.length) await w.gap.wait(600);
+  await w.gap.wait(1100);
   wave.remove();
   await parade(w, big);
 }

@@ -28,10 +28,10 @@ function mouthSvg(kit, kind, y, w) {
   return art.smile(0, y, w * 0.48);
 }
 
-// spots: eyes at exact places (balls the child drew); otherwise `kind` round 0,0.
+// spots: eyes at exact places, [x, y, size] (the child drew them there); otherwise `kind` round 0,0.
 export function makeFace(kit, host, { kind = 'pair', r = 31, spots, mouth = 'smile', mouthY = 36, mouthW = 62 }) {
   const ink = kit.color.ink.base;
-  const eyes = spots ? spots.map(p => [p[0], p[1], r]) : layEyes(kind, r);
+  const eyes = spots ? spots.map(p => [p[0], p[1], p[2] || r]) : layEyes(kind, r);
   host.insertAdjacentHTML('beforeend', `<g><g class="mouth">${mouthSvg(kit, mouth, mouthY, mouthW)}</g>${eyes.map(([x, y, q]) => `<g transform="translate(${r1(x)} ${r1(y)})">${eyeSvg(q, ink)}<path class="shut" d="M${r1(-q * 0.7)} ${r1(q * 0.3)}Q0 ${r1(-q * 0.7)} ${r1(q * 0.7)} ${r1(q * 0.3)}" fill="none" stroke="${ink}" stroke-width="${r1(q * 0.26)}" stroke-linecap="round" display="none"/></g>`).join('')}</g>`);
   const el = host.lastElementChild;
   const mouthEl = el.querySelector('.mouth');

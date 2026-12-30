@@ -9,12 +9,14 @@ import { clamp, lerp, r1 } from './geometry.js';
 const SCALE = ['C4', 'E4', 'G4', 'A4', 'C5'];
 const child = (w) => () => ({ x: w.kit.stage.w / 2, y: w.kit.stage.h * 1.5 });
 
-// "Ta-daa!" He hops beside it and shows it off.
+// "Ta-daa!" He hops beside it and shows it off. Where there is little room he throws his head back, so that his beak pokes nobody.
 function present(oskar, at, width, room, goes = oskar.x < at.x ? room : 0) {
   // Not in its way to the sea.
-  const reach = width / 2 + 130, sides = goes < at.x ? [1, -1] : [-1, 1];
+  const reach = width / 2 + 190, sides = goes < at.x ? [1, -1] : [-1, 1];
   const side = sides.find(s => at.x + s * reach > 150 && at.x + s * reach < room - 150) || (at.x > room / 2 ? -1 : 1);
-  oskar.leap({ x: clamp(at.x + side * reach, 150, room - 150), y: at.y - 26 }, { ms: 240, h: 70, flip: -side });
+  const x = clamp(at.x + side * reach, 150, room - 150);
+  oskar.leap({ x, y: at.y - 26 }, { ms: 240, h: 70, flip: -side });
+  oskar.pose('proud', 160, Math.abs(x - at.x) < reach - 30 ? { bend: -58, fan: -48 } : {});
 }
 
 // onUp(being): it has just got up. field(): where it may stand.
@@ -33,13 +35,13 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
     return data.dots.length ? toSand(data.dots[0]) : toSand([data.head[0], data.head[1] - data.w * 0.3]);
   }
   function putFace() {
-    const key = plan.data.dots.length || eyes;
+    const key = plan.data.dots.length ? plan.data.dots.flat().map(v => Math.round(v / 8)).join() : eyes;
     const at = plan.data.dots.length ? [0, 0] : faceSpot();
     if (face && face.key !== key) { face.holder.remove(); face = null; }
     if (!face) {
       w.slots.sandFace.insertAdjacentHTML('beforeend', '<g></g>');
       const holder = w.slots.sandFace.lastElementChild;
-      const dots = plan.data.dots.map(plan.toSand);
+      const dots = plan.data.dots.map(d => [...plan.toSand(d), d[2] / plan.k]);
       face = { key, holder, x: at[0], y: at[1], to: at, size: 0, dots };
       face.f = makeFace(kit, holder, dots.length ? { spots: dots, mouth: 'none' } : { kind: eyes, r: 28, mouth: 'none' });
       kit.sfx('bubble', { pitch: 1.2, vol: 0.6 });
@@ -149,7 +151,6 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
       if (!w.drawing) {
         oskar.trembling(0);
         present(oskar, to, data.box.w, kit.stage.w, being.seat?.().x);
-        oskar.pose('proud', 160);
         oskar.gaze(child(w));
         kit.sfx('ding', { vol: 0.5 });
       }
@@ -158,7 +159,6 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
 
   return {
     owner,
-    get plan() { return plan; },
     ctx: {
       lifted() {
         w.mine.stir();
@@ -176,7 +176,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, host }) {
         face.holder.setAttribute('transform', face.dots.length ? `translate(${r1(c[0] * (1 - face.size))} ${r1(c[1] * (1 - face.size))}) scale(${face.size.toFixed(3)})` : `translate(${r1(face.x)} ${r1(face.y)}) scale(${face.size.toFixed(3)})`);
         face.f.tick(dt);
       },
-      relay() { clearMarks(); turn.again(); },
+      relay() { clearMarks(); planned = 0; turn.restart(); },
     },
     forget() { clearMarks(); colour = eyes = null; },
   };

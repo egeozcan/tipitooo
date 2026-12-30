@@ -26,8 +26,10 @@ export function makeTurn(w) {
       full = nowFull;
       marks = Object.entries(full ? SHORT : CLOCK);
     },
-    // A touch that drew nothing still made him a statue.
-    again() { if (owner) turn.start(owner, full ? FULL : 0); },
+    // A touch that drew nothing still made him a statue; he goes on with what he was about to do.
+    again() { if (owner && next) next--; },
+    // The screen was turned: everything lies somewhere else now.
+    restart() { if (owner) turn.start(owner, full ? FULL : 0); },
     stop() { owner = null; },
     tick(dt) {
       if (!owner || w.drawing) return;

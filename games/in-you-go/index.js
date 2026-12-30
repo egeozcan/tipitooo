@@ -31,8 +31,8 @@ export default async function start(kit) {
   });
   kit.onLayout(() => {
     for (const d of world.roots()) {
-      if (world.custom || d === world.held?.doll || d.flight || d.host || d.creeping) continue;
-      const at = world.feet?.who === d.who ? world.layout.feet(world.layout.home(d.who).x) : world.layout.home(d.who);
+      if (world.custom || d === world.held?.doll || d.flight || d.host || d.creeping || d.indoors) continue;
+      const at = world.feet?.who === d.who ? world.layout.feet(d.who) : world.layout.home(d.who);
       d.to({ x: at.x, y: at.y }, 300, 'inOut');
     }
   });

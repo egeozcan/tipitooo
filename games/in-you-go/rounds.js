@@ -110,7 +110,7 @@ export function makeRounds(world) {
   // HIC! Bo and Pip fly out, or only Pip. The bang shakes the big guest off the roof, right on top of Pip.
   async function guestFalls(g) {
     const b = dolls.B, p = dolls.P;
-    const path = [g, b], home = street.house(kit.pos(3, 2));
+    const path = [g, b], home = street.house;
     street.dump(home.id);
     street.tok(g.p.x, 20);
     sound.pop(0.7, 1, 60);
@@ -135,7 +135,7 @@ export function makeRounds(world) {
       pose.open([g], null, { ms: 120, notes: false });
     }
     if (stays) { b.setLayer(false); b.set({ depth: 110 }).to({ depth: 330 }, 200, 'in'); }
-    const t = peepOut(day.big, home, 950);
+    const t = peepOut(day.big, 950);
     await kit.wait(300);
     pose.shut(g, { clack: 0.9, crooked: true });
     kit.after(500, moves.straighten);
@@ -145,67 +145,69 @@ export function makeRounds(world) {
     await kit.wait(60);
     world.hooks.onTop = () => { say(LINES.onTop); };
     p.leaving = t.leaving = true;
+    home.leave(t);
     await moves.onTop(t, p);
     world.hooks = {};
-    t.leaving = false;
-    // He bends his top forward and looks into his own little bowl. Nothing in it.
-    await moves.hopHome(p, 420);
-    t.calm = false;
+    // From here on the child can act; what Pip does now goes on beside it.
+    p.leaving = p.calm = t.leaving = t.calm = false;
+    looksInside(p);
+  }
+  // He hops home, bends his top forward and looks into his own little bowl. Nothing in it. Whoever wants him picks him up.
+  async function looksInside(p) {
+    say(LINES.empty, { queue: true });
+    if (!await moves.hopHome(p, 420) || world.held?.doll === p) return;
+    const tall = kit.stage.portrait, mine = (p.pose = {}), start = kit.now();
     sound.pop(1.3, 0.6);
-    const tall = kit.stage.portrait;
+    p.calm = true;
     p.setTopInFront(true);
     p.isOpen = 'look';
-    p.pose = {};
     p.to({ lift: 58, rot: tall ? -10 : 14, dx: tall ? -6 : 6, back: 0, faceX: 4, faceY: 6 }, 220, 'back');
     world.face(p, { mouth: 'o', eyes: { look: [0, 1] } }, 1350);
-    say(LINES.empty, { queue: true });
-    await world.pause(1100, 700);
-    p.to({ lift: 0, rot: 0, dx: 0, faceX: 0, faceY: 0 }, 160, 'in');
-    await kit.wait(160);
-    p.setTopInFront(false);
-    p.isOpen = null;
-    sound.clack(1.3, 0.6);
-    p.calm = p.leaving = false;
+    await world.until(() => p.pose !== mine || p.flight || p.host || world.held?.doll === p || kit.now() - start > 1300);
+    p.calm = false;
+    p.told = null;
+    p.to({ faceX: 0, faceY: 0 }, 160, 'in');
+    if (p.pose === mine) pose.shut(p, { ms: 160, clack: 0.6 });
   }
 
   // The big guests live in a house, and it is a doll like everybody: up goes the roof, and out looks somebody.
-  function peepOut(kind, home, ms) {
-    const t = world.add('T', kind, { x: home.x, y: home.y + 30 });
-    home.behind(t.el);
-    home.roof(130, ms);
+  function peepOut(kind, ms) {
+    const t = world.add('T', kind);
+    street.house.enter(t, street.house.floor + 30);
+    street.house.roof(130, ms);
     sound.pop(0.85);
     t.calm = t.leaving = true;
     t.shaded = false;
     world.face(t, { mouth: 'o' }, ms);
-    t.set({ sx: 0.75, sy: 0.75 }).to({ sx: 1, sy: 1, y: home.y - home.h + 70 }, 200, 'back');
+    t.set({ sx: 0.75, sy: 0.75 }).to({ sx: 1, sy: 1, y: 70 }, 200, 'back');
     return t;
   }
   // The hiccup throws the big guest all the way home: he drops in under the roof, and since a house has one seat as well,
   // his housemate comes flying out of it. So the last round has a new big one, and the old one knocks on the sky at the end.
   async function goesHome(old) {
-    const home = street.house(kit.pos(3, 2));
+    const home = street.house;
     old.express({ mouth: 'open', eyes: { happy: true } });
     sound.fweee(500, 0.8);
     old.to({ sx: 0.85, sy: 0.85 }, 560);
-    const up = () => ({ x: home.x, y: home.y - home.h + 10 });
+    const up = () => { const at = home.eaves(); return { x: at.x, y: at.y + 10 }; };
     const there = moves.fly(old, up, 800, { height: 60, turns: 1, face: {}, land: false });
     await kit.wait(180);
-    const t = peepOut(housemate(old.kind), home, 1500);
+    const t = peepOut(housemate(old.kind), 1500);
     const stop = kit.frame((dt, now) => old.step(now));
     await kit.wait(330);
-    world.streetEl.append(t.el);
+    home.leave(t);
     const landed = moves.flyHome(t);
     await there;
     // He looks out once more, warm and happy, and the roof shuts.
-    home.behind(old.el);
+    home.enter(old, 10);
     old.express({ mouth: 'smile', puff: true, eyes: { happy: true } });
-    old.to({ y: home.y - home.h + 80 }, 220, 'in');
+    old.to({ y: 80 }, 220, 'in');
     sound.plop(0.85);
     await kit.wait(520);
-    old.to({ y: home.y + 40, sx: 0.7, sy: 0.7 }, 180, 'in');
+    old.to({ y: home.floor + 40, sx: 0.7, sy: 0.7 }, 180, 'in');
     await kit.wait(200);
     stop();
-    old.el.remove();
+    home.empty();
     sound.clack(0.85, 0.9);
     home.light();
     await landed;
@@ -258,7 +260,7 @@ export function makeRounds(world) {
   async function whoGoesFirst(line, hops) {
     kit.instruction(line, { queue: true });
     world.flew = 0;
-    world.tuneAllowed = true;
+    world.tuneAllowed = world.thinking = true;
     world.hooks.in = () => tune.check();
     // The first one who has to come out again: he looks at her, and she shows how full she is.
     world.hooks.out = d => {
@@ -275,6 +277,7 @@ export function makeRounds(world) {
     await world.until(allIn);
     begin('scene');
     world.hooks = {};
+    world.thinking = false;
     // The whole nest hops round once, all the tops clapping in time.
     const g = dolls.G;
     const nest = ['G', ...world.nest('G')];
@@ -299,6 +302,33 @@ export function makeRounds(world) {
     }
     sound.chord(nest, { muffled: false, vol: 1 });
     await kit.wait(250);
+  }
+  // The question of the first round once more, and this time Pip is deep inside: each knock opens one layer more, until
+  // there he is on top of them all.
+  async function whereIsPip() {
+    const { G: g, P: p, B: b } = dolls;
+    kit.instruction(LINES.knock, { queue: true });
+    let found = false;
+    world.depth = 1;
+    world.hooks.knocked = last => {
+      world.depth++;
+      if (last !== p) return;
+      found = true;
+      world.phase = 'scene'; // at once, or the next quick knock would start it all over
+      kit.after(330, () => {
+        const m = p.mid();
+        kit.sparkle(m.x, m.y - 60, { color: kit.color.sun.light, n: 16 });
+        kit.sfx('giggle', { pitch: 1.2, vol: 0.6 });
+        for (const d of [b, p]) d.wobble(9, 520);
+      });
+    };
+    begin('knock');
+    // He calls from in there.
+    g.hopTop(20, 200);
+    for (const [ms, octave] of [[0, 1.19], [190, 1]]) sound.sing('P', { ms: 180, vol: 0.7, muffled: true, octave, delay: ms });
+    await world.until(() => found && !world.busy);
+    world.hooks = {};
+    world.depth = 0;
   }
   // Biggest first, and nobody had to come out again: Auntie Pom, who never leaves her place, turns a somersault.
   async function somersault(g) {
@@ -329,9 +359,10 @@ export function makeRounds(world) {
       await kit.wait(700);
       await hiccup(3, fountain);
       await whoGoesFirst(LINES.onceMore, 2);
-      kit.cheer(LINES.nobodyCold); // meanwhile somebody small comes round the corner
-      await kit.wait(200);
+      kit.cheer(LINES.nobodyCold);
+      await kit.wait(500);
       kit.progress(4, DOTS);
+      await whereIsPip();
     },
   };
 }

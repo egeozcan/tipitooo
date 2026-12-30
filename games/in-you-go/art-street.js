@@ -14,12 +14,20 @@ export const woodRim = ({ color: C }, rim, dy = 0) => {
     + band(dy - 6, C.sand.shade, 3, 'stroke-dasharray="90 34 40 60" opacity=".7"');
 };
 
-export function skyTop({ art, color: C }, rim, sky, portrait, name = 'sky') {
+// No flake or star lies behind the progress dots, which reach down to `dots`: white on white could not be told apart.
+export function skyTop({ art, color: C }, rim, sky, portrait, name = 'sky', dots = -Infinity) {
+  const clear = (x, y) => y - 26 > dots || Math.abs(x - rim.mid) > 285;
   let flakes = '';
   const big = flakeD(24);
-  for (let y = portrait ? -385 : -140, k = 0; y < 180; y += 120, k++) for (let x = -600; x < 1800; x += 150) flakes += `<path transform="translate(${x + (k % 2 ? 75 : 0)} ${y})" d="${big}"/>`;
+  for (let y = portrait ? -385 : -140, k = 0; y < 180; y += 120, k++) for (let x = -600; x < 1800; x += 150) {
+    const at = x + (k % 2 ? 75 : 0);
+    if (clear(at, y)) flakes += `<path transform="translate(${at} ${y})" d="${big}"/>`;
+  }
   let stars = '';
-  if (sky.edge === '#383C82') for (let i = 0; i < 40; i++) stars += `<path transform="translate(${-520 + i * 57} ${-330 + (i * 197) % 480})" d="${art.starPath(9 + (i % 3) * 3)}"/>`;
+  if (sky.edge === '#383C82') for (let i = 0; i < 40; i++) {
+    const x = -520 + i * 57, y = -330 + (i * 197) % 480;
+    if (clear(x, y)) stars += `<path transform="translate(${x} ${y})" d="${art.starPath(9 + (i % 3) * 3)}"/>`;
+  }
   return `<clipPath id="in-you-go-${name}"><path d="${rimPath(rim)}V-1500H${rim.mid - 1500}Z"/></clipPath><g clip-path="url(#in-you-go-${name})">
     <rect x="-1500" y="-1500" width="4200" height="2000" fill="${sky.base}"/><path d="${rimPath(rim, -26)}" fill="none" stroke="${sky.edge}" stroke-width="40" opacity=".45"/>
     <g fill="${C.sun.light}">${stars}</g><g opacity=".85" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">${flakes}</g></g>`;

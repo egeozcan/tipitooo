@@ -13,7 +13,12 @@ function mouthOf({ art, color: C }, x, y, w, o) {
   if (o.mouth === 'o') return `<ellipse cx="${x}" cy="${y}" rx="${w * 0.2}" ry="${w * 0.26}" fill="${C.ink.shade}"/>`;
   return art.smile(x, y - 5, w, { open: o.mouth === 'open' });
 }
-const shell = (id, d, c, inside = '') => `<clipPath id="in-you-go-${id}"><path d="${d}"/></clipPath><g clip-path="url(#in-you-go-${id})">
+const TEAPOT = 'M-60 0C-108-8-125-64-125-120C-125-200-80-244 0-244C80-244 125-200 125-120C125-64 108-8 60 0Z';
+const CACTUS = 'M-70 0C-112-6-123-50-123-110C-123-210-80-256 0-256C80-256 123-210 123-110C123-50 112-6 70 0Z';
+const ELEPHANT = 'M-66 0C-110-8-124-58-124-112C-124-212-82-256 0-256C82-256 124-212 124-112C124-58 110-8 66 0Z';
+const MOUSE = 'M-40 0C-66-4-71-40-71-78C-71-150-44-186 0-186C44-186 71-150 71-78C71-40 66-4 40 0Z';
+// Clipped to `outline` by the doll itself.
+const shell = (id, d, c, inside = '') => `<g clip-path="url(#in-you-go-${id})">
     <rect x="-300" y="-400" width="600" height="450" fill="${c.shade}"/><path d="${d}" transform="translate(-14 -7)" fill="${c.base}"/>${inside}</g>`;
 
 const teapot = (kit, id) => {
@@ -27,7 +32,8 @@ const teapot = (kit, id) => {
       <path d="M96-52C176-56 146-150 166-206L200-196C190-140 206-14 92-14Z" fill="${C.lagoon.shade}"/><path d="M158-208Q180-220 206-204L200-186Q180-198 160-190Z" fill="${C.lagoon.light}"/>`,
     stick: `<g class="trick-l">${line('M-160-190C-240-206-240-84-164-100', C.lagoon.shade, 34)}${line('M-160-194C-234-208-234-90-164-106', pale, 20)}</g>
       <g class="trick-r"><path d="M150-60C226-62 176-224 184-296L232-292C228-220 262-6 146-6Z" fill="${C.lagoon.shade}"/><path d="M150-74C218-74 170-226 180-296L220-294C216-220 240-26 150-26Z" fill="${C.lagoon.base}"/><path d="M170-300Q204-320 240-298L232-274Q204-290 174-278Z" fill="${C.lagoon.light}"/></g>`,
-    skin: `${shell(id, 'M-60 0C-108-8-125-64-125-120C-125-200-80-244 0-244C80-244 125-200 125-120C125-64 108-8 60 0Z', C.lagoon,
+    outline: TEAPOT,
+    skin: `${shell(id, TEAPOT, C.lagoon,
       `<path d="M-120-186Q0-150 120-186V-260H-120Z" fill="${C.lagoon.light}"/><ellipse cx="-88" cy="-72" rx="12" ry="28" fill="${C.lagoon.light}" opacity=".8"/>`)}
       <circle cy="-262" r="27" fill="${C.sun.shade}"/><circle cx="-4" cy="-265" r="22" fill="${C.sun.base}"/>`,
     face: o => features(kit, 0, -146, 92, 14, o) + mouthOf(kit, 0, -102, 46, o),
@@ -43,7 +49,8 @@ const cactus = (kit, id) => {
     sprung: `${arm('M-104-60H-160V-150', 40)}${arm('M104-60H160V-150', 40)}`,
     stick: `<g class="trick-l">${line('M-150-180H-206V-290', C.lime.shade, 48)}${line('M-150-182H-208V-292', C.lime.base, 34)}</g>
       <g class="trick-r">${line('M150-180H206V-290', C.lime.shade, 48)}${line('M150-182H204V-292', C.lime.base, 34)}</g>`,
-    skin: `${shell(id, 'M-70 0C-112-6-123-50-123-110C-123-210-80-256 0-256C80-256 123-210 123-110C123-50 112-6 70 0Z', C.lime,
+    outline: CACTUS,
+    skin: `${shell(id, CACTUS, C.lime,
       `<path d="${[-78, -28, 28, 78].map(x => `M${x}-10V-250`).join('')}" stroke="${C.lime.shade}" stroke-width="7"/><ellipse cy="-128" rx="86" ry="62" fill="${C.lime.base}"/>`)}
       <path transform="translate(0 -262)" d="${art.starPath(34)}" fill="${C.berry.base}"/><circle cy="-262" r="12" fill="${C.sun.base}"/>`,
     face: o => features(kit, 0, -150, 92, 14, o) + mouthOf(kit, 0, -104, 48, o),
@@ -58,7 +65,8 @@ const elephant = (kit, id) => {
     limbs: ears(112, -176, 40, 72, 116, 24, 52),
     sprung: ears(146, -104, 48, 62, 150, 31, 44),
     stick: ears(176, -250, 60, 80, 180, 40, 58),
-    skin: `${shell(id, 'M-66 0C-110-8-124-58-124-112C-124-212-82-256 0-256C82-256 124-212 124-112C124-58 110-8 66 0Z', C.stone)}
+    outline: ELEPHANT,
+    skin: `${shell(id, ELEPHANT, C.stone)}
       ${line('M-10-256q-14-24-28-24M4-256q2-28 18-32', C.stone.shade, 9)}`,
     // His mouth is behind the trunk; it shows only when it is wide open.
     face: o => features(kit, 0, -172, 112, 14, o) + (o.mouth === 'shiver' ? line('M-62-92l10-9l10 9l10-9l10 9', C.ink.base, 7) : o.mouth === 'o' ? `<ellipse cx="-22" cy="-94" rx="17" ry="20" fill="${C.ink.shade}"/>` : o.mouth === 'open' ? kit.art.smile(-18, -112, 58, { open: true }) : '')
@@ -93,7 +101,8 @@ const mouse = (kit, id) => {
   return {
     c: C.stone, size: 0.9, w: 142, h: 228, j: -58, jw: 69,
     limbs: `<g class="tail">${line('M50-14C100 0 110-40 88-62', C.coral.light, 13)}</g>`,
-    skin: `${ear(-48)}${ear(48)}${shell(id, 'M-40 0C-66-4-71-40-71-78C-71-150-44-186 0-186C44-186 71-150 71-78C71-40 66-4 40 0Z', C.stone, `<ellipse cy="-22" rx="44" ry="36" fill="${C.stone.light}"/>`)}`,
+    outline: MOUSE,
+    skin: `${ear(-48)}${ear(48)}${shell(id, MOUSE, C.stone, `<ellipse cy="-22" rx="44" ry="36" fill="${C.stone.light}"/>`)}`,
     face: o => `${features(kit, 0, -130, 58, 10, o)}<circle cy="-114" r="9" fill="${o.cold ? C.ocean.base : C.berry.base}"/>${line('M-22-110h-30M22-110h30', C.stone.light, 4)}${mouthOf(kit, 0, -90, 26, o)}`,
   };
 };

@@ -14,13 +14,14 @@ export function makeStreet(world) {
   const snow = stage.add('', { layer: 'back' });
   const drops = Array.from({ length: FLAKES }, () => ({ u: kit.rand(), v: kit.rand(), r: kit.rand(5, 12), fall: kit.rand(0.045, 0.08), sway: kit.rand(0, 6) }));
   const lit = new Set(), bare = new Set();
+  let tenant = null; // who is behind the front of the guests' house right now
   let lampOff = false, marked = false, lift = 0, hop = 0, gone = false, awake = false, back = null, prints = [];
 
   function build() {
     if (gone) return;
     back = stage.background(streetBack(kit, layout, day.sky));
     const rim = layout.rim(), mark = layout.mark();
-    sky.art(`<g class="top">${skyTop(kit, rim, colours, stage.portrait)}<g class="mark" transform="translate(${mark.x} ${mark.y})">${marked ? pipPrint(kit, colours) : ''}</g>${woodRim(kit, rim)}</g>`);
+    sky.art(`<g class="top">${skyTop(kit, rim, colours, stage.portrait, 'sky', stage.view.y + 95)}<g class="mark" transform="translate(${mark.x} ${mark.y})">${marked ? pipPrint(kit, colours) : ''}</g>${woodRim(kit, rim)}</g>`);
     gap.art(lift ? gapSvg(kit, rim) : '');
     glow.art(lift ? glowSvg(rim, kit.pos(760, 900)) : '');
     snow.art(drops.map(d => `<circle r="${d.r.toFixed(1)}" fill="#fff" opacity=".9"/>`).join(''));
@@ -28,9 +29,17 @@ export function makeStreet(world) {
     lampOff = !lampOff; toggleLamp();
     lit.forEach(i => window_(i)); bare.forEach(i => cap(i)?.setAttribute('opacity', 0));
     drawPrints();
+    if (tenant) showTenant();
   }
   const houseAt = id => back.querySelector(`.house[data-id="${id}"]`);
   const planOf = id => housePlan(stage.portrait).find(h => h.id === id);
+  // The tenant stands in a frame of his own, measured from the eaves, so he moves along when the screen turns.
+  const guests = () => planOf(kit.pos(3, 2));
+  function showTenant() {
+    const h = guests();
+    houseAt(h.id).insertAdjacentHTML('beforebegin', `<g transform="translate(${h.x} ${h.y - h.h})"></g>`);
+    houseAt(h.id).previousElementSibling.append(tenant.el);
+  }
   const cap = i => houseAt(i)?.querySelector('.cap');
   const window_ = i => houseAt(i)?.querySelectorAll('.win').forEach(w => w.setAttribute('fill', lit.has(i) ? '#FFC83D' : '#FCE3A6'));
   const drawPrints = () => { back.querySelector('.prints').innerHTML = prints.map(p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)})"><ellipse cx="-9" rx="9" ry="6" fill="#CBD9EE"/><ellipse cx="11" cy="-12" rx="9" ry="6" fill="#CBD9EE"/></g>`).join(''); };
@@ -84,15 +93,26 @@ export function makeStreet(world) {
       await kit.tween(ms, k => { lift = Math.max(0.01, k); }, 'back');
     },
     loose,
-    // A house is a doll, too: somebody comes out from under its roof, and somebody can go in.
-    house: id => ({
-      ...planOf(id),
-      behind(el) { const h = houseAt(id); h.parentNode.insertBefore(el, h); },
-      roof(height, ms = 520) {
-        kit.tween(ms, k => houseAt(id)?.querySelector('.roof').setAttribute('transform', `translate(0 ${(-Math.sqrt(Math.sin(Math.PI * k)) * height).toFixed(1)}) rotate(${(Math.sin(Math.PI * k) * 5).toFixed(1)} 0 ${-planOf(id).h})`), 'linear');
+    // The guests' house is a doll, too: somebody comes out from under its roof, and somebody can go in.
+    house: {
+      get id() { return guests().id; },
+      // The middle of the eaves. Whoever is inside has his x and y measured from there.
+      eaves() { const h = guests(); return { x: h.x, y: h.y - h.h }; },
+      get floor() { return guests().h; },
+      enter(d, y) { tenant = d; d.indoors = true; d.set({ x: 0, y }); showTenant(); },
+      leave(d) {
+        const at = street.house.eaves();
+        tenant = null;
+        d.indoors = false;
+        d.set({ x: at.x + d.p.x, y: at.y + d.p.y });
+        world.streetEl.append(d.el);
       },
-      light() { lit.add(id); window_(id); },
-    }),
+      empty() { tenant.el.remove(); tenant = null; },
+      roof(height, ms = 520) {
+        kit.tween(ms, k => houseAt(guests().id).querySelector('.roof').setAttribute('transform', `translate(0 ${(-Math.sqrt(Math.sin(Math.PI * k)) * height).toFixed(1)}) rotate(${(Math.sin(Math.PI * k) * 5).toFixed(1)} 0 ${-guests().h})`), 'linear');
+      },
+      light() { const { id } = guests(); lit.add(id); window_(id); },
+    },
     note(x, y, c, size = 1.4) {
       const s = stage.add(noteSvg(c), { x, y, scale: 0, rot: kit.rand(-14, 14) });
       s.el.setAttribute('pointer-events', 'none');

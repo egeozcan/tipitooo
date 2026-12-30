@@ -15,13 +15,16 @@ export function makeWorld(kit, plays) {
     sky: SKIES[day.sky],
     dolls: {},
     inside: {}, // host -> guest, always up to date; the pictures follow
-    phase: 'scene', // 'scene' | 'play' | 'knock' | 'light' | 'lid' | 'shut': what the child can do now
+    phase: 'scene', // 'scene' | 'play' | 'knock' | 'light': what the child can do now
     warm: false, // the light has fallen on the street
     held: null,
     lastTouch: 0,
     flew: 0, // how many had to come out again in this round
     feet: null, // who stands at Auntie Pom's feet after a tap: { who, tries }
     ready: () => true, // may the hand point at something yet?
+    depth: 0, // how many layers a knock opens; 0 = all of them
+    thinking: false, // the first help of this round is still to come, and it is a comparison
+    showing: false, // that comparison is on
     hooks: {},
     tilt: () => 0, // everybody rocks to the tune
   };
@@ -55,7 +58,7 @@ export function makeWorld(kit, plays) {
   world.roots = () => roots(world.cast(), world.inside).map(w => world.dolls[w]);
   world.nest = who => chain(world.inside, who);
   world.isLoose = d => !d.host && !d.leaving && world.roots().includes(d);
-  world.isCold = d => d.who !== 'G' && !world.warm && !d.host && world.phase !== 'lid' && world.phase !== 'shut';
+  world.isCold = d => d.who !== 'G' && !world.warm && !d.host;
 
   // --- faces ---
   world.lookUp = (ms = 800, at = null) => { world.up = { until: kit.now() + ms, at }; };

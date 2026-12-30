@@ -17,7 +17,7 @@ export function makeEnding(world) {
     world.ready = () => there || gone > HURRY;
     const walk = kit.frame(dt => {
       if (there) { s.creeping = false; return walk(); }
-      if (s === world.held?.doll || s.host || s.flight || world.feet?.who === 'S' || !world.outside().includes('S')) { there = true; return; }
+      if (s === world.held?.doll || s.host || s.flight || world.feet?.who === 'S' || !world.outside().includes('S')) { there = true; s.set({ sx: 1, sy: 1 }); return; }
       gone += dt;
       const from = layout.enter(), to = layout.home('S'), corner = to.x + 115, wave = Math.sin(gone / 240);
       const k = Math.min(1, Math.max(0, gone - HURRY) / CREEP), snail = day.small === 'snail';
@@ -159,11 +159,11 @@ export function makeEnding(world) {
       },
       // Pip jumps at Auntie Pom as ever; the third jump tips him in.
       jump(d) {
-        const at = (world.feet ||= { who: 'P', tries: 0, from: d.p.x });
+        const at = (world.feet ||= { who: 'P', tries: 0 });
         if (++at.tries >= 3) return this.push(d);
         const up = at.tries === 1 ? 105 : 190;
         world.enqueue(async () => {
-          const foot = () => layout.feet(at.from);
+          const foot = () => layout.feet('P');
           if (world.held?.doll === d) return;
           if (at.tries === 1 && !await moves.fly(d, foot, 300, { height: 40, face: { mouth: 'open' } })) return;
           sound.fweee(180, 0.9 + at.tries * 0.2, 0.7);

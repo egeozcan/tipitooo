@@ -2,7 +2,7 @@
 import { biggest } from './state.js';
 
 export function nextMove(world) {
-  if (world.busy || !world.ready() || world.held || !world.move) return null;
+  if (world.busy || !world.ready() || world.held || world.showing || !world.move) return null;
   if (world.custom) return world.custom.next();
   const { dolls, phase } = world, g = dolls.G;
   if (phase === 'knock') return { tap: g.mid() };

@@ -8,7 +8,7 @@ import { LINES } from './lines.js';
 const SEAT = 63 / 280; // the small street is drawn this much smaller than giant Pip
 const FOLK = 0.5; // ... and the dolls in it are half as big as in the real one
 // Where everybody stands in the small street, and where they slide to when it tips over: [x, y, x, tilt].
-const PLACES = { G: [-40, -4, 30, 9], T: [130, -2, 176, 12], B: [-192, 4, -78, 16], front: [-112, 26, -4, 20] };
+const PLACES = { G: [-40, -4, 30, 9], T: [130, -2, 176, 12], B: [-192, 4, -132, 16], front: [-112, 26, -64, 16], rim: [30, 34, 40, 0] };
 const RIM = { x: 8, y: -37, scale: SEAT * 0.62 };
 
 export function makeFinale(world, flyer) {
@@ -142,7 +142,6 @@ export function makeFinale(world, flyer) {
     flyer.scale = flyer.art.size * FOLK;
     flyer.shaded = true;
     folk.rim = flyer;
-    PLACES.rim = [30, 34, 40, 0];
     await kit.tween(200, k => { lid = from + (1 - from) * k; top(lid); }, 'in');
     lid = 1;
     sound.clack(0.42, 1.4);

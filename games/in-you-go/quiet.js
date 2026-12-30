@@ -1,18 +1,46 @@
 // The quiet clock: what happens when nobody touches the glass. First somebody inside the picture invites, then the kit's
 // hand shows the move, and in the end the game makes the tap itself, so it always comes to its end.
-import { biggest, RANK } from './state.js';
+import { biggest, drop, RANK } from './state.js';
 
-const INVITE = 5000, FIRST = 10000, AGAIN = 3000;
+const INVITE = 5000, COMPARE = 3000, FIRST = 10000, AGAIN = 3000;
 
 export function makeQuiet(world, act) {
   const { kit, pose, input } = world;
   let left = FIRST, alone = false, invited = false, idle = 0;
   world.touched = () => { left = FIRST; alone = false; invited = false; };
 
+  // The first help in rounds 3 and 4 names nobody, it compares: Auntie Pom opens wide, and the biggest one outside stretches
+  // towards her until he is as broad as she is. The hand comes after that. A touch on a doll ends it.
+  world.compare = () => {
+    const out = world.outside(), { dolls } = world, d = dolls[biggest(out)], g = dolls.G;
+    if (!world.thinking || world.phase !== 'play' || out.length < 2 || world.busy || world.held || g.isOpen || d.flight) return false;
+    const res = drop(world.inside, d.who, 'G'), dir = Math.sign(g.p.x - d.p.x);
+    world.thinking = false;
+    world.showing = true;
+    pose.open(res.path.map(w => dolls[w]), res.out && dolls[res.out], { side: dir, notes: false });
+    const mine = g.pose;
+    world.sound.pop(0.7, 0.6);
+    world.face(d, { mouth: 'open' }, 1300);
+    world.face(g, { mouth: 'open' }, 1300);
+    kit.after(200, () => {
+      if (g.pose !== mine) return;
+      world.sound.squeak(0.8);
+      world.sound.sing(d.who, { ms: 420, delay: 260 });
+      d.kick('compare', 1000, k => { const a = Math.min(1, Math.sin(Math.PI * k) * 1.6); return { sx: 0.13 * a, sy: 0.05 * a, tilt: 6 * dir * a, x: 16 * dir * a }; });
+    });
+    (async () => {
+      const start = kit.now();
+      await world.until(() => g.pose !== mine || kit.now() - start > 1300);
+      world.showing = false;
+      if (g.pose === mine) pose.shut(g, { clack: 0.5 });
+    })();
+    return true;
+  };
+
   // Somebody outside lifts his top at a smaller neighbour; if nobody can, Auntie Pom peeps out under her own.
   function invite() {
     const out = world.outside();
-    if (world.phase !== 'play' && world.phase !== 'knock') return;
+    if (world.phase !== 'play' && world.phase !== 'knock' || world.compare()) return;
     const big = biggest(out), small = out.find(w => RANK[w] < RANK[big]);
     const d = small ? world.dolls[big] : world.dolls.G;
     if (world.busy || d.isOpen || d.flight || world.feet?.who === d.who) return;
@@ -37,7 +65,8 @@ export function makeQuiet(world, act) {
     if (idle > 1500 && !alone) { left = FIRST; invited = false; }
     idle = 0;
     left -= dt;
-    if (!invited && !alone && left < FIRST - INVITE) { invited = true; invite(); }
+    // The comparison has to come before the kit's hand, which may show up 3.5 s after a new task.
+    if (!invited && !alone && left < FIRST - (world.thinking ? COMPARE : INVITE)) { invited = true; invite(); }
     if (left > 0) return;
     left = AGAIN;
     alone = true;

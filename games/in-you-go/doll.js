@@ -33,7 +33,7 @@ export class Doll {
     const arc = `${j}H${jw}Q0 ${j + r * 2} ${-jw} ${j}`, edge = `M${-jw} ${j}Q0 ${j + r * 2} ${jw} ${j}`;
     const ref = part => `clip-path="url(#in-you-go-${id}${part})"`;
     const stroke = (cls, c, w, dy = 0) => `<path class="${cls}" d="${edge}" ${dy ? `transform="translate(0 ${dy})"` : ''} fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-    const svg = `<clipPath id="in-you-go-${id}u"><path d="M-900-1200H900V${arc}H-900Z"/></clipPath>
+    const svg = `${s.outline ? `<clipPath id="in-you-go-${id}"><path d="${s.outline}"/></clipPath>` : ''}<clipPath id="in-you-go-${id}u"><path d="M-900-1200H900V${arc}H-900Z"/></clipPath>
       <clipPath id="in-you-go-${id}l"><path d="M-900 200H900V${arc}H-900Z"/></clipPath>
       <clipPath id="in-you-go-${id}i"><path d="M-900-1500H900V${j}H${jw - 5}Q0 ${j + r * 2} ${5 - jw} ${j}H-900Z"/></clipPath>
       <ellipse class="shadow" rx="${jw * 1.1}" ry="${jw * 0.2}" fill="${C.ink.base}" opacity=".15"/>
@@ -57,7 +57,7 @@ export class Doll {
 
   // One fat blue wave with a white edge at each shoulder: brrr.
   wavesSvg(C) {
-    const [w, t] = { P: [56, 150], B: [88, 206], T: [138, 268], S: [64, 132], G: [0, 0] }[this.who];
+    const [w, t] = { P: [56, 150], B: [88, 206], T: [138, 268], S: [106, 126], G: [0, 0] }[this.who];
     const k = 1 / this.scale;
     const d = [-1, 1].map(s => `M${s * w * k} ${-t * k}q${s * 18 * k} ${-15 * k} 0 ${-30 * k}t0 ${-30 * k}`).join('');
     return `<path d="${d}" stroke="#fff" stroke-width="${28 * k}"/><path d="${d}" stroke="${C.ocean.base}" stroke-width="${13 * k}"/>`;

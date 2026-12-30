@@ -32,9 +32,9 @@ const nightcap = C => `<path d="M-68-186C-70-240-20-258 24-250C84-240 112-200 10
 
 const sprout = C => `<path d="M-3-162C-8-190-30-196-36-190C-30-180-16-176-3-160ZM1-162C2-194 26-208 38-200C32-184 16-180 5-160Z" fill="${C.berry.shade}"/>`;
 
-// Shade colour, the same outline moved up and left in the base colour, the pattern, one light patch.
+// Clipped by the doll itself to its outline: shade colour, the same outline moved up and left in the base colour, the pattern, one light patch.
 function skin(id, d, c, w, h, fx, pattern) {
-  return `<clipPath id="in-you-go-${id}"><path d="${d}"/></clipPath><g clip-path="url(#in-you-go-${id})">
+  return `<g clip-path="url(#in-you-go-${id})">
     <rect x="${-w}" y="${-h * 1.2}" width="${w * 2}" height="${h * 1.3}" fill="${c.shade}"/>
     <path transform="translate(${-w * 0.05} ${-h * 0.02})" d="${d}" fill="${c.base}"/>
     ${pattern}
@@ -51,7 +51,7 @@ export const pom = (kit, id) => {
   const C = kit.color;
   return {
     c: C.coral, size: 0.87, w: 366, h: 512, j: -222, jw: 170,
-    skin: skin(id, POM, C.coral, 366, 512, -2, dots(C)), under: bun(C), over: hair(C), scarf: collar(C),
+    outline: POM, skin: skin(id, POM, C.coral, 366, 512, -2, dots(C)), under: bun(C), over: hair(C), scarf: collar(C),
     face: o => faceOf(kit, -2, -366, 86, { plate: '', brow: true, ...o }),
   };
 };
@@ -59,7 +59,7 @@ export const bo = (kit, id) => {
   const C = kit.color;
   return {
     c: C.leaf, size: 1, w: 184, h: 250, j: -76, jw: 92,
-    skin: skin(id, BO, C.leaf, 184, 250, -4, zigzag(C.lime.light, 23, 226, 11)), under: nightcap(C),
+    outline: BO, skin: skin(id, BO, C.leaf, 184, 250, -4, zigzag(C.lime.light, 23, 226, 11)), under: nightcap(C),
     face: o => faceOf(kit, -4, -142, 54, o),
   };
 };
@@ -67,7 +67,7 @@ export const pip = (kit, id) => {
   const C = kit.color;
   return {
     c: C.berry, size: 1, w: 130, h: 176, j: -52, jw: 63,
-    skin: skin(id, PIP, C.berry, 130, 176, 0, `<path transform="translate(0 -24)" d="${kit.art.starPath(18)}" fill="${C.sun.base}"/>`), under: sprout(C),
+    outline: PIP, skin: skin(id, PIP, C.berry, 130, 176, 0, `<path transform="translate(0 -24)" d="${kit.art.starPath(18)}" fill="${C.sun.base}"/>`), under: sprout(C),
     face: o => faceOf(kit, 0, -102, 48, { eye: 0.16, ...o }),
   };
 };

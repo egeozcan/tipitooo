@@ -3,7 +3,7 @@ export function makeLayout(kit) {
   const { stage } = kit;
   const HOMES = {
     wide: { G: [640, 760], T: [1015, 760], S: [1015, 760], B: [283, 760], P: [105, 760] },
-    tall: { G: [210, 790], T: [585, 790], S: [585, 790], B: [235, 1110], P: [590, 1110] },
+    tall: { G: [240, 790], T: [600, 790], S: [600, 790], B: [235, 1110], P: [590, 1110] },
   };
   const pt = ([x, y]) => ({ x, y });
   const rim = () => (stage.portrait ? { mid: 400, low: 200, bend: 0.0006 } : { mid: 600, low: 210, bend: 0.0003 });
@@ -11,10 +11,10 @@ export function makeLayout(kit) {
     home: who => pt(HOMES[stage.portrait ? 'tall' : 'wide'][who]),
     // Just off the right side, however wide the screen is.
     enter: () => ({ x: stage.view.x + stage.view.w + 100, y: kit.pos(760, 790) }),
-    // At Auntie Pom's feet, on the side he came from.
-    feet(fromX) {
-      const g = pt(HOMES[stage.portrait ? 'tall' : 'wide'].G);
-      return { x: g.x + (fromX < g.x ? -90 : 90), y: g.y + 15 };
+    // At Auntie Pom's feet, on the side where he lives.
+    feet(who) {
+      const all = HOMES[stage.portrait ? 'tall' : 'wide'], g = pt(all.G);
+      return { x: g.x + (all[who][0] < g.x ? -90 : 90), y: g.y + 15 };
     },
     rim,
     rimY: x => { const r = rim(); return r.low - r.bend * (x - r.mid) ** 2; },

@@ -17,8 +17,8 @@ const ROUNDS = [
   ['round 1', ['G', 'P'], {}, 1, 1],
   ['round 2', ['G', 'P', 'B'], { G: 'P' }, 2, 2],
   ['round 3, all out', ['G', 'P', 'B', 'T'], {}, 3, 6],
-  ['round 3, Bo stayed in', ['G', 'P', 'B', 'T'], { G: 'B' }, 3, 6],
-  ['round 4, Pip in the big guest', ['G', 'P', 'B', 'T'], { T: 'P' }, 3, 6],
+  ['round 3, Bo stayed in', ['G', 'P', 'B', 'T'], { G: 'B' }, 3, 4],
+  ['round 4, Pip in the big guest', ['G', 'P', 'B', 'T'], { T: 'P' }, 3, 4],
 ];
 for (const [name, cast, start, byHand, byTaps] of ROUNDS) {
   const states = reachable(cast, start);
@@ -38,7 +38,7 @@ for (const [name, cast, start, byHand, byTaps] of ROUNDS) {
     for (const a of outside(cast, state)) tap(drop(state, a, 'G').inside, n + 1);
   };
   tap(start, 0);
-  assert(most <= Math.max(byHand, 3), `${name}: the hand needs ${most} drops`);
+  assert(most <= byHand, `${name}: the hand needs ${most} drops`);
   assert(taps <= byTaps, `${name}: tapping needs ${taps}`);
   assert(ends.size === 1, `${name}: ${ends.size} different endings`);
   console.log(`${name}: ${states.length} states, the hand needs at most ${most}, tapping at most ${taps}, ${ends.size} ending`);

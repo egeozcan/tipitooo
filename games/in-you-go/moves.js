@@ -31,8 +31,8 @@ export function makeMoves(world) {
     return true;
   }
   // Where he stands when nobody holds him: at her feet after a first jump, else at his own place.
-  const comeDown = d => fly(d, () => (world.feet?.who === d.who ? layout.feet(world.feet.from) : home(d.who)), 260, { height: 20 });
-  const hopHome = (d, ms = 420) => fly(d, () => home(d.who), ms, { height: 50 }).then(ok => { if (ok) sound.crunch(); });
+  const comeDown = d => fly(d, () => (world.feet?.who === d.who ? layout.feet(d.who) : home(d.who)), 260, { height: 20 });
+  const hopHome = (d, ms = 420) => fly(d, () => home(d.who), ms, { height: 50 }).then(ok => { if (ok) sound.crunch(); return ok; });
 
   // Everybody has his own way of flying.
   const STYLE = {
@@ -184,13 +184,14 @@ export function makeMoves(world) {
     if (world.pokeInstead) return world.pokeInstead();
     if (world.busy) { g.hopTop(16, 200); return; }
     world.enqueue(async () => {
-      const nest = world.nest('G').map(doll);
+      const nest = world.nest('G').slice(0, world.depth || undefined).map(doll);
       if (!nest.length) {
         pose.open([g], null, { notes: false });
         await kit.wait(330);
       } else {
         const last = nest.at(-1), path = [g, ...nest.slice(0, -1)];
         if (nest[0].who === 'T') { trick(nest[0]); if (nest.length > 1) sound.sing('T', { ms: 120 }); }
+        world.hooks.knocked?.(last);
         const rise = pose.open(path, last, { side: nest.length > 1 ? -1 : (kit.chance(0.5) ? 1 : -1), notes: false });
         nest.forEach((d, i) => { if (d.who !== 'T' || nest.length === 1) sound.cuckoo(d.who, { delay: 60 + i * 110, vol: i === nest.length - 1 ? 1 : 0.6 }); });
         world.face(g, { mouth: 'open', eyes: { look: [0, 0.8] } }, 500 + rise);
@@ -235,7 +236,7 @@ export function makeMoves(world) {
   function tryAlone(d) {
     if (world.busy || d.flight?.trying) return d.wobble();
     if (world.feet && world.feet.who !== d.who) goHomeFromFeet();
-    const at = (world.feet ||= { who: d.who, tries: 0, from: d.p.x });
+    const at = (world.feet ||= { who: d.who, tries: 0 });
     at.tries++;
     if (at.tries >= 3) return commit(d, G());
     const { tries } = at;
@@ -243,7 +244,7 @@ export function makeMoves(world) {
       const g = G(), res = drop(world.inside, d.who, 'G');
       if (!res || world.held?.doll === d || !world.isLoose(d)) return;
       world.streetEl.append(d.el);
-      const foot = () => layout.feet(at.from);
+      const foot = () => layout.feet(d.who);
       if (tries === 1) {
         kit.sfx('grab', { pitch: PITCH[d.who] });
         // Somebody picked him up on the way: then he is wherever the child wants him.
@@ -278,7 +279,7 @@ export function makeMoves(world) {
     if (world.feet?.who === a.who) world.feet = null;
     if (!res) {
       a.leaving = true;
-      return world.enqueue(async () => { await onTop(a, b); }).then(() => { a.leaving = false; kit.miss(); });
+      return world.enqueue(async () => { await onTop(a, b); }).then(() => { a.leaving = false; if (!world.compare()) kit.miss(); });
     }
     if (world.feet && (world.feet.who === res.out || b.who === world.feet.who)) goHomeFromFeet();
     world.inside = res.inside;

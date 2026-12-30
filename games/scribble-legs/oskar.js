@@ -52,7 +52,8 @@ export function makeOskar(w) {
     async getTo(place, o) {
       for (let n = 0; ; n++) {
         await w.gap.wait(1);
-        await oskar.leap(place(), n > 1 ? { ...o, ms: 90 } : o);
+        if (n > 3) oskar.set(place()); // no gap is long enough for a leap
+        else await oskar.leap(place(), n > 1 ? { ...o, ms: 90 } : o);
         const p = place();
         if (!w.drawing && Math.hypot(p.x - oskar.x, p.y - oskar.y) < 6) return;
       }

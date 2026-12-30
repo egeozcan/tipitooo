@@ -80,6 +80,8 @@ export class BigBird {
       kit.sfx('boing', { pitch: 0.9, vol: 0.6 });
       kit.ring(this.x + short.x, this.y - 30, { color: '#ffffff' });
     }
+    // Nearly long enough looks like it: clearly wet or clearly dry, never in between.
+    for (const l of this.legs) if (l.len > 112 && l.len < 148) l.len = l.len < 130 ? 112 : 148;
     this.squashV += 3;
   }
 

@@ -76,15 +76,15 @@ export function makeWorld(kit) {
     }
     const L = w.L(), W = stage.w;
     const b = box([...w.mine.strokes.flatMap(s => s.p), [p.x, p.y]]);
-    const x = clamp(b.cx, 180, W - 180);
+    const x = clamp(b.cx, 190, W - 190);
     const behind = { x, y: Math.min(b.y0 - 34 - 20, p.y - 90) };
     if (behind.y >= w.floor()) return behind;
     const y = clamp(b.cy + 110, w.floor() + 150, L.field[3]);
     const left = { x: b.x0 - 34 - 160, y }, right = { x: b.x1 + 34 + 160, y };
     const side = b.x0 > W - b.x1 ? left : right;
-    if (side.x > 110 && side.x < W - 110) return side;
+    if (side.x > 190 && side.x < W - 190) return side;
     // The drawing is everywhere: as far from the finger as he can get.
-    return { x: p.x > W / 2 ? 150 : W - 150, y: p.y > (L.sand + stage.h) / 2 ? w.floor() + 60 : L.field[3] };
+    return { x: p.x > W / 2 ? 190 : W - 190, y: p.y > (L.sand + stage.h) / 2 ? w.floor() + 60 : L.field[3] };
   }
   function jumpAside(p, force) {
     const o = w.oskar;
@@ -217,7 +217,7 @@ export function makeWorld(kit) {
     if (!from || from === field) return;
     // Oskar too stands in the same part of the beach.
     const o = w.oskar, part = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
-    if (!o.ride) o.set({ x: field[0] + 90 + part(o.x, from[0] + 90, from[1] - 90) * (field[1] - field[0] - 180), y: field[2] + part(o.y, from[2], from[3]) * (field[3] - field[2]) });
+    if (!o.ride) o.set({ x: field[0] + 130 + part(o.x, from[0] + 130, from[1] - 130) * (field[1] - field[0] - 260), y: field[2] + part(o.y, from[2], from[3]) * (field[3] - field[2]) });
     if (w.stroke) {
       waiting = w.mine.lift(w.stroke);
       w.stroke = null;

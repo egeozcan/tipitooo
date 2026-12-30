@@ -27,14 +27,16 @@ export function makeEnding(world) {
       s.set({ x, y: to.y, ...(snail ? { sx: 1 + wave * 0.06, sy: 1 - wave * 0.05 } : {}) });
       if (k === 1) { there = true; s.set({ sx: 1, sy: 1 }); }
     });
-    kit.every(day.small === 'snail' ? 700 : 1330, () => { if (!there) (day.small === 'snail' ? sound.squeak(0.6, 0.35) : kit.sfx('squeak', { vol: 0.35 })); });
+    const creeping = kit.every(day.small === 'snail' ? 700 : 1330, () => { if (!there) (day.small === 'snail' ? sound.squeak(0.6, 0.35) : kit.sfx('squeak', { vol: 0.35 })); });
     let told = false;
-    kit.frame(() => { if (there && !told && world.outside().includes('S') && !world.busy) { told = true; kit.instruction(LINES.small[day.small], { queue: true }); } });
+    const telling = kit.frame(() => { if (there && !told && world.outside().includes('S') && !world.busy) { told = true; kit.instruction(LINES.small[day.small], { queue: true }); } });
 
     // The big flight happens with the drop itself, so the moves get their own version of it.
     let up;
     world.flight = d => (up = bump(d));
     await world.until(() => !world.outside().includes('S'));
+    creeping();
+    telling();
     await world.until(() => up);
     world.ready = () => true;
     s.set({ sx: 1, sy: 1 });
@@ -155,6 +157,7 @@ export function makeEnding(world) {
       lift(d) { delete d.kicks.call; if (d === S && S.host) S.leave(); },
       rim(d) { into(d); },
       knock() {
+        if (world.feet) return this.push(); // he stands at her feet: in with him
         sound.tok(1);
         for (const [i, d] of [G, seat, S].entries()) kit.after(i * 90, () => { if (!taken) { d.squashDown(0.08, 260); sound.sing(d.who, { ms: 160, vol: 0.8 }); } });
       },

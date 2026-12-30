@@ -76,14 +76,16 @@ export function makeInput(world) {
     if (world.custom) return world.custom.down(p);
     const free = world.phase === 'play' || world.phase === 'light';
     const list = [...(world.rules?.extra?.() || []), ...carried(), world.dolls.G].filter(Boolean);
+    if (!free) list.push(...world.airborne());
     const d = under(p, [...list].reverse().sort((a, b) => (a.who === 'G') - (b.who === 'G')));
     if (!d) return street.touch(p);
     sound.tok(d.who === 'G' ? 1 : 1.3, 0.7);
     if (d.who === 'G') {
       if (world.phase === 'light') return world.rules.knock();
       if (world.phase === 'scene') { moves.dust(d); d.hopTop(30); d.squashDown(0.08); return sound.sing('G', { ms: 200 }); }
-      return moves.knock();
+      return moves.touchHost(d) || moves.knock();
     }
+    if (!free && d.flight?.toy) return moves.flip(d);
     d.squashDown(0.12, 300);
     if (!free) { d.hopTop(30); return sound.sing(d.who, { ms: 200 }); }
     action = { held: grab(d, p) };
@@ -111,7 +113,7 @@ export function makeInput(world) {
       }
       if (held.up) moves.comeDown(d);
       moves.preview(null);
-      return moves.tryAlone(d);
+      return moves.touchHost(d) || moves.tryAlone(d);
     }
     if (world.feet?.who === d.who) world.feet = null;
     if (world.rules) return world.rules.drop(d, touching(d, [world.dolls.G]));
@@ -142,7 +144,7 @@ export function makeInput(world) {
       if (held?.up) { moves.preview(null); moves.hopHome(held.doll); }
       return held;
     },
-    // The held one flies off by himself; the finger keeps nothing.
-    release() { if (action) action.held = null; world.held = null; },
+    // What he held goes its own way: the finger may stay where it is, it counts for nothing any more.
+    release() { action = null; world.held = null; },
   };
 }

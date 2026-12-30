@@ -62,6 +62,7 @@ export function makeWorld(kit, plays) {
   world.stand = who => (world.feet?.who === who ? world.layout.feet(who, world.feet.host) : world.layout.home(who));
   world.nest = who => chain(world.inside, who);
   world.isLoose = d => !d.host && !d.leaving && world.roots().includes(d);
+  world.airborne = () => Object.values(world.dolls).filter(d => d.flight?.toy);
   world.isCold = d => d.who !== 'G' && !world.warm && !d.host;
 
   // --- faces ---
@@ -86,9 +87,9 @@ export function makeWorld(kit, plays) {
       else if (d.who === 'G' && cold.length) look = lookAt(d, cold[Math.floor(now / 1900) % cold.length].mid());
       else if (d.who !== 'G' && !d.host && Math.floor(now / 1500 + d.phase) % 4) look = lookAt(d, { x: layout.home('G').x, y: m.y - 40 });
       d.look = look;
-      const eyes = { look };
-      d.shivers = world.isCold(d) && d !== held && !d.flight && !d.calm && !d.leaving && d.isOpen !== 'full' && d.isOpen !== 'hat';
-      if (d.told && now < d.told.until) d.express(d.told.o.eyes ? d.told.o : { ...d.told.o, eyes });
+      const eyes = { look }, told = d.told && now < d.told.until ? d.told.o : null;
+      d.shivers = world.isCold(d) && d !== held && !d.flight && !d.calm && !d.leaving && d.isOpen !== 'full' && d.isOpen !== 'hat' && !told?.puff;
+      if (told) d.express(told.eyes ? told : { ...told, eyes });
       else if (world.phase === 'light' && d.who === 'G') d.express({ mouth: 'o', eyes });
       else if (world.phase === 'light' && !d.host && d !== held && !d.flight) d.express({ mouth: 'open', eyes: { look: [look[0], -1] } });
       else if (d === held || (d.leaving && !d.host && !d.flight)) d.express({ mouth: 'open', eyes });

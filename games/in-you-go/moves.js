@@ -11,8 +11,8 @@ export function makeMoves(world) {
 
   // --- through the air ---
   // `goal` is looked up on every frame, so turning the screen can't send anybody astray.
-  async function fly(d, goal, ms, { height = 60, turns = 0, sway = 0, ease = 'linear', face = null, land = true } = {}) {
-    const from = { x: d.p.x, y: d.p.y }, mine = (d.flight = { face });
+  async function fly(d, goal, ms, { height = 60, turns = 0, sway = 0, ease = 'linear', face = null, land = true, toy = false } = {}) {
+    const from = { x: d.p.x, y: d.p.y }, mine = (d.flight = { face, toy, until: kit.now() + ms });
     d.shaded = false;
     d.set({ x: from.x, y: from.y });
     await kit.tween(ms, (k, raw) => {
@@ -33,6 +33,16 @@ export function makeMoves(world) {
   const comeDown = d => fly(d, () => world.stand(d.who), 260, { height: 20 });
   const hopHome = (d, ms = 420) => fly(d, () => home(d.who), ms, { height: 50 }).then(ok => { if (ok) sound.crunch(); return ok; });
 
+  // A touch on somebody who is flying anyway: up again, once round, and he still lands where and when he would have.
+  function flip(d) {
+    const left = d.flight.until - kit.now(), m = d.mid(), dir = home(d.who).x < m.x ? -1 : 1;
+    sound.cuckoo(d.who, { vol: 0.8, octave: 1.12 });
+    kit.sparkle(m.x, m.y, { color: kit.color.sun.light, n: 10 });
+    if (left < 200 || d.kicks.flip) return;
+    kit.sfx('boing', { pitch: 1.3, vol: 0.5 });
+    d.kick('flip', left, k => ({ spin: 360 * dir * k, y: -4 * k * (1 - k) * 110 }));
+  }
+
   // Everybody has his own way of flying.
   const STYLE = {
     P: dir => ({ turns: 2 * dir, height: 190, face: { mouth: 'open' } }),
@@ -40,12 +50,12 @@ export function makeMoves(world) {
     S: () => ({ height: 170, sway: 5, face: { mouth: 'o' } }),
     T: () => ({ height: 120, face: { mouth: 'o' } }),
   };
-  async function flyHome(d) {
+  async function flyHome(d, ms = 700) {
     const to = home(d.who), dir = to.x < d.p.x ? -1 : 1;
     sound.fweee(420, d.who === 'B' ? 0.8 : 1.1);
     if (d.who === 'B') kit.sfx('giggle', { vol: 0.8 });
     if (d.who === 'P') sound.cuckoo('P', { vol: 0.7, delay: 120, octave: 1.12 });
-    if (await fly(d, () => home(d.who), 700, STYLE[d.who](dir))) {
+    if (await fly(d, () => home(d.who), ms, { ...STYLE[d.who](dir), toy: true })) {
       sound.flump();
       kit.puff(d.p.x, d.p.y, { n: 7 });
     }
@@ -84,7 +94,6 @@ export function makeMoves(world) {
     a.sitIn(seat);
     a.standing = true;
     a.shaded = true;
-    a.set({ depth: -34 });
     pose.open(path, a, { ms: 160, side, notes: false });
     a.set({ depth: -34 }).to({ depth: SIZE[a.who].stand }, 110, 'in');
     kit.after(100, () => {
@@ -279,6 +288,15 @@ export function makeMoves(world) {
     });
   }
 
+  // Somebody stands at her feet, and she is touched: "go in there".
+  function touchHost(host) {
+    const f = world.feet;
+    if (f?.host !== host.who || world.phase !== 'play') return false;
+    host.squashDown(0.07, 300);
+    commit(doll(f.who), host);
+    return true;
+  }
+
   // --- letting go ---
   // a is let go on b. The laws answer at once, the picture comes when it is its turn.
   function commit(a, b) {
@@ -287,7 +305,7 @@ export function makeMoves(world) {
     if (world.feet?.who === a.who) world.feet = null;
     if (!res) {
       a.leaving = true;
-      return world.enqueue(async () => { await onTop(a, b); }).then(() => { a.leaving = false; if (!world.compare()) kit.miss(); });
+      return world.enqueue(async () => { await onTop(a, b); }).then(() => { a.leaving = false; world.compare(); kit.miss(); });
     }
     if ([res.out, b.who].includes(world.feet?.who) || world.feet?.host === a.who) goHomeFromFeet();
     world.inside = res.inside;
@@ -336,5 +354,5 @@ export function makeMoves(world) {
   }
   world.refresh = () => { if (world.held) preview(world.held.doll, world.held.over); else if (world.phase === 'play') preview(null); };
 
-  return { fly, hopHome, comeDown, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut, aaah };
+  return { fly, flip, touchHost, hopHome, comeDown, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut, aaah };
 }

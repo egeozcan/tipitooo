@@ -135,6 +135,7 @@ export function makeFinale(world, flyer) {
   async function shutTop() {
     phase = 'closing';
     drag = null;
+    world.input.release();
     // The one on the rim hops down to the others.
     flyer.jump(70, 260);
     const hop = kit.tween(130, k => { flyer.p.x = 60 * k; }, 'linear');
@@ -194,6 +195,7 @@ export function makeFinale(world, flyer) {
   world.custom = null;
   const hands = {
     next() {
+      if (phase === 'brew') return { tap: lidPoint(0) };
       if (phase === 'lid') return giant.sliding ? null : { drag: [lidPoint(lid), lidPoint(1)] };
       if (phase === 'shut') { const at = spot(); return { tap: { x: at.x, y: at.y - 62 * at.scale } }; }
       return null;
@@ -214,7 +216,7 @@ export function makeFinale(world, flyer) {
         eyesAt = p; lookUntil = kit.now() + 500;
         return true;
       }
-      if (phase === 'watch') { cheerUp(p); rattleAt(p); }
+      if (phase === 'watch' || phase === 'brew') { cheerUp(p); rattleAt(p); }
     },
     move(p) {
       if (phase !== 'lid' || !drag) return;
@@ -263,8 +265,7 @@ export function makeFinale(world, flyer) {
     giant.held = false;
     giant.looksDown = true;
     giant.setTopInFront(true);
-    kit.instruction(LINES.notEmpty, { silent: true });
-    kit.say(LINES.notEmpty);
+    kit.instruction(LINES.notEmpty);
     giant.to({ back: 0 }, 260);
     // First down, then aside, so that he never passes in front of the progress row.
     giant.to({ lift: down.lift, faceX: f[0], faceY: f[1] }, 380, 'inOut');
@@ -338,6 +339,13 @@ export function makeFinale(world, flyer) {
       await pullBack();
       await world.pause(800, 450);
       await lookDown();
+      // He holds it back, three times, each time bigger. A touch, and out it comes; without one it comes by itself.
+      phase = 'brew';
+      for (let i = 0, start = kit.now(); i < 3 && world.lastTouch <= start; i++) {
+        tricks.brew(day.trick, i);
+        await world.pause(760, 0);
+      }
+      phase = 'watch';
       await tricks[day.trick]();
       face = { mouth: 'smile' };
       phase = 'lid';

@@ -6,12 +6,27 @@ export function makeTricks(world, stagehand) {
   const ACROSS = [[452, 480, 12], [485, 478, 15], [528, 462, 18], [580, 440, 20], [640, 424, 20], [705, 410, 20], [780, 405, 22], [860, 415, 24], [950, 430, 27], [1040, 465, 30], [1130, 520, 34], [1220, 580, 38]];
   const DOWN = [[418, 650, 12], [395, 690, 15], [345, 725, 18], [470, 695, 15], [285, 770, 22], [530, 730, 18], [215, 800, 26], [600, 775, 22], [130, 835, 30], [680, 815, 26], [755, 860, 28], [40, 870, 32]];
 
+  // Something is coming, any moment now: ah... aah... / hihi... / he nods off, starts up, nods off.
+  // His top rises with it, or dips where it hangs right under the progress row.
+  function brew(trick, i) {
+    const { giant } = stagehand, a = i + 1, up = (stage.portrait ? 6 : -6) * a;
+    if (trick === 'sneeze') {
+      stagehand.face({ mouth: i ? 'open' : 'o', eyes: { asleep: true } });
+      kit.sfx('hum', { pitch: 0.7 + 0.15 * i, vol: 0.6 + 0.1 * i });
+      giant.kick('brew', 700, k => ({ lift: up * Math.sin(Math.PI * k) }));
+    } else if (trick === 'laugh') {
+      stagehand.face({ mouth: 'shut', puff: true, eyes: { happy: true } });
+      kit.sfx('giggle', { pitch: 0.8 - 0.05 * i, vol: 0.3 + 0.15 * i });
+      giant.kick('brew', 700, k => ({ tilt: a * 0.7 * Math.sin(k * Math.PI * 8) * (1 - k), lift: up * Math.abs(Math.sin(k * Math.PI * 4)) }));
+    } else {
+      stagehand.face(i === 1 ? { mouth: 'shut' } : { mouth: 'shut', eyes: { asleep: true } });
+      kit.note(['E4', 'F4', 'G4'][i], { type: 'choir', ms: 420, vol: 0.35 + 0.1 * i });
+      giant.kick('brew', 700, k => ({ lift: up * Math.sin(Math.PI * k) }));
+    }
+  }
+
   async function sneeze() {
     const { giant } = stagehand;
-    stagehand.face({ mouth: 'open', eyes: { asleep: true } });
-    kit.sfx('hum', { pitch: 0.8, vol: 0.8 });
-    giant.kick('breath', 560, k => ({ sx: 0.03 * k, sy: 0.02 * k }));
-    await kit.wait(520);
     kit.sfx('sneeze', { pitch: 0.62, vol: 1 });
     await kit.wait(60);
     stagehand.face({ mouth: 'o', eyes: { happy: true } });
@@ -64,5 +79,5 @@ export function makeTricks(world, stagehand) {
     await kit.wait(1500);
     kit.after(700, () => stagehand.everybody.forEach(d => { d.own = null; }));
   }
-  return { sneeze, laugh, yawn };
+  return { brew, sneeze, laugh, yawn };
 }

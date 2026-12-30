@@ -27,7 +27,7 @@ export function makeStreet(world) {
     snow.art(drops.map(d => `<circle r="${d.r.toFixed(1)}" fill="#fff" opacity=".9"/>`).join(''));
     snow.dots = snow.findAll('circle');
     lampOff = !lampOff; toggleLamp();
-    lit.forEach(i => window_(i)); bare.forEach(i => cap(i)?.setAttribute('opacity', 0));
+    housePlan(stage.portrait).forEach(h => window_(h.id)); bare.forEach(i => cap(i)?.setAttribute('opacity', 0));
     drawPrints();
     if (tenant) showTenant();
   }
@@ -41,7 +41,9 @@ export function makeStreet(world) {
     houseAt(h.id).previousElementSibling.append(tenant.el);
   }
   const cap = i => houseAt(i)?.querySelector('.cap');
-  const window_ = i => houseAt(i)?.querySelectorAll('.win').forEach(w => w.setAttribute('fill', lit.has(i) ? '#FFC83D' : '#FCE3A6'));
+  // The guests' house is another one when the screen is turned, and its light goes with the guests.
+  const key = i => (i === guests().id ? 'guests' : i);
+  const window_ = i => houseAt(i)?.querySelectorAll('.win').forEach(w => w.setAttribute('fill', lit.has(key(i)) ? '#FFC83D' : '#FCE3A6'));
   const drawPrints = () => { back.querySelector('.prints').innerHTML = prints.map(p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)})"><ellipse cx="-9" rx="9" ry="6" fill="#CBD9EE"/><ellipse cx="11" cy="-12" rx="9" ry="6" fill="#CBD9EE"/></g>`).join(''); };
   function toggleLamp() {
     lampOff = !lampOff;
@@ -118,7 +120,7 @@ export function makeStreet(world) {
       roof(height, ms = 520) {
         kit.tween(ms, k => houseAt(guests().id).querySelector('.roof').setAttribute('transform', `translate(0 ${(-Math.sqrt(Math.sin(Math.PI * k)) * height).toFixed(1)}) rotate(${(Math.sin(Math.PI * k) * 5).toFixed(1)} 0 ${-guests().h})`), 'linear');
       },
-      light() { const { id } = guests(); lit.add(id); window_(id); },
+      light() { lit.add('guests'); window_(guests().id); },
     },
     note(x, y, c, size = 1.4) {
       const s = stage.add(noteSvg(c), { x, y, scale: 0, rot: kit.rand(-14, 14) });
@@ -139,7 +141,7 @@ export function makeStreet(world) {
         const i = h.id, u = p.x - h.x, v = h.y - p.y;
         if (Math.abs(u) > h.w * 0.6 || v < 40 || v > h.h + h.w * 0.5) continue;
         if (v > h.h - 12 && !bare.has(i)) return dump(i, h);
-        lit.has(i) ? lit.delete(i) : lit.add(i);
+        lit.has(key(i)) ? lit.delete(key(i)) : lit.add(key(i));
         window_(i);
         return kit.note(['C5', 'D5', 'E5', 'G5', 'A5', 'C6'][i % 6], { type: 'marimba', ms: 220, vol: 0.4 });
       }

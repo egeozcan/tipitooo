@@ -126,7 +126,7 @@ export function makeRounds(world) {
     const spot = () => layout.home('T');
     sound.fweee(420, 1.1);
     sound.cuckoo('P', { octave: 1.12, vol: 0.7 });
-    const landed = moves.fly(p, spot, 640, { turns: 2, height: 200, face: { mouth: 'open' } });
+    const landed = moves.fly(p, spot, 640, { turns: 2, height: 200, face: { mouth: 'open' }, toy: true });
     if (stays) pose.open([g], null, { ms: 120, notes: false });
     else {
       b.setLayer(false);
@@ -231,7 +231,7 @@ export function makeRounds(world) {
       d.leave();
       if (d.guest) pose.peep(d, 50);
       pose.open([g, ...rest], null, { ms: 100, stagger: 0, notes: false, side: 1 });
-      return moves.flyHome(d);
+      return moves.flyHome(d, 950); // slow enough to be touched on the way
     };
     if (!pair) { out(p, [old, b]); await kit.wait(170); }
     const down = out(b, [old]);
@@ -241,7 +241,7 @@ export function makeRounds(world) {
     pose.open([g], null, { ms: 100, stagger: 0, notes: false, side: 1 });
     const landed = goesHome(old, async t => {
       sound.fweee(500, 0.8);
-      await moves.fly(t, () => { const at = layout.home('B'); return { x: at.x, y: at.y - 300 }; }, 620, { height: 130, sway: 8, face: { mouth: 'o' }, land: false });
+      await moves.fly(t, () => { const at = layout.home('B'); return { x: at.x, y: at.y - 300 }; }, 620, { height: 130, sway: 8, face: { mouth: 'o' }, land: false, toy: true });
       await down;
       world.hooks.onTop = () => say(LINES.onBo);
       await moves.onTop(t, b);
@@ -261,7 +261,15 @@ export function makeRounds(world) {
     world.tuneAllowed = true;
     world.thinking = !tower;
     world.tower = tower;
-    world.hooks.in = () => tune.check();
+    // In, and nobody had to come out: the whole nest jumps, higher with everybody who is in there. The last one is the dance.
+    world.hooks.in = (a, host, res) => {
+      tune.check();
+      if (res.out || !world.outside().length || host === world.held?.doll) return;
+      const n = world.nest(host.who).length;
+      host.jump(30 + 40 * n, 420 + 60 * n);
+      sound.fweee(260, 0.7 + 0.2 * n, 0.6);
+      kit.after(420 + 60 * n, () => { host.squashDown(0.06 + 0.05 * n, 380); sound.clack(0.9 + 0.1 * n, 0.8); moves.dust(host); });
+    };
     // The first one who has to come out again: he looks at her, and she shows how full she is.
     world.hooks.out = (d, host) => {
       world.hooks.out = null;

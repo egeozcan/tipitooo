@@ -106,4 +106,4 @@ export const gapSvg = (kit, rim) => `<path d="${rimPath(rim, -10)}" fill="none" 
 export const sliverSvg = rim => `<path d="${rimPath(rim, 6)}" fill="none" stroke="#FFF1A6" stroke-width="44"/>`;
 export const glowSvg = (rim, bottom) => `<linearGradient id="in-you-go-beam" x2="0" y2="1"><stop stop-color="#FFF1A6" stop-opacity=".85"/><stop offset="1" stop-color="#FFF1A6" stop-opacity="0"/></linearGradient><path d="${rimPath(rim, 50)}V${bottom}H${rim.mid - 1500}Z" fill="url(#in-you-go-beam)"/>`;
 export const noteSvg = c => `<path d="M0 0V-52Q22-46 24-26" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><ellipse cx="-11" cy="2" rx="16" ry="12" fill="${c}"/>`;
-export { at, line };
+export { at };

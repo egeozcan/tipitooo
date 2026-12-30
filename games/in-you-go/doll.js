@@ -74,7 +74,7 @@ export class Doll {
     for (const k in props) this.moves[k] = { goal: props[k], start, ms, curve, from: null };
     return this;
   }
-  // A short extra on top of everything else; `shape(k)` gives {x, y, sx, sy, tilt, lift}. One per channel.
+  // A short extra on top of everything else; `shape(k)` gives {x, y, sx, sy, tilt, spin, lift}. One per channel.
   kick(channel, ms, shape) { this.kicks[channel] = { start: this.kit.now(), ms, shape }; return this; }
   squashDown(amount = 0.16, ms = 360) {
     return this.kick('squash', ms, k => { const a = Math.sin(k * Math.PI * 2.5) * (1 - k) * amount; return { sx: a, sy: -a }; });
@@ -155,7 +155,7 @@ export class Doll {
       p[k] = m.from + (m.goal - m.from) * m.curve(q);
       if (q === 1) { p[k] = m.goal; if (this.moves[k] === m) delete this.moves[k]; }
     }
-    const add = { x: 0, y: 0, sx: 0, sy: 0, tilt: 0, lift: 0 };
+    const add = { x: 0, y: 0, sx: 0, sy: 0, tilt: 0, spin: 0, lift: 0 };
     for (const c in this.kicks) {
       const { start, ms, shape } = this.kicks[c], q = Math.min(1, (now - start) / ms);
       if (q >= 1) { delete this.kicks[c]; continue; }
@@ -172,7 +172,7 @@ export class Doll {
     const shiver = this.shivers ? Math.sin(now / 27 + this.phase) * 3 : 0;
     const x = p.x + add.x + shiver, y = (this.host ? p.depth : p.y) + add.y;
     const mid = -this.half[1];
-    const spin = p.spin ? ` rotate(${n2(p.spin)} 0 ${mid})` : '';
+    const turn = p.spin + add.spin, spin = turn ? ` rotate(${n2(turn)} 0 ${mid})` : '';
     put(this.el, 'transform', `translate(${n2(x)} ${n2(y)})${spin} rotate(${n2(p.tilt + add.tilt + (this.sway || 0))}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`);
     put(this.el, 'opacity', p.opacity.toFixed(2));
     const lift = Math.max(0, p.lift + add.lift), open = lift > 0.6 || this.layer;

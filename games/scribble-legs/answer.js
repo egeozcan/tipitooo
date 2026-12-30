@@ -4,8 +4,9 @@ import { build } from './build.js';
 import { EYE_KINDS, makeFace } from './face.js';
 import { footSvg } from './feet.js';
 import { bag } from './world.js';
-import { clamp, dist, lerp, r1 } from './geometry.js';
+import { box, clamp, dist, lerp, r1 } from './geometry.js';
 
+const HELD = 550;
 const SCALE = ['C4', 'E4', 'G4', 'A4', 'C5'];
 
 // "Ta-daa!" He hops beside it and shows it off, with room for his wing and his beak. On a narrow beach
@@ -37,6 +38,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
   const eyeBag = (w.eyeBag ||= bag(kit, EYE_KINDS));
   let slid = 0; // how far the pieces have slid together, 0 to 1
   let newest = null; // the one that has just got up, and where it stands
+  let sneaking = null;
   let plan = null, colour = null, eyes = null, face = null, feet = null, spot = null;
 
   function clearMarks() {
@@ -59,11 +61,11 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
   // Where the eyes belong once the pieces have slid together. Until then they are exactly as far behind as their piece.
   function faceSpot() {
     const { data, toSand } = plan;
-    return data.dots.length ? toSand(data.dots[0]) : toSand([data.head[0], data.head[1] - data.w * 0.3]);
+    return data.dots.length ? toSand(data.dots[0]) : toSand([data.head[0], data.head[1] - (data.room ? 0 : data.w * 0.3)]);
   }
   const eyesAt = () => { const [dx, dy] = face && plan ? behind(plan.face) : [0, 0]; return { x: (face?.x ?? spot.x) + dx, y: (face?.y ?? spot.y) + dy }; };
   function putFace() {
-    const key = plan.data.dots.length ? plan.data.dots.flat().map(v => Math.round(v / 8)).join() : eyes;
+    const key = plan.data.dots.length ? plan.data.dots.flat().map(v => Math.round(v / 8)).join() : `${eyes}${Math.round((plan.data.room || 0) / 8)}`;
     const at = plan.data.dots.length ? [0, 0] : faceSpot();
     if (face && face.key !== key) { face.holder.remove(); face = null; }
     if (!face) {
@@ -71,8 +73,8 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
       const holder = w.slots.sandFace.lastElementChild;
       const dots = plan.data.dots.map(d => [...plan.toSand(d), d[2] / plan.k]);
       const first = plan.data.dots.length ? plan.toSand(plan.data.dots[0]) : at; // where he and the others look
-      face = { key, holder, x: first[0], y: first[1], to: first, size: 0, dots };
-      face.f = makeFace(kit, holder, dots.length ? { spots: dots, mouth: 'none' } : { kind: eyes, r: 28, mouth: 'none' });
+      face = { key, holder, x: first[0], y: first[1], to: first, size: 0, dots, from: oskar.tip() }; // they fly from his beak to their place
+      face.f = makeFace(kit, holder, dots.length ? { spots: dots, mouth: 'none' } : { kind: eyes, r: plan.data.room ? plan.data.room / plan.k : 28, mouth: 'none' });
       kit.sfx('bubble', { pitch: 1.2, vol: 0.6 });
       kit.after(110, () => kit.sfx('bubble', { pitch: 1.5, vol: 0.6 }));
     }
@@ -89,12 +91,12 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
     plan.toSand = p => { const [x, y] = toSand(p); return [x, y - up]; };
   }
 
-  let planned = 0; // for how many lines
+  let planned = -1; // for which lines
   function replan() {
     // A drawing that was waiting for him has no colour yet.
     colour ??= w.colours();
     eyes ??= eyeBag();
-    planned = w.mine.strokes.length;
+    planned = w.mine.changes;
     const was = face && behind(plan.face);
     w.mine.settle(); // pieces that have slid already stay where they are
     slid = 0;
@@ -104,20 +106,26 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
     const now = behind(plan.face);
     if (face) { face.x += was[0] - now[0]; face.y += was[1] - now[1]; }
     const [x, y] = faceSpot().map((v, i) => v + now[i]);
-    spot = oskar.reach({ x, y: y - 16 });
+    // His feet stay out of the drawing, so that she can see what she is working on.
+    spot = oskar.reach({ x, y: y - 16 }, { clear: box(w.mine.strokes.flatMap(s => s.p)) });
   }
 
   const owner = {
     sneak(span) {
       replan();
-      oskar.gaze(w.child);
-      oskar.pose('sneak', 170);
-      oskar.trembling(1);
-      oskar.sneak(spot, span * 0.92, { flip: spot.flip }).then(() => { if (turn.owner === owner && !w.drawing) oskar.pose('draw', 120, { bend: spot.bend, by: spot.by }); });
+      const go = ms => {
+        oskar.gaze(w.child);
+        oskar.pose('sneak', 170);
+        oskar.trembling(1);
+        oskar.sneak(spot, ms * 0.92, { flip: spot.flip }).then(() => { if (turn.owner === owner && !w.drawing) oskar.pose('draw', 120, { bend: spot.bend, by: spot.by }); });
+      };
+      // The very first times he stands for a moment longer: whoever was watching her own line looks up and sees the statue.
+      const mine = (sneaking = {});
+      if (span > 1000 && w.catches <= 2 && w.held < 2) { w.held++; w.gap.wait(HELD).then(() => { if (sneaking === mine && turn.owner === owner) go(span - HELD); }); } else go(span);
       if (face) { putFace(); feet?.remove(); feet = null; w.mine.tint(kit.color[colour], 0); }
     },
     beak() {
-      if (planned !== w.mine.strokes.length) replan();
+      if (planned !== w.mine.changes) replan();
       oskar.set(spot);
       oskar.pose('draw', 60, { bend: spot.bend, by: spot.by });
       oskar.gaze(eyesAt);
@@ -137,7 +145,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
     },
     feet(span) {
       const work = turn.owner;
-      if (slid || planned !== w.mine.strokes.length) replan(); // he may have been caught in the middle of it
+      if (slid || planned !== w.mine.changes) replan(); // he may have been caught in the middle of it
       putFace();
       oskar.set(spot);
       oskar.pose('draw', 90, { bend: spot.bend, by: spot.by });
@@ -153,7 +161,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
       let sounded = 0;
       if (plan.offsets.some(o => Math.abs(o[0]) + Math.abs(o[1]) > 4)) kit.sfx('munch', { pitch: 0.6, vol: 0.4 });
       w.gap.tween(span * 0.9, k => {
-        if (feet !== mine || turn.owner !== work) return;
+        if (feet !== mine || turn.owner !== work || planned !== w.mine.changes) return;
         w.mine.tint(c, k);
         slid = k * k * (3 - 2 * k);
         w.mine.slide(plan.offsets, slid);
@@ -235,17 +243,19 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
         const [mx, my] = behind(plan.face);
         face.x += (face.to[0] - face.x) * k;
         face.y += (face.to[1] - face.y) * k;
-        face.size += (1 - face.size) * (1 - Math.exp(-dt / 45));
+        face.size += (1 - face.size) * (1 - Math.exp(-dt / 65));
         const live = w.drawing && w.finger;
         if (live) face.f.look((w.finger.x - face.x - mx) / 120, (w.finger.y - face.y - my) / 120);
         const c = face.dots.length ? face.dots.reduce((a, p) => [a[0] + p[0] / face.dots.length, a[1] + p[1] / face.dots.length], [0, 0]) : [0, 0];
-        face.holder.setAttribute('transform', face.dots.length ? `translate(${r1(mx + c[0] * (1 - face.size))} ${r1(my + c[1] * (1 - face.size))}) scale(${face.size.toFixed(3)})` : `translate(${r1(face.x + mx)} ${r1(face.y + my)}) scale(${face.size.toFixed(3)})`);
+        const at = face.dots.length ? c : [face.x, face.y], q = face.size;
+        const x = lerp(face.from.x, at[0] + mx, q) - c[0] * q, y = lerp(face.from.y, at[1] + my, q) - c[1] * q;
+        face.holder.setAttribute('transform', `translate(${r1(x)} ${r1(y)}) scale(${q.toFixed(3)})`);
         face.f.tick(dt);
       },
       relay() {
         if (newest && !newest.being.trip && newest.being.mode === 'stand') Object.assign(newest.being, newest.stand());
         clearMarks();
-        planned = 0;
+        planned = -1;
         turn.restart();
       },
     },

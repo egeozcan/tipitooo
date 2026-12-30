@@ -28,11 +28,11 @@ export class Being extends Actor {
     const many = data.body.length + data.marks.length > 3 || data.body.reduce((n, s) => n + s.p.length, 0) > 200;
     this.noodles = [...data.body.map(s => [s, data.wool, data.w]), ...data.marks.map(s => [s, false, data.thin ?? 28])]
       .map(([s, wool, wide]) => ({ p: s.p, n: makeNoodle(noodles, s.p, c, wide, { wool, dark, r: s.r, chunk: many ? 24 : undefined }) }));
-    const r = clamp(data.w * 0.5, 25, 40), marks = data.marks.some(m => m.p.length > 1);
-    this.faceAt = data.dots.length ? [0, 0] : [data.head[0], data.head[1] - (data.wool ? 6 : data.w * 0.42)];
+    const r = data.room ?? clamp(data.w * 0.5, 25, 40), marks = data.marks.some(m => m.p.length > 1);
+    this.faceAt = data.dots.length ? [0, 0] : data.room ? data.head : [data.head[0], data.head[1] - (data.wool ? 6 : data.w * 0.42)];
     this.face = makeFace(kit, this.bodyEl, data.dots.length
       ? { spots: data.dots, mouth: 'none' }
-      : { kind: data.eyes, r, mouth: marks ? 'none' : 'smile', mouthY: r * (data.eyes === 'one' ? 1.62 : 1.12), mouthW: 62 });
+      : { kind: data.eyes, r, mouth: marks ? 'none' : 'smile', mouthY: r * (data.eyes === 'one' ? 1.62 : 1.12), mouthW: data.room ? r * 2 : 62 });
     const legsEl = this.g.querySelector('.legs');
     this.legs = data.hips.map(([x, y, out], i) => {
       legsEl.insertAdjacentHTML('beforeend', `<g><path fill="none" stroke="${kit.color.tangerine.base}" stroke-width="${data.feet === 'spring' ? 9 : 15}" stroke-linecap="round" stroke-linejoin="round"/><g>${footSvg(kit, data.feet)}</g></g>`);

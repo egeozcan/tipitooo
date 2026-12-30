@@ -10,7 +10,7 @@ const LANDSCAPE = {
   baldy: { x: 700, crown: 405, y: 745, plant: { x: 504, y: 508 }, first: { x: 350, y: 715 }, second: { x: 1010, y: 715 }, hairs: [[872, 747, 74], [1000, 749, 94], [1100, 740, 70]] },
   big: { scale: 1.5, x: 630, y: 590 },
   seat: { up: 105, back: 146 }, // small Oskar's seat: above the underside, and towards the tail
-  parade: { x: 600, y: 400, leg: 100, scale: 1.25, rider: 0.9, feet: 482, gap: 270, size: 165, free: 530, up: 420 },
+  parade: { x: 600, y: 400, leg: 100, scale: 1.25, rider: 0.9, feet: 490, gap: 270, size: 192, free: 530, up: 420 },
   sea: Array.from({ length: 6 }, (_, i) => ({ x: [115, 309, 503, 697, 891, 1085][i], y: 194, size: 158 })),
   aside: Array.from({ length: 6 }, (_, i) => ({ x: [75, 245, 160, 955, 1125, 1040][i], y: [196, 196, 92][i % 3], size: [112, 112, 84][i % 3] })),
   paths: { free: [600, 630], sausage: [560, 556], baldy: [700, 350], march: [560, 642] },
@@ -24,7 +24,7 @@ const PORTRAIT = {
   baldy: { x: 500, crown: 735, y: 1080, plant: { x: 304, y: 838 }, first: { x: 184, y: 1050 }, second: { x: 170, y: 470 }, hairs: [[672, 1082, 74], [672, 1130, 94], [560, 1140, 70]] },
   big: { scale: 1.7, x: 440, y: 960 },
   seat: { up: 126, back: 158 },
-  parade: { x: 400, y: 480, leg: 130, scale: 1.5, rider: 1, feet: 592, gap: 262, size: 190, free: 640, up: 650 },
+  parade: { x: 400, y: 480, leg: 130, scale: 1.5, rider: 1, feet: 600, gap: 262, size: 206, free: 640, up: 650 },
   sea: Array.from({ length: 6 }, (_, i) => ({ x: [138, 400, 662, 268, 532, 80][i], y: i < 3 ? 318 : 138, size: i < 3 ? 182 : 132 })),
   aside: null,
   paths: { free: [400, 960], sausage: [500, 935], baldy: [500, 680], march: [400, 950] },

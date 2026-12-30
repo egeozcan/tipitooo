@@ -28,6 +28,7 @@ export function makeWorld(kit) {
     L: () => layout(kit),
     drawing: false, finger: null, stroke: null,
     actors: new Set(),
+    held: 0, // how often he stood a moment longer, so that she sees the statue
     catches: 0, // how often he was caught in this drawing
     ctx: null,
     move: null,
@@ -87,7 +88,8 @@ export function makeWorld(kit) {
     const b = box([...w.mine.strokes.flatMap(s => s.p), [p.x, p.y]]);
     const x = clamp(b.cx, half, W - half);
     const behind = { x, y: Math.min(b.y0 - 34 - (lying ? 66 : 20), p.y - 90) };
-    if (behind.y >= w.floor()) return behind;
+    // All of him has to be on the screen, crest and leap included.
+    if (behind.y >= Math.max(w.floor(), stage.view.y + 372)) return behind;
     const y = clamp(b.cy + 110, w.floor() + 150, L.field[3] - 30);
     const left = { x: b.x0 - 4 - half, y }, right = { x: b.x1 + 4 + half, y };
     const side = b.x0 > W - b.x1 ? left : right;

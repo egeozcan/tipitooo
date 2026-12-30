@@ -67,9 +67,27 @@ export function makeOskar(w) {
     get busy() { return !!(leap || walk); },
 
     // Feet for which the tip of the beak touches x, y, with the bend that takes.
-    reach(target, { side, y: stand, bend = 58, by = 12, head = 0 } = {}) {
+    // clear: a box he keeps his feet out of; then only the beak reaches in, as far as it can.
+    reach(target, { side, y: stand, bend = 58, by = 12, head = 0, clear } = {}) {
       const s = oskar.scale;
       const at = b => tipOf({ bend: b, by, head });
+      if (clear) {
+        const { x0, x1, y0 } = clear, BESIDE = 112, ABOVE = 46;
+        let best = null;
+        for (let b = -10; b <= 95; b += 5) for (const f of [1, -1]) {
+          const tip = at(b), dx = tip.x * s * f, dy = tip.y * s, low = w.L().field[3];
+          for (const p of [
+            { x: target.x - dx, y: Math.min(y0 - ABOVE, target.y - dy) },
+            { x: f > 0 ? Math.min(x0 - BESIDE, target.x - dx) : Math.max(x1 + BESIDE, target.x - dx), y: clamp(target.y - dy, w.floor(), low) },
+          ]) {
+            if (p.x < 75 || p.x > kit.stage.w - 75 || p.y < w.floor() || p.y > low) continue;
+            // The nearest to the eyes; of equals the one that bends as usual, and from the left.
+            const far = Math.hypot(p.x + dx - target.x, p.y + dy - target.y) + Math.abs(b - bend) * 0.4 + (f < 0 ? 6 : 0);
+            if (!best || far < best.far) best = { ...p, flip: f, bend: b, by, far };
+          }
+        }
+        if (best) return best;
+      }
       let feet = target.y - at(bend).y * s;
       const y = stand ?? clamp(feet, w.floor(), w.L().field[3]);
       let b = bend;

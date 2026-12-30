@@ -19,7 +19,7 @@ const point = v => Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every(numb
 const line = s => s && Array.isArray(s.p) && s.p.length > 0 && s.p.every(point) && (s.r === undefined || number(s.r));
 
 export function sound(d) {
-  return !!d && COLOURS.includes(d.colour) && (EYES.includes(d.eyes) || d.dots?.length > 0) && FEET.includes(d.feet) && [d.w, d.legs, d.thin ?? 28].every(number) &&
+  return !!d && COLOURS.includes(d.colour) && (EYES.includes(d.eyes) || d.dots?.length > 0) && FEET.includes(d.feet) && [d.w, d.legs, d.thin ?? 28, d.room ?? 28].every(number) &&
     ['body', 'marks'].every(k => Array.isArray(d[k]) && d[k].every(line)) && d.body.length > 0 && Array.isArray(d.dots) && d.dots.every(p => point(p) && number(p[2]) && p[2] > 0) && point(d.head) &&
     Array.isArray(d.hips) && d.hips.length > 0 && d.hips.every(point) && !!d.box && ['w', 'h'].every(k => number(d.box[k]));
 }
@@ -33,14 +33,16 @@ export function bringBack(w) {
   return being;
 }
 
-// The first visit always tells the clearest jokes; after that, all of them come before one comes again.
+// The first visit always tells the clearest jokes; after that, all of them come before one comes again,
+// and never the same one twice running.
 export function choose(kit) {
   const next = (key, all) => {
     let left = kit.load(key, null);
-    const last = Array.isArray(left) ? left : null;
-    left = last ? last.filter(v => all.includes(v)) : [...all].reverse();
+    left = Array.isArray(left) ? left.filter(v => all.includes(v)) : [...all].reverse();
     if (!left.length) left = kit.shuffle(all);
+    if (left.at(-1) === kit.load(`${key}Last`, null)) left.reverse();
     const v = left.pop();
+    kit.save(`${key}Last`, v);
     kit.save(key, left);
     return v;
   };

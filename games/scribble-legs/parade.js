@@ -5,7 +5,7 @@ import { SIZE } from './layout.js';
 
 const BEAT = 600; // ms; a hop per beat, three hops to the next one's place
 const HANG = 48;
-const WANTED = 3; // so many new ones of hers join the row
+const WANTED = 2; // so many new ones of hers join the row
 // Every new one brings its own voice to the march: when it sounds, in half beats of two bars.
 const BAND = [
   [[1, 3, 5, 7], 'E5'],
@@ -14,9 +14,11 @@ const BAND = [
   [[0, 1, 2, 4, 5, 6], 'C5'],
 ];
 const VOICE = { bird: 'pluck', sock: 'flute', flipper: 'bass', spring: 'marimba' };
-// And everybody learns a new trick from it: to sway, to turn round, to go head over heels. From then on they
-// do in turn, once in four beats, whatever has been learnt.
-const TRICKS = ['sway', 'turn', 'roll'];
+// And everybody learns from it what fits its shape: a tiny one teaches them to jump sky high, a round one to go head
+// over heels, a tall one to stretch, a long one to turn round. Two of a kind: twice as much of it.
+// From then on they do in turn, on every second beat, whatever has been learnt.
+const TRICK = { spring: 'jump', flipper: 'roll', sock: 'stretch', bird: 'turn' };
+const LESSON = 2; // beats
 // The very end: two jumps of everybody together, or the big bird takes off and flies once round.
 const LEAP = 1500, FLIGHT = 3800;
 const MOST = 6; // so many of hers go round and round
@@ -29,8 +31,10 @@ export async function parade(w, big, { flies }) {
   const row = []; // { a, slot, at }: slot is the place in the row, at glides towards it
   let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1, half = -1, joy = 0, leaps = 0;
   const band = []; // those who play along
-  let trick = null, learnt = 0; // the trick of this beat, and how many everybody can do
-  let fresh = null; // the new one they are about to learn from
+  let trick = null, much = 1; // the trick of this beat, and how much of it
+  const learnt = []; // { trick, much }: what everybody can do
+  const teachers = []; // new ones they are about to learn from
+  let lesson = null, lasts = 0; // what they are learning, and for how many more beats
   let closing = false, final = null, finish; // the last one of hers that joined ends it, once it has passed
   const over = new Promise(done => { finish = done; });
   const hops = () => { const b = Math.floor(beat), k = beat - b; return { k, pos: (b + (k < 0.2 ? 0 : 1 - (1 - (k - 0.2) / 0.8) ** 2)) / 3 }; };
@@ -91,7 +95,7 @@ export async function parade(w, big, { flies }) {
       if (closing) final ??= r; // whoever comes after that joins in, but nobody has to wait for it
       kit.after(closing ? 260 : 620, () => {
         being.mode = 'walk';
-        being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: closing ? 600 : 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; if (learnt < TRICKS.length) fresh = being; });
+        being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: closing ? 600 : 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; if (!closing || r === final) teachers.push(being); });
       });
     },
   });
@@ -183,10 +187,22 @@ export async function parade(w, big, { flies }) {
       if (loud) kit.sfx('drum', b % 2 ? { pitch: 0.95, vol: 0.22 * loud } : { pitch: 0.6, vol: 0.55 * loud });
       big.squashV += 1.6;
       trick = null;
-      if (!joy && fresh) { learnt++; trick = TRICKS[learnt - 1]; }
-      else if (!joy && learnt && b % 4 === 0) trick = TRICKS[(b / 4) % learnt];
-      if (trick && loud) kit.sfx('whoosh', { pitch: trick === 'roll' ? 1.2 : 1.6, vol: 0.3 * loud });
-      if (fresh) { kit.sparkle(fresh.x, fresh.y - 120, { n: 8 }); kit.sfx('giggle', { pitch: 1.4, vol: 0.4 }); row.forEach(({ a }) => { a.giggling = BEAT; }); fresh = null; }
+      if (!joy && !lasts && teachers.length) {
+        const a = teachers.shift(), name = TRICK[a.data.feet];
+        lesson = learnt.find(l => l.trick === name);
+        if (lesson) lesson.much = Math.min(3, lesson.much + 1);
+        else learnt.push(lesson = { trick: name, much: 1 });
+        lasts = LESSON;
+        kit.sparkle(a.x, a.y - 120, { n: 8 });
+        kit.sfx('giggle', { pitch: 1.4, vol: 0.4 });
+      }
+      const now = joy ? null : lasts ? lesson : learnt.length && b % 2 === 0 ? learnt[(b / 2) % learnt.length] : null;
+      if (lasts) { lasts--; row.forEach(({ a }) => { a.giggling = BEAT; }); }
+      if (now) {
+        ({ trick, much } = now);
+        big.squashV += 3;
+        if (loud) kit.sfx(trick === 'jump' || trick === 'stretch' ? 'boing' : 'whoosh', { pitch: trick === 'roll' ? 1.2 : 1.6, vol: 0.3 * loud });
+      }
     }
     if (Math.floor(beat * 2) !== half) {
       half = Math.floor(beat * 2);
@@ -200,7 +216,7 @@ export async function parade(w, big, { flies }) {
     const { view } = kit.stage;
     big.flap = up || Math.max(0, Math.sin(beat * Math.PI));
     big.stare = [0.1, 0.8];
-    big.air = up * 46;
+    big.air = up * 46 + (trick === 'jump' ? Math.sin(clamp((k - 0.15) / 0.85, 0, 1) * Math.PI) * 30 : 0);
     big.x = P().x;
     big.tilt = 0;
     if (joy && joy < 1 && flies) fly(joy, view);
@@ -216,9 +232,10 @@ export async function parade(w, big, { flies }) {
         a.dir = 1;
         a.phase = beat / 2;
         const air = clamp((k - 0.15) / 0.85, 0, 1), e = air * air * (3 - 2 * air);
-        a.lift = lerp(Math.sin(air * Math.PI) * (trick === 'roll' ? 105 : trick === 'turn' ? 70 : 42) + up * 130, HANG, a.fright);
-        a.roll = trick === 'roll' ? 360 * e : trick === 'sway' ? 24 * Math.sin(k * 2 * Math.PI) : 0;
-        a.turn = trick === 'turn' ? Math.cos(e * 2 * Math.PI) : 1;
+        a.lift = lerp(Math.sin(air * Math.PI) * ({ jump: 130 + 45 * much, roll: 105 + 20 * (much - 1), turn: 70 }[trick] || 42) + up * 130, HANG, a.fright);
+        a.roll = trick === 'roll' ? 360 * much * e : 0;
+        a.turn = trick === 'turn' ? Math.cos(e * much * 2 * Math.PI) : 1;
+        a.tall = trick === 'stretch' ? 1 + (0.45 + 0.2 * much) * Math.sin(air * Math.PI) * (1 - a.fright) : 1;
       }
       const passed = pos - r.at - 2 >= 0;
       if (passed && !r.passed) {
@@ -241,7 +258,7 @@ export async function parade(w, big, { flies }) {
     if (calm > PATIENCE) closing = true;
     // What is still lying in the sand gets up and passes too.
     const busy = w.drawing || w.turn.running || w.mine.strokes.length;
-    if (finish && closing && !joy && !fresh && !trick && (final ? final.passed && final.a.mode === 'march' : !busy)) {
+    if (finish && closing && !joy && !teachers.length && !lasts && !trick && (final ? final.passed && final.a.mode === 'march' : !busy)) {
       // The last one is in, and the big bird toots: everybody jumps at once.
       joy = 0.001;
       kit.sfx('toot', { pitch: 0.55, vol: 0.9 });

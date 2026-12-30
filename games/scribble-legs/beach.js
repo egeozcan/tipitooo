@@ -15,9 +15,18 @@ export function makeBeach(w) {
     grad('wet', mix(C.sand.base, C.sun.base, 0.12), mix(C.sand.base, C.sand.shade, 0.45)));
 
   const foam = w.slots.foam, sheet = w.slots.ripple;
-  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="url(#scribble-legs-mirror)"/><g/><g/>`;
+  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="url(#scribble-legs-mirror)"/><g/><g/><g/>`;
   sheet.innerHTML = `<g display="none"><path fill="#fff"/><path fill="${mix(C.lagoon.light, '#ffffff', 0.56)}"/></g>`;
-  const [far, near, edge, dry, wet, mirror, banks, dunes] = foam.children, [rim, water] = sheet.firstElementChild.children;
+  const [far, near, edge, dry, wet, mirror, banks, dunes, fishes] = foam.children, [rim, water] = sheet.firstElementChild.children;
+  // A fish that leaps out where a finger splashed, and now and then one far out, all by itself.
+  const leaps = [];
+  let nextLeap = 6000;
+  function leap(x, y, size, pale) {
+    if (leaps.length > 4) return;
+    const c = kit.pick([C.tangerine, C.coral, C.sun, C.grape]), tone = v => mix(v, mix(C.lagoon.light, '#ffffff', 0.4), pale);
+    fishes.insertAdjacentHTML('beforeend', `<g transform="scale(0)"><path d="M-28 0Q-46-22-58-20Q-52 0-58 20Q-46 22-28 0Z" fill="${tone(c.shade)}"/><path d="M-8-18Q-2-36 16-32Q12-22 14-16Z" fill="${tone(c.shade)}"/><path d="M-36 0Q-8-32 24-20Q44-10 46 0Q44 12 24 20Q-8 30-36 0Z" fill="${tone(c.base)}"/><path d="M-20-6Q0-22 22-14" fill="none" stroke="${tone(c.light)}" stroke-width="6" stroke-linecap="round"/><circle cx="28" cy="-5" r="6.5" fill="#fff"/><circle cx="29.5" cy="-4.5" r="4" fill="${tone(C.ink.base)}"/></g>`);
+    leaps.push({ el: fishes.lastElementChild, x, y, size, way: x > stage.w / 2 ? -1 : 1, t: 0 });
+  }
   let L, ripple = null, boat, beam, lamp;
   let sailing = 0, shining = 0; // ms left of what the boat and the lighthouse do when they are touched
 
@@ -63,6 +72,7 @@ export function makeBeach(w) {
     kit.ring(p.x, p.y, { color: '#ffffff' });
     kit.puff(p.x, p.y, { color: '#ffffff', n: 6 });
     kit.sfx('splash', { vol: 0.45, pitch: kit.rand(0.9, 1.4) });
+    if (p.y < L.shore - 14) leap(p.x, p.y, 0.95, 0.1);
   }
 
   return {
@@ -85,6 +95,23 @@ export function makeBeach(w) {
         beam.setAttribute('opacity', r1(on * 10) / 10);
         lamp.setAttribute('opacity', on > 0 ? 1 : 0);
         beam.setAttribute('transform', `translate(-28 0) scale(${Math.cos(shining / 190).toFixed(3)} 1) translate(28 0)`);
+      }
+      if (!w.over && (nextLeap -= dt) < 0) {
+        nextLeap = kit.rand(7000, 12000);
+        leap(kit.rand(0.15, 0.85) * stage.w, L.horizon + (L.shore - L.horizon) * 0.3, 0.5, 0.45);
+      }
+      for (const f of [...leaps]) {
+        f.t += dt;
+        const k = f.t / 760, far = 150 * f.size, a = Math.PI * k;
+        if (k >= 1) {
+          leaps.splice(leaps.indexOf(f), 1);
+          f.el.remove();
+          kit.ring(f.x + f.way * far, f.y, { color: '#ffffff' });
+          if (f.size > 0.6) kit.sfx('splash', { vol: 0.25, pitch: 1.7 });
+          continue;
+        }
+        const s = f.size * Math.min(1, 6 * Math.sin(a));
+        f.el.setAttribute('transform', `translate(${r1(f.x + f.way * far * k)} ${r1(f.y - Math.sin(a) * 130 * f.size)}) scale(${(s * f.way).toFixed(3)} ${s.toFixed(3)}) rotate(${r1(-58 * Math.cos(a))})`);
       }
       if (far.laid !== L) {
         far.laid = L;

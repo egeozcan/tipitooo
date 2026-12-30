@@ -45,6 +45,7 @@ export function makeSand(kit, host, { his = false } = {}) {
   const sand = {
     el,
     get strokes() { return strokes; },
+    changes: 0, // goes up with every line that comes or goes
     // The lines as plain data. Slid pieces count where they are now.
     raw: () => strokes.map(s => sand.plain(s)),
     plain: s => {
@@ -55,6 +56,7 @@ export function makeSand(kit, host, { his = false } = {}) {
       const s = { p: [[x, y]], ball: true, r: 34, from: [x, y], rest: 0, moved: 0, live: true };
       put(s);
       strokes.push(s);
+      sand.changes++;
       show(s);
       return s;
     },
@@ -85,6 +87,7 @@ export function makeSand(kit, host, { his = false } = {}) {
     },
     drop(s) {
       strokes = strokes.filter(q => q !== s);
+      sand.changes++;
       Object.values(s.els).forEach(e => e.remove());
     },
     // Something in there turns over under its blanket: a hump runs through all of it.

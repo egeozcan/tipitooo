@@ -11,7 +11,7 @@ export class Actor {
     this.w = w;
     this.kit = w.kit;
     this.id = `scribble-legs-swim${count++}`;
-    host.insertAdjacentHTML('beforeend', `<g><clipPath id="${this.id}"><rect x="-1500" y="-1500" width="4200" height="4200"/></clipPath><g class="cut"><g class="mover"></g></g><g class="rim" display="none"><ellipse ry="7" fill="#fff" opacity=".9"/><ellipse cy="7" ry="9" fill="${w.kit.mix(w.kit.color.lagoon.light, '#ffffff', 0.45)}"/></g></g>`);
+    host.insertAdjacentHTML('beforeend', `<g><clipPath id="${this.id}"><rect x="-1500" y="-1500" width="4200" height="4200"/></clipPath><g class="cut"><g class="mover" transform="scale(0)"></g></g><g class="rim" display="none"><ellipse ry="7" fill="#fff" opacity=".9"/><ellipse cy="7" ry="9" fill="${w.kit.mix(w.kit.color.lagoon.light, '#ffffff', 0.45)}"/></g></g>`);
     this.el = host.lastElementChild;
     this.cut = this.el.querySelector('.cut');
     this.g = this.el.querySelector('.mover');
@@ -24,6 +24,7 @@ export class Actor {
     this.pace = 0; // steps per second just now
     this.mode = 'stand';
     this.roll = 0; // head over heels, in degrees
+    this.tall = 1; // stretched like rubber
     this.turn = 1; // width of a paper figure that turns round: 1, 0, -1
     this.fright = 0; // 1: frozen in the air, long and thin
     this.squeeze = 0; // squash of the whole body, springs back
@@ -171,7 +172,7 @@ export class Actor {
       this.rim.setAttribute('display', this.mode === 'swim' ? 'inline' : 'none');
     }
     const s = clamp(this.squeeze, -0.3, 0.3) + (this.giggling ? Math.sin(this.giggling / 28) * 0.035 : 0);
-    const sx = this.scale * (1 - s) * (1 - 0.1 * this.fright), sy = this.scale * (1 + s) * (1 + 0.22 * this.fright);
+    const sx = this.scale * (1 - s) * (1 - 0.1 * this.fright) / Math.sqrt(this.tall), sy = this.scale * this.tall * (1 + s) * (1 + 0.22 * this.fright);
     this.g.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y + dy)}) rotate(${r1(rot)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})${this.tricks()}`);
     const f = this.face;
     if (f) {

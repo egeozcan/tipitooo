@@ -17,7 +17,7 @@ export class Leg {
     this.now = Math.min(50, this.len * 0.4); // how long it is just now; springs to `len`
     this.v = 900;
     const c = kit.color[colour], o = kit.color.tangerine;
-    host.insertAdjacentHTML('beforeend', `<g><g class="foot" display="none">${line('M0-13L34 0M0-13L4 5M0-13L-24 1', o.shade, 14)}${line('M0-15L30-4', o.base, 6)}</g></g>`);
+    host.insertAdjacentHTML('beforeend', `<g display="none"><g class="foot" display="none">${line('M0-13L34 0M0-13L4 5M0-13L-24 1', o.shade, 14)}${line('M0-15L30-4', o.base, 6)}</g></g>`);
     this.el = host.lastElementChild;
     this.foot = this.el.firstElementChild;
     this.noodle = makeNoodle(this.el, this.points(0, -100, 0, 0), c, wide);
@@ -49,6 +49,7 @@ export class Leg {
   }
   putFoot() { this.footed ||= 0.05; }
   draw(hx, hy, fx, fy, dir = 1) {
+    if (!this.placed) { this.placed = true; this.el.setAttribute('display', 'inline'); }
     const end = this.footed ? 16 : this.wide / 2;
     this.noodle.bend(this.points(hx, hy, fx, fy - end));
     if (this.footed) this.foot.setAttribute('transform', `translate(${r1(fx)} ${r1(fy)}) scale(${dir * this.footed} ${this.footed})`);

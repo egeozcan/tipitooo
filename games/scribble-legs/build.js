@@ -59,11 +59,26 @@ function eyesIn(raw, home) {
     const round = Math.min(b.w, b.h) > big * 0.45 && length(s.p) > big * 2.1;
     return round && big < Math.min(R.w * 0.5, Math.max(110, R.w / 3)) && b.cy < R.cy + R.h * 0.08 ? { s, b, band: R.h * 0.18 } : null;
   }).filter(Boolean);
-  if (!small.length) return { eyes: raw.filter((s, i) => home[i] && isBall(s)).slice(0, 3), pupils: [] };
+  if (!small.length) {
+    // Two dots at one height are the eyes, and what lies below them is a nose or a button.
+    const balls = raw.map((s, i) => ({ s, ring: home[i] })).filter(e => e.ring && isBall(e.s)), y = e => e.s.p[0][1];
+    const first = balls.reduce((a, e) => (!a || y(e) < y(a) ? e : a), null);
+    const level = balls.filter(e => y(e) < y(first) + box(first.ring.p).h * 0.18);
+    return { eyes: (level.length > 1 ? level : balls).slice(0, 3).map(e => e.s), pupils: [] };
+  }
   const top = Math.min(...small.map(e => e.b.cy)), rings = small.filter(e => e.b.cy < top + e.band);
   const pupils = raw.filter(s => rings.some(e => e.s !== s && within(s, e.s)));
   const dots = raw.filter((s, i) => home[i] && isBall(s) && !pupils.includes(s) && Math.abs(s.p[0][1] - top) < rings[0].band);
   return { eyes: [...rings.map(e => e.s), ...dots].slice(0, 3), pupils };
+}
+
+// The room inside a closed line that is no scribble: its middle, and how wide it is there. Null if there is none.
+function roomIn(s, w) {
+  if (isBall(s)) return null;
+  const b = box(s.p), n = s.p.length;
+  if (dist(s.p[0], s.p.at(-1)) > Math.max(b.w, b.h) * 0.4 || length(s.p) > 2.4 * (b.w + b.h)) return null;
+  const at = [0, 1].map(i => s.p.reduce((sum, p) => sum + p[i], 0) / n), wide = 2 * Math.min(...s.p.map(p => dist(p, at)));
+  return insidePolygon(at, s.p) && wide - w > 6 ? { at, wide: wide + w } : null;
 }
 
 // How often the lines run over each other.
@@ -117,9 +132,9 @@ export function build(raw, field) {
   });
   const total = raw.reduce((n, s) => n + length(s.p), 0), step = Math.max(14, total / MOST_POINTS);
   raw = raw.map(s => (isBall(s) ? s : { p: smooth(resample(s.p, step)) }));
-  const { offsets, home, main } = assemble(raw);
+  const { offsets, home, main: longest } = assemble(raw);
   const { eyes, pupils } = eyesIn(raw, home);
-  let pieces = raw.map((s, i) => ({ ...move(s, ...offsets[i]), inner: !!home[i], main: s === main, eye: eyes.includes(s), pupil: pupils.includes(s) }));
+  let pieces = raw.map((s, i) => ({ ...move(s, ...offsets[i]), inner: !!home[i], main: s === longest, eye: eyes.includes(s), pupil: pupils.includes(s) }));
   const bodyOf = () => pieces.filter(s => !s.inner);
   const points = () => bodyOf().flatMap(s => s.p);
   const beads = bodyOf().every(isBall);
@@ -162,15 +177,28 @@ export function build(raw, field) {
     const g = spots[i][2] + spots[i - 1][2] + 2 - (spots[i][0] - spots[i - 1][0]);
     if (g > 0 && Math.abs(spots[i][1] - spots[i - 1][1]) < 60) { spots[i - 1][0] -= g / 2; spots[i][0] += g / 2; }
   }
-  const from = bodyOf().length > 2 && !beads ? pieces.find(s => s.main).p : points();
+  const several = bodyOf().length > 1 && !beads, main = pieces.find(s => s.main);
+  const from = bodyOf().length > 2 && !beads ? main.p : points();
   const hb = box(from), H = Math.max(hb.h, 170), W = Math.max(hb.w, 170);
   const ends = bodyOf().flatMap(s => [s.p[0], s.p.at(-1)]);
   const ring = ends.length === 2 && dist(...ends) < 90;
-  const worth = p => (hb.y1 - p[1]) / H + (ring || beads ? 0 : 0.3 * Math.max(0, 1 - Math.min(...ends.map(q => dist(p, q))) / 70)) + (0.3 * (p[0] - hb.cx)) / W;
+  // One line has its head at an end, a little towards the front; a figure of several has it in the middle.
+  const worth = p => (hb.y1 - p[1]) / H + (several ? -0.6 * Math.abs(p[0] - hb.cx) / W : (ring || beads ? 0 : 0.3 * Math.max(0, 1 - Math.min(...ends.map(q => dist(p, q))) / 70)) + (0.3 * (p[0] - hb.cx)) / W);
   let head = from.reduce((a, p) => (worth(p) > worth(a) ? p : a));
   if (wool) {
     const q = [b.cx, b.y0 + b.h * 0.33];
     head = from.reduce((a, p) => (dist(p, q) < dist(a, q) ? p : a));
+  }
+  // A figure with an empty ring on top, or as its largest piece, has its eyes in there: a person, a sun, a house.
+  let room = null;
+  if (several && !wool && !tiny && !spots.length) {
+    const highest = lines.reduce((a, s) => (box(s.p).y0 < box(a.p).y0 ? s : a), main);
+    const face = [highest, main].map(s => roomIn(s, w)).find(Boolean);
+    if (face) {
+      const below = marks.some(s => dist([box(s.p).cx, box(s.p).cy], face.at) < face.wide / 2); // a mouth or a door below them
+      head = [face.at[0], face.at[1] - face.wide * (below ? 0.2 : 0.06)];
+      room = clamp(face.wide * (below ? 0.16 : 0.2), 16, 40);
+    }
   }
 
   // Into the field, then everything relative to the feet.
@@ -185,6 +213,7 @@ export function build(raw, field) {
     marks: marks.map(s => ({ p: s.p.map(put), ...(s.r ? { r: 14 } : {}) })),
     dots: spots.map(p => [...put(p), p[2]]), // x, y and size of the eyes she drew
     head: put(head),
+    ...(room ? { room } : {}), // the size of eyes that sit inside a ring
     hips: hips.map(h => [...put(h), h[2]]),
     box: { w: b.w + edge, h: low - top },
   };

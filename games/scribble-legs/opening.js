@@ -98,6 +98,8 @@ export async function opening(w, { friend }) {
   kit.after(400, () => kit.instruction(line));
   const s = squiggle(w), o = w.L().oskar;
   oskar.set({ ...o, flip: 1 });
+  // Somebody from last time: hello again.
+  if (friend) kit.after(900, () => { friend.bounce(6); friend.voice(0.9); kit.sparkle(friend.x, friend.y - 70, { n: 7 }); });
   while (up < 2 && !pending) {
     await ask(w, {
       line,

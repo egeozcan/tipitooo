@@ -85,7 +85,8 @@ export class Actor {
     this.w.sea.arrived(this);
   }
   async dive() {
-    this.kit.after(230, () => this.under(true));
+    const mine = (this.diving = {});
+    this.kit.after(230, () => { if (this.diving === mine) this.under(true); });
     await this.jump(() => ({ x: this.seat().x, y: this.floor() }), { scale: () => this.swimSize(), hop: 80 });
     this.mode = 'swim';
     this.splash();
@@ -115,6 +116,7 @@ export class Actor {
     this.splash();
   }
   leaveSea() {
+    this.diving = null;
     this.under(false);
     this.mode = 'stand';
   }

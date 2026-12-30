@@ -9,6 +9,7 @@ import { makeTurn } from './turn.js';
 import { makeNoises } from './noises.js';
 import { LINES } from './lines.js';
 
+const MOST = 18; // lines in the sand at one time
 const NEAR = 130; // so close to a finger Oskar jumps
 const SLOTS = { back: ['foam', 'ripple', 'sea', 'his', 'sand'], main: ['actors'], front: ['over', 'sandFace', 'air'] };
 
@@ -107,6 +108,8 @@ export function makeWorld(kit) {
     if (!waiting) return;
     const s = waiting;
     waiting = null;
+    // Sand that is full of waiting lines swallows the oldest.
+    while (w.mine.strokes.length > MOST) w.mine.drop(w.mine.strokes[0]);
     w.ctx.lifted(s);
   }
   const top = () => w.ctx.top?.() ?? w.L().sand;

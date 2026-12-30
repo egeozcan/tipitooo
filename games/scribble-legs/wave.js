@@ -22,8 +22,8 @@ export function makeWave(w, big) {
     get z() { return big.y + 1; },
     get running() { return !!run; },
     get testing() { return !!run?.testing; },
-    // It is being tried out now, so it no longer stops for a finger.
-    test() { if (run) run.testing = true; },
+    // There are new legs to try out: this one hurries off, and no longer stops for a finger.
+    test() { if (run) { run.testing = true; run.hurry = 2.2; } },
     // onPass: it is under his feet. Resolves when it is gone.
     roll({ testing = false, onPass }) {
       return new Promise(done => {
@@ -35,7 +35,7 @@ export function makeWave(w, big) {
     },
     tick(dt) {
       if (!run || (w.drawing && !run.testing)) { sound?.set({ vol: run && w.drawing ? 0 : 0.02 }); return; }
-      run.t += dt * (run.testing ? 1.15 : 1);
+      run.t += dt * (run.hurry || (run.testing ? 1.2 : 1));
       const k = Math.min(1, run.t / TIME), L = layout(kit), { view } = kit.stage;
       // Fast, slow in the middle, fast.
       const q = (k - 0.5) * 2, mid = big.x - L.seat.back + 110, far = view.x + view.w + 460, away = view.x - 460;

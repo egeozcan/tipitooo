@@ -5,6 +5,7 @@ import { opening } from './opening.js';
 import { baldyRound, sausageRound } from './guests.js';
 import { between } from './between.js';
 import { finale } from './finale.js';
+import { bringBack, choose, keep } from './memory.js';
 
 const ROUNDS = 4;
 
@@ -18,9 +19,11 @@ export default async function start(kit) {
   kit.nextMove(() => w.move?.() ?? null);
 
   kit.progress(0, ROUNDS);
-  await opening(w, { friend: null });
+  const friend = bringBack(w);
+  keep(w, await opening(w, { friend }));
   await between(w, w.lines.swim);
-  for (const [i, round] of kit.shuffle([() => sausageRound(w, { ends: false }), () => baldyRound(w, { how: 'wig' })]).entries()) {
+  const { ends, how } = choose(kit);
+  for (const [i, round] of kit.shuffle([() => sausageRound(w, { ends }), () => baldyRound(w, { how })]).entries()) {
     kit.progress(i + 1, ROUNDS);
     const { cheer } = await round();
     await between(w, cheer);

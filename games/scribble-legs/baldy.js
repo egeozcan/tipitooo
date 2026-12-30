@@ -20,7 +20,8 @@ export class Baldy extends Actor {
       ${[0, 1].map(() => `<g class="leg"><path fill="none" stroke="${C.tangerine.base}" stroke-width="16" stroke-linecap="round"/><g>${footSvg(kit, 'bird')}</g></g>`).join('')}
       <g class="top">${ear(-1)}${ear(1)}<path d="${BODY}" fill="${t.shade}"/><path d="${BODY}" fill="${t.base}" transform="translate(-6 ${r1(CY * 0.06 - 5)}) scale(.94)"/>
       ${line(`M-66 ${CY - 84}Q-56 ${CY - 132}-14 ${CY - 142}`, '#ffffff', 12, ' opacity=".5" class="gleam"')}
-      <g class="strands">${STRANDS.map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${strandSvg(C)}</g>`).join('')}</g><g class="face"></g><g class="hair"></g></g>`;
+      <g class="strands">${STRANDS.map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${strandSvg(C)}</g>`).join('')}</g><g class="hair"></g><g class="face"></g></g>`;
+    // The face lies over the hair, so that the eyes always look out through a fringe.
     this.shade = this.g.firstElementChild;
     this.top = this.g.querySelector('.top');
     this.hairHost = this.g.querySelector('.hair');
@@ -42,6 +43,7 @@ export class Baldy extends Actor {
   grow(stroke, colour) {
     const h = { ...seatHair(stroke, (x, y) => this.at(x, y)), colour };
     this.hairs.push(h);
+    if (this.hairs.length > 12) this.hairs.shift().el.remove();
     this.hairHost.insertAdjacentHTML('beforeend', `<g>${hairSvg(this.kit, h)}</g>`);
     h.el = this.hairHost.lastElementChild;
     h.root = h.p.reduce((a, q) => (Math.hypot(q[0], q[1] + 330) < Math.hypot(a[0], a[1] + 330) ? q : a));

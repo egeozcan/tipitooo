@@ -52,6 +52,13 @@ export class Sausage extends Actor {
   }
   // A line becomes a leg, where it was drawn.
   addLeg(stroke, colour) {
+    if (this.legs.length >= 9) { // no room left: its shortest leg grows
+      const short = this.legs.reduce((a, l) => (l.len < a.len ? l : a));
+      short.longer(60, 200);
+      this.bounce(3);
+      this.measure();
+      return short;
+    }
     const xs = stroke.p.map(p => p[0]), half = this.len / 2 - 44;
     const x = freeHip(this.at((Math.min(...xs) + Math.max(...xs)) / 2, 0).x, this.legs.map(l => l.x), -half, half);
     const leg = new Leg(this.kit, this.legHost, stroke, { x, colour });

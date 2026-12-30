@@ -20,7 +20,7 @@ export async function finale(w) {
   const { kit, oskar, lines, sea } = w;
   const colours = chooseColours(w);
   const G = () => w.L().big;
-  w.move = () => (w.mine.strokes.length || w.drawing ? null : { path: w.guide() });
+  w.move = () => (w.mine.strokes.length > 1 || w.drawing ? null : { path: w.guide() });
   w.use({ lifted: () => w.mine.stir() });
 
   // --- one bird from everybody ---
@@ -67,7 +67,8 @@ export async function finale(w) {
   const seat = () => ({ x: big.x - w.L().seat.back, y: big.under() - w.L().seat.up + 92 * SIZE });
   oskar.pose('stand', 200);
   oskar.gaze(child(kit));
-  if (!w.drawing) await oskar.leap(seat(), { ms: 480, h: 150, flip: -1 });
+  await oskar.getTo(seat, { ms: 480, h: 150, flip: -1 });
+  oskar.pose('stand', 120);
   oskar.flip = -1;
   oskar.ride = seat;
   oskar.bounce(6);
@@ -160,7 +161,7 @@ async function ownLegs(w, big, seat, done) {
     const x = big.x + big.hip(i), pts = plot(12, t => [x + 4 * Math.sin(t * 9), big.y + 20 + 145 * t]);
     const at = p => oskar.reach({ x: p[0], y: p[1] - 6 }, { side: i ? -1 : 1, y: big.y + 160 });
     const first = at(pts[0]);
-    await oskar.leap(first, { ms: 380, h: 80, flip: first.flip });
+    await oskar.getTo(() => first, { ms: 380, h: 80, flip: first.flip });
     w.noises.tik(500);
     await w.gap.tween(520, k => { his.write(pts, 0.1 + 0.9 * k); const s = at(his.strokes[0].p.at(-1)); if (w.drawing) return; oskar.set(s); oskar.pose('draw', 40, { bend: s.bend, by: s.by }); });
     his.clear();
@@ -168,7 +169,7 @@ async function ownLegs(w, big, seat, done) {
     await w.gap.wait(260);
   }
   oskar.pose('stand', 200);
-  await oskar.leap(seat(), { ms: 480, h: 160, flip: -1 });
+  await oskar.getTo(seat, { ms: 480, h: 160, flip: -1 });
   oskar.flip = -1;
   oskar.ride = seat;
   oskar.bounce(6);

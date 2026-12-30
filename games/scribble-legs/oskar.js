@@ -16,6 +16,14 @@ export function makeOskar(w) {
   let leap = null, walk = null, fall = null, shake = 0, squash = 0, squashV = 0, blink = null, tired = 0;
   let look = [0, 0], gaze = null;
 
+  // Whatever he was on his way to: whoever waits for that must not wait for ever.
+  function halt() {
+    const was = [leap, walk];
+    leap = walk = null;
+    oskar.up = 0;
+    was.forEach(m => m?.done());
+  }
+
   const oskar = {
     el, slots: rig.slots,
     x: 0, y: 0, scale: SIZE, flip: 1,
@@ -35,15 +43,23 @@ export function makeOskar(w) {
     blink(ms = 500) { blink = { t: 0, ms }; },
     bounce(v = 5) { squashV += v; },
 
-    set({ x = oskar.x, y = oskar.y, flip = oskar.flip }) { Object.assign(oskar, { x, y, flip }); walk = leap = null; oskar.up = 0; },
+    set({ x = oskar.x, y = oskar.y, flip = oskar.flip }) { Object.assign(oskar, { x, y, flip }); halt(); },
     leap(to, { ms = 110, h = 50, flip = oskar.flip } = {}) {
-      walk = null;
+      halt();
       return new Promise(done => { leap = { from: { x: oskar.x, y: oskar.y }, to, t: 0, ms, h, done }; oskar.flip = flip; });
+    },
+    // Leaps there, and leaps again if a finger came in between.
+    async getTo(place, o) {
+      for (;;) {
+        await w.gap.wait(1);
+        await oskar.leap(place(), o);
+        const p = place();
+        if (!w.drawing && Math.hypot(p.x - oskar.x, p.y - oskar.y) < 6) return;
+      }
     },
     // On tiptoe, tip, tip, tip: he moves only while a foot is in the air.
     sneak(to, ms, { flip = oskar.flip, quiet = false, steps } = {}) {
-      leap = null;
-      oskar.up = 0;
+      halt();
       return new Promise(done => { walk = { from: { x: oskar.x, y: oskar.y }, to, t: 0, ms, n: steps || clamp(Math.round(ms / 230), 2, 7), step: -1, quiet, done }; oskar.flip = flip; });
     },
     get busy() { return !!(leap || walk); },

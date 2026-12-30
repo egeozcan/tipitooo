@@ -8,6 +8,8 @@ export function steps(dt, step) {
 }
 export const smooth = k => { const q = clamp(k); return q * q * (3 - 2 * q); };
 
+export const mixPlace = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), k: lerp(a.k, b.k, k) });
+
 // Guests: size on the way out, distance from the soles to the middle of the body, and the same when standing at ease.
 const SIZE = { stork: [0.66, 1], hare: [0.6, 0.85], ped: [0.66, 0.9], bear: [0.56, 0.78] };
 

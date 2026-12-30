@@ -2,7 +2,7 @@
 import { frog, hat } from './art-guests.js';
 import { tryOn } from './foot.js';
 import { Guest } from './guest.js';
-import { clamp, lerp } from './layout.js';
+import { clamp, lerp, mixPlace } from './layout.js';
 import { LINES, PRAISE } from './lines.js';
 import { Ped } from './ped.js';
 import { PACE, pullOut } from './pulling.js';
@@ -11,8 +11,6 @@ import { swingOn } from './swinging.js';
 
 const RIM_WAIT = 1500;
 const SIZE_OF_NOISE = { stork: 1, hare: 1.15, ped: 1.3, bear: 1.8 };
-
-const mixPlace = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), k: lerp(a.k, b.k, k) });
 
 export function createRounds(world, cast) {
   const { kit, mud, sounds, talk, drops } = world;

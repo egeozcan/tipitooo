@@ -15,3 +15,5 @@ export const ON_FOOT = {
   bell: { x: 26, y: -126, rot: 0, k: 0.8 },
 };
 export const ON_HEAD = { cup: -26, bucket: -36, umbrella: -66, bell: -26 };
+// How far each reaches up from there.
+export const TOP = { cup: 44, bucket: 52, umbrella: 100, bell: 66 };

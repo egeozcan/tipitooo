@@ -47,6 +47,7 @@ export function createTraces(world, kind) {
       }
     },
     clear() { all.splice(0).forEach(s => s.to({ opacity: 0 }, 500).then(() => s.remove())); },
+    wipe() { all.splice(0).forEach(s => s.remove()); },
   };
   function keep(s) {
     all.push(s);

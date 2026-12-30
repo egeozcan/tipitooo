@@ -24,7 +24,7 @@ export function carry(world, { from, goal, ready, draw, wait }) {
       kit.sfx('whoosh');
       world.setMode(null);
     };
-    const stop = kit.frame((ms, now) => {
+    const stop = world.paint((ms, now) => {
       let vx = 0;
       if (where === 'held') ({ x, y } = from(now));
       else if (where === 'hand') {

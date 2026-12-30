@@ -17,9 +17,11 @@ const STYLE = {
 };
 
 // Resolves with 'again' or 'snap'. scripted: at the end of the string he drops back in by himself.
-export function swingOn(world, guest, { scripted = false } = {}) {
+// invite: a child who has never dunked anybody is shown how, by a guest who bounces in the mud and by the hint hand.
+export function swingOn(world, guest, { scripted = false, invite = false } = {}) {
   const { kit, mud, sounds, hand, drops } = world;
-  const style = STYLE[guest.who];
+  const inviting = () => invite && !world.dunked;
+  const style = STYLE[inviting() ? 'hare' : guest.who];
   return new Promise(resolve => {
     let life = LIFE, vx = 0, vy = guest.who === 'ped' ? -250 : -640, t = 0, touched = false, playedAt = -1e9, inMud = false, lying = 0, wet = 0, mark = null, sinking = false, from = null, grip = 0;
     const { L } = world;
@@ -28,12 +30,17 @@ export function swingOn(world, guest, { scripted = false } = {}) {
     let last = { x: pos.x, y: pos.y };
     mud.kiss = 0;
 
-    const room = () => (world.L.rooms[guest.who] || world.L.room);
+    // What he wears must stay in the picture too: he never gets higher than this, however far the finger goes.
+    const ceiling = () => world.L.view.y + 6 + guest.tall() * guest.size(world.L);
+    const room = () => {
+      const r = world.L.rooms[guest.who] || world.L.room;
+      return { ...r, y0: Math.max(r.y0, ceiling() + 20) };
+    };
     // Beyond its room the string gives like rubber.
     const rubber = pt => {
       const r = room();
       const soft = (v, a, b) => (v < a ? a + (v - a) * 0.25 : v > b ? b + (v - b) * 0.25 : v);
-      return { x: soft(pt.x, r.x0, r.x1), y: soft(pt.y, r.y0, r.y1) };
+      return { x: soft(pt.x, r.x0, r.x1), y: Math.max(ceiling(), soft(pt.y, r.y0, r.y1)) };
     };
 
     // He flies to a finger above him. One that lies lower, where the pulling was, carries him from where he hangs:
@@ -58,10 +65,16 @@ export function swingOn(world, guest, { scripted = false } = {}) {
         vy = clamp(vy, -1100, 1100);
         if (inMud && vy > -160 && hand.pt.y > from.y + DUNK) { lying = 0; sinking = true; }
       },
-      turned() { const r = room(); pos.x = world.L.cx; pos.y = (r.y0 + r.y1) / 2; mid.x = pos.x; mid.y = pos.y + 100; },
+      turned() { const r = room(); pos.x = world.L.cx; pos.y = (r.y0 + r.y1) / 2; mid.x = pos.x; mid.y = pos.y + 100; tick(0, kit.now()); },
       tick,
       next() {
-        if (touched || mode.over) return null;
+        if (mode.over || hand.held) return null;
+        if (inviting()) {
+          // down into the mud and out again
+          const r = room(), y = (r.y0 + r.y1) / 2, deep = r.y1 - r.y0 + 40;
+          return { path: [...Array(17)].map((_, i) => ({ x: world.L.cx, y: y + deep * Math.sin((Math.PI * i) / 16) })) };
+        }
+        if (touched) return null;
         const w = guest.who === 'bear' ? 60 : world.L.p ? 120 : 200, y = clamp(pos.y, room().y0, room().y1);
         const n = 8;
         return { path: [...Array(n + 1)].map((_, i) => ({ x: world.L.cx - (w * i) / n, y: y + 60 * Math.sin((Math.PI * i) / n) })) };
@@ -70,9 +83,9 @@ export function swingOn(world, guest, { scripted = false } = {}) {
 
     function tick(dt, now) {
       if (mode.over) return;
-      const { L } = world, r = room(), k = guest.k;
+      const { L } = world, r = room(), k = (guest.k = guest.size(L));
       t += dt;
-      const playing = now - playedAt < ACTIVE;
+      const playing = now - playedAt < ACTIVE || kit.hinting;
       life -= dt * (playing ? PLAYING : 1);
 
       if (hand.held) {
@@ -151,6 +164,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       wet = Math.max(0, wet - dt);
       if (under && !inMud) {
         inMud = true;
+        if (hand.held) world.dunked = true;
         const hard = clamp(vy / 700, 0.2, 1.4);
         if (!wet) {
           const size = guest.who === 'bear' ? 2 : guest.who === 'ped' ? 1.3 : 1;
@@ -198,6 +212,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       let splashed = false;
       guest.straighten?.();
       await kit.tween(760, k => {
+        guest.k = guest.size(world.L);
         const L2 = world.L, bottom = L2.s0 - guest.LEG * guest.k;
         const rise = clamp(k / 0.4), fall = clamp((k - 0.4) / 0.6);
         guest.x = lerp(from.x, L2.cx, clamp(k / 0.7));
@@ -227,5 +242,6 @@ export function swingOn(world, guest, { scripted = false } = {}) {
     }
 
     world.setMode(mode);
+    if (inviting()) kit.after(700, () => { if (!mode.over && inviting() && !hand.held) kit.showHint(); });
   });
 }

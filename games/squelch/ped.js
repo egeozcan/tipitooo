@@ -1,6 +1,6 @@
 // The centipede: a tower of beads under a top hat, and one huge pair of boots at the very end.
 // Moves and answers like any other guest. x, y is the middle of the tower.
-import { THINGS, ON_HEAD } from './art-things.js';
+import { THINGS, ON_HEAD, TOP } from './art-things.js';
 import { bead, bootedBead, pedHead } from './art-guests.js';
 import { AWAY } from './guest.js';
 import { color as C } from './house.js';
@@ -61,6 +61,7 @@ export class Ped {
     this.thing = thing;
     this.parts.onHead.innerHTML = thing ? `<g transform="translate(4 ${-128 + ON_HEAD[thing]}) rotate(-8)">${THINGS[thing]()}</g>` : '';
   }
+  tall() { return 298 + (this.thing ? TOP[this.thing] - ON_HEAD[this.thing] : 0); }
   headTop() { return { x: this.x, y: this.y - 294 * this.k }; }
   // Where bead i is on the stage; the one that pops out of the lip next is asked for this.
   beadAt(i) { return { x: this.x + this.bend[i] * this.k, y: this.y - BEADS[i] * this.k }; }

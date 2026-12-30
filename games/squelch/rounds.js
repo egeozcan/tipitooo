@@ -47,14 +47,14 @@ export function createRounds(world, cast) {
   }
 
   // Pull, and swing, as often as the child drops him back in.
-  async function rescue(guest, pull, { thing, twice, onUpdate } = {}) {
+  async function rescue(guest, pull, { thing, twice, invite, onUpdate } = {}) {
     for (let n = 0; ; n++) {
       const last = !twice || n > 0;
       // once out, the centipede is held by his huge boots only: nobody has to be pulled out twice from the bottom
       const again = n > 0 && { first: false, free: 0, plops: false };
       await pullOut(world, guest, { ...pull, ...again, onUpdate: n > 0 || !twice ? onUpdate : undefined });
       await release(guest, last && !guest.thing ? thing : null);
-      const how = await swingOn(world, guest, { scripted: !last });
+      const how = await swingOn(world, guest, { scripted: !last, invite });
       if (how === 'snap') return;
       if (n === 0 && twice) talk.task(LINES.againPull);
       else { talk.now(LINES.again); }
@@ -121,7 +121,7 @@ export function createRounds(world, cast) {
     there = true;
     guest.rot = 0;
     if (mode.wants) ready();
-    const stopWait = kit.frame((dt, now) => { if (!gone) stand(guest, world.L.rim, 0, 1 + Math.sin(now / 130) * 0.012); });
+    const stopWait = world.paint((dt, now) => { if (!gone) stand(guest, world.L.rim, 0, 1 + Math.sin(now / 130) * 0.012); });
     kit.after(RIM_WAIT, () => ready());
     await wanted;
     gone = true;
@@ -205,7 +205,7 @@ export function createRounds(world, cast) {
     const guest = add(second, new Guest(world, second, { type: 'huge' }));
     await arrive(guest, nextGuestSide[second]);
     talk.task(LINES.huge);
-    await rescue(guest, BOOTS.huge, { thing: things[1] });
+    await rescue(guest, BOOTS.huge, { thing: things[1], invite: true });
     await sail(guest, L => L.grass[second]);
     await cheer(1);
     await tryOn(world, things[1], guest, 1);
@@ -267,7 +267,7 @@ export function createRounds(world, cast) {
     };
     bear.wave = 0.3;
     // until everybody sits, the bear stands in the mud and waits
-    const stay = kit.frame(ms => {
+    const stay = world.paint(ms => {
       const { L } = world, k = (bear.k = bear.size(L));
       bear.feet = { x: L.cx, y: L.s0, rot: 0 };
       bear.x = L.cx;
@@ -294,7 +294,7 @@ export function createRounds(world, cast) {
     }));
     stay();
     bear.passengers = ['hare', 'stork'];
-    const ride = kit.frame((dt, now) => {
+    const ride = world.paint((dt, now) => {
       if (!bear.passengers) { ride(); return; }
       for (const who of bear.passengers) {
         const p = seat(who), g = p.g, a = (p.rot * Math.PI) / 180;

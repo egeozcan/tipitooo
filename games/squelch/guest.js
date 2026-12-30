@@ -1,7 +1,7 @@
 // A guest: a body with moods, two legs in long socks, and boots that may stay behind.
 // x, y is the middle of the body, feet the place of the soles; draw() connects the two.
 import { GUESTS, bareFoot } from './art-guests.js';
-import { THINGS, ON_HEAD } from './art-things.js';
+import { THINGS, ON_HEAD, TOP } from './art-things.js';
 import { color as C } from './house.js';
 import { clamp, lerp } from './layout.js';
 import { boot, f1, move, put, show } from './shapes.js';
@@ -82,6 +82,8 @@ export class Guest {
     const { x, y } = { x: this.spec.head[0], y: this.spec.head[1] };
     this.parts.onHead.innerHTML = thing ? `<g transform="translate(${x} ${y + ON_HEAD[thing]}) rotate(${this.who === 'hare' ? 8 : -7})">${THINGS[thing]()}</g>` : '';
   }
+  // From the middle of the body to the top of whatever is on the head.
+  tall() { return 30 - this.spec.head[1] + (this.thing ? TOP[this.thing] - ON_HEAD[this.thing] - 30 : 0); }
   headTop() { return { x: this.x, y: this.y + (this.spec.head[1] - 30) * this.k }; }
 
   draw(now) {

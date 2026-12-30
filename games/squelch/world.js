@@ -18,6 +18,7 @@ export function createWorld(kit) {
     guests: [],                     // everybody who is drawn
     resting: new Map(),             // guest -> { place: L => ({x, y, k}) } for those on the grass
     mode: NOBODY,
+    painters: new Set(),            // (ms, now) => puts something in its place
     slipped: false,                 // has anybody lost his boots yet?
   };
   for (const name of LAYERS) world.layers[name] = stage.add('');
@@ -39,6 +40,8 @@ export function createWorld(kit) {
     if (world.hand.held) world.mode.down?.(world.hand.pt, true);     // the finger was already there
     return world.mode;
   };
+  // Whatever moves with the layout is placed here, every frame and at once when the screen turns. Returns a cancel function.
+  world.paint = fn => { world.painters.add(fn); return () => world.painters.delete(fn); };
   // On to the grass: from now on the layout says where he is.
   world.rest = (guest, place) => {
     world.resting.set(guest, { place, hop: 0, high: 1 });
@@ -126,10 +129,11 @@ export function createWorld(kit) {
       guest.ears = lerp(0.95, guest.ears, Math.exp(-dt * 5));
       guest.wave = lerp(r.hop > 0 || world.cheering ? 1 : -0.2, guest.wave, Math.exp(-dt * 7));
     }
+    world.giant?.tick(dt, t);
+    for (const fn of world.painters) fn(dt * 1000, t);
     for (const g of world.guests) g.draw(t);
     world.mud.tick(dt);
     world.scenery.tick(dt, t);
-    world.giant?.tick(dt, t);
     world.drops.tick(dt);
   }
   return world;

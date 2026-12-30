@@ -20,9 +20,9 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       on: {
         flowers(slow) {
           mud.bloomPair(slow);
-          // told once, and only while the flowers are still news
+          // told once, about the first flowers with a face: only a slow hand gets those
           const at = kit.now();
-          if (!world.flowered) talk.later(world.lines.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
+          if (slow && !world.flowered) talk.later(world.lines.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
         },
         pwip() { pwip(); },
         back() {

@@ -1,6 +1,7 @@
 // The Mud gets boots of its own, puts them on, and stands up.
 import { BareFoot } from './foot.js';
 import { frog } from './art-guests.js';
+import { ON_HEAD, TOP } from './art-things.js';
 import { giveBoots, tryBoots } from './gift.js';
 import { EYES_BELOW_TOP, Giant } from './giant.js';
 import { clamp, lerp, mixPlace, smooth } from './layout.js';
@@ -14,6 +15,7 @@ const OWN_STAMP = 1500, OWN_STAMPS = 4;
 const LILY_PACE = 2.5;
 const SWEEP = 160;
 const GROWS = 24;          // stamps until the party is as wild as it gets
+const FIGURE = 6;          // stamps from one figure of the dance to the next
 const SONGS = {
   plain: 'C4 D4 E4 C4 E4 G4 G4 E4 F4 E4 D4 B3 C4 E4 C4 C4',
   frog: 'C4 D4 E4 G4 E4 G4 A4 G4 E4 D4 C4 A3 C4 D4 C4 C4',
@@ -25,9 +27,9 @@ const backOut = k => 1 + 1.9 * (k - 1) ** 3 + 0.9 * (k - 1) ** 2;
 export async function playFinale(world, cast, guests) {
   const { kit, mud, sounds, talk, drops } = world;
   const kind = BEAR_BOOTS[cast.kind];
-  let riding = null, changeMitts = null;
+  let riding = null, changeMitts = null, frogHop = null;
   const feet = [new BareFoot(world, -1), new BareFoot(world, 1)];
-  kit.frame((dt, now) => feet.forEach(f => { f.draw(now); f.wiggle = lerp(f.wanted ?? 1, f.wiggle, Math.exp(-dt / 300)); }));
+  world.paint((dt, now) => feet.forEach(f => { f.draw(now); f.wiggle = lerp(f.wanted ?? 1, f.wiggle, Math.exp(-dt / 300)); }));
 
   world.scenery.day(4);
   await giveBoots(world, kind, guests, feet);
@@ -91,9 +93,15 @@ export async function playFinale(world, cast, guests) {
     const { giant } = world;
     sounds.hush();
     const traces = createTraces(world, kind.kind);
-    let turned = world.L.p;
     const song = SONGS[kind.kind].split(' ');
-    let note = 0, figure = 0, stoodAt = 0, touchedAt = kit.now(), own = 0, over = false, mark = null, robotSide = 0;
+    // the figures of the dance, in another order each time
+    const figures = kit.shuffle([
+      () => { giant.twirl = 1; sounds.wheee(); },
+      () => changeMitts(),
+      () => { world.scenery.cartwheel(); sounds.wheee(); },
+      ...(giant.hasFrog ? [() => frogHop.next()] : []),
+    ]);
+    let note = 0, figure = 0, figureAt = FIGURE, stoodAt = 0, touchedAt = kit.now(), own = 0, over = false, mark = null, robotSide = 0;
     let done;
     const finished = new Promise(r => { done = r; });
 
@@ -110,12 +118,10 @@ export async function playFinale(world, cast, guests) {
       else drops.burst(world.L.cx, world.L.S, { n: 8, speed: 600, spread: 1.5 });
       for (const [, r] of world.resting) { r.hop = 1; r.high = 1 + 1.4 * power; }
       if (power === 1 && note % 2) petals();
-      if (note % 8 === 0) sounds.giggle(0.6);
-      if (note % song.length === 0 && giant.standing) {
-        // the song is over: that is the end of the party, or a figure of the dance and once more from the start
-        if (note > GROWS && kit.now() - stoodAt > ENOUGH) { over = true; done(); return; }
-        if (figure++ % 2) changeMitts(); else { giant.twirl = 1; sounds.wheee(); }
-      }
+      if (!giant.standing) return;
+      // the song is over, and everybody has had enough
+      if (note % song.length === 0 && note > GROWS && kit.now() - stoodAt > ENOUGH) { over = true; done(); return; }
+      if (note >= figureAt) { figureAt = note + FIGURE; sounds.giggle(0.6); figures[figure++ % figures.length](); }
     };
     world.setMode({
       answers: () => true,
@@ -128,9 +134,9 @@ export async function playFinale(world, cast, guests) {
         stamp(pt.x);
       },
       up() { giant.lookAt = null; },
+      turned() { traces.wipe(); },
       next: () => (over ? null : { tap: { x: world.L.cx + (robotSide ? 170 : -170), y: world.L.giant.G - 100 } }),
       tick(dt, now) {
-        if (world.L.p !== turned) { turned = world.L.p; traces.clear(); }
         if (over || !giant.standing || now - touchedAt < OWN_STAMP) return;
         touchedAt = now;
         if (own++ >= OWN_STAMPS) { over = true; done(); return; }
@@ -167,6 +173,7 @@ export async function playFinale(world, cast, guests) {
     kit.sfx('thud');
     world.scenery.leap(1);
     jumpOnMitts();
+    frogHop = travellingFrog();
     talk.task(LINES.stamp, { stillTrue: () => !over });
     kit.after(PARTY, () => { if (!over) { over = true; done(); } });
     await finished;
@@ -198,8 +205,10 @@ export async function playFinale(world, cast, guests) {
       Object.assign(s, { i: 1 - s.i, t: 0, roll: s.i ? -360 : 360, from: { x: s.g.x, y: s.g.y, k: s.g.k } });
       sounds.voice(s.g.who);
     });
-    riding = kit.frame((ms, now) => {
-      const giant = world.giant;
+    riding = world.paint((ms, now) => {
+      const { giant, L } = world;
+      // the higher one flies as high as the picture allows, the other one well below him
+      const high = clamp(Math.min(giant.mittAt(0).y, giant.mittAt(1).y) - L.view.y - 200, 90, 210);
       for (const s of seats) {
         s.t = Math.min(1, s.t + ms / (s.roll ? 760 : 520));
         const m = giant.mittAt(s.i), g = s.g, big = (g.who === 'hare' ? 0.36 : 0.42) * (world.L.p ? 1 : 0.9);
@@ -207,7 +216,7 @@ export async function playFinale(world, cast, guests) {
         g.k = lerp(s.from.k, big, s.t);
         const y = m.y - up - g.SIT * g.k;
         g.x = lerp(s.from.x, m.x, s.t);
-        g.y = lerp(s.from.y, y, s.t) - Math.sin(Math.PI * s.t) * (s.roll > 0 ? 210 : 130);
+        g.y = lerp(s.from.y, y, s.t) - Math.sin(Math.PI * s.t) * (s.roll > 0 ? high : high * 0.5);
         g.rot = (s.i ? 1 : -1) * 4 + s.roll * smooth(s.t) + Math.sin(now / 260) * 5;
         const a = (g.rot * Math.PI) / 180;
         g.feet = { x: g.x - Math.sin(a) * g.SIT * g.k, y: g.y + Math.cos(a) * g.SIT * g.k, rot: g.rot };
@@ -215,6 +224,33 @@ export async function playFinale(world, cast, guests) {
         g.wave = 0.7;
       }
     });
+  }
+
+  // The frog leaps from the giant's lily on to the bear's head, from there to the centipede, and home again.
+  function travellingFrog() {
+    const { giant } = world;
+    const onHead = g => { const h = g.headTop(), high = g.thing ? TOP[g.thing] - ON_HEAD[g.thing] - 30 : 0; return { x: h.x, y: h.y - (high + 6) * g.k, k: 0.62 }; };
+    const seats = [() => giant.frogSeat(), () => onHead(guests.bear), () => onHead(guests.ped)];
+    const s = kit.stage.add(frog(), { parent: world.layers.top, scale: 0 });
+    let at = 0, t = 1, from = null, landed = null;
+    const stop = world.paint(ms => {
+      show(s.el, at > 0 || t < 1);
+      giant.hasFrog = !at && t === 1 && !landed;
+      if (giant.hasFrog) return;
+      const was = t, to = seats[at]();
+      t = Math.min(1, t + ms / 700);
+      s.set(t < 1
+        ? { x: lerp(from.x, to.x, t), y: Math.max(world.L.view.y + 60, lerp(from.y, to.y, t) - Math.sin(Math.PI * t) * 200), scale: lerp(from.k, to.k, t), rot: 360 * t * Math.sign(to.x - from.x) }
+        : { x: to.x, y: to.y, scale: to.k, rot: 0 });
+      if (was < 1 && t === 1) { sounds.blup(1.4); landed?.(); landed = null; }
+    });
+    const go = n => { from = seats[at](); at = n; t = 0; sounds.quaak(1.1); };
+    return {
+      next() { if (t === 1) go((at + 1) % seats.length); },
+      // back on the lily, before the big jump
+      home: () => new Promise(done => { if (at) { landed = done; go(0); } else done(); }),
+      remove() { stop(); s.remove(); },
+    };
   }
 
   // --- 5. one last jump, and a puddle again ---
@@ -234,7 +270,9 @@ export async function playFinale(world, cast, guests) {
     world.scenery.day(5);
     world.scenery.leap(1.2);
     for (const [, r] of world.resting) { r.hop = 1; r.high = 1.6; }
+    const frogBack = frogHop.home();
     await kit.tween(520, k => { giant.crouch = 0.16 * Math.sin(k * Math.PI * 0.5); giant.arms = 1 - 0.7 * k; }, 'linear');
+    await frogBack;
     kit.sfx('boing', { pitch: 0.7 });
     sounds.wheee();
     giant.flying = true;
@@ -246,6 +284,7 @@ export async function playFinale(world, cast, guests) {
       giant.y = k * (world.L.giant.G - world.L.view.y + 260);
       shadow.set({ x: world.L.cx, y: world.L.S, scale: 0.9 * (1 - k) });
     }, 'in');
+    frogHop.remove();
     giant.remove();
     world.giant = null;
     mud.lookAt = null;
@@ -276,7 +315,7 @@ export async function playFinale(world, cast, guests) {
     kit.after(800, () => {
       sounds.quaak(0.9);
       let t = 0;
-      kit.frame((ms, now) => {
+      world.paint((ms, now) => {
         t = Math.min(1, t + ms / 420);
         const p = feet[0].place(world.L), a = ((feet[0].rot - 6) * Math.PI) / 180, h = 282 * p.k;
         seat.set({ x: p.x + Math.sin(a) * h, y: p.y - Math.cos(a) * h - Math.sin(Math.PI * t) * 160 + Math.sin(now / 420) * 2, scale: 0.6 * t, rot: feet[0].rot });

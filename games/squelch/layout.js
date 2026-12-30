@@ -17,7 +17,7 @@ export function layoutFor(stage) {
   const p = stage.portrait;
   const { view } = stage;
   const bottom = view.y + view.h;
-  const f = clamp(bottom - 60, 1178, 1340);
+  const f = clamp(bottom - 60, 1178, 1375);
   const q = clamp((f - 1020) / 320, 0.6, 1);      // the guests in front shrink on a stubby tablet
   const L = p
     ? { p, cx: 400, S: 920, rx: 372, ry: 84, bank: 860, front: 1004, D: 370, s0: 955, eye: 225, eyeR: 72, eyeUp: 46,
@@ -34,7 +34,7 @@ export function layoutFor(stage) {
   // feet and size on the grass
   const at = (x, y, k) => ({ x, y, k });
   L.grass = p
-    ? { stork: at(150, f, 0.66 * q), hare: at(655, f, 0.6 * q), ped: at(395, Math.min(f + 40, bottom - 22), 0.5 * q), bear: at(150, f, 0.52 * q) }
+    ? { stork: at(150, f, 0.6 * q), hare: at(655, f, 0.6 * q), ped: at(395, Math.min(f + 40, bottom - 22), 0.5 * q), bear: at(150, f, 0.52 * q) }
     : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(232, 594, 0.4), bear: at(148, 660, 0.5) };
   L.gift = p
     ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
@@ -44,9 +44,9 @@ export function layoutFor(stage) {
   L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
   L.arms = p ? { x: 158, up: 14, k: 0.66 } : { x: 160, up: 8, k: 0.52 };
   L.hugArms = p ? { x: 160, up: 24, k: 0.8 } : { x: 160, up: 16, k: 0.6 };
-  // the puddle on its feet; on a phone held sideways it is a little smaller, so that the frog on its hat never leaves the picture
-  const tall = clamp(575 - view.y, 575, 640), part = tall / 640;
-  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, wild: lerp(20, 90, clamp((tall - 575) / 65)) };
+  // the puddle on its feet: the frog on its hat sits below the stars, and has room above it to be thrown up by a stamp
+  const tall = clamp(575 - view.y, 575, 595), part = tall / 640;
+  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, up: 0.32, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, up: 0.37, wild: lerp(20, 90, clamp(-view.y / 65)) };
   L.dance = p
     ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
     : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };

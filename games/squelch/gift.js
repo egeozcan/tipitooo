@@ -26,7 +26,7 @@ export async function giveBoots(world, kind, guests, feet) {
   mud.mood = 'up';
   mud.width = 1.05;
 
-  const up = kit.frame(ms => {
+  const up = world.paint(ms => {
     off = Math.min(1, off + ms / 450);
     bear.wave = 1;
     bear.mood = 'happy';

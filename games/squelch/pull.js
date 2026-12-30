@@ -13,6 +13,7 @@ const GENTLE = 0.5;       // of a bud under a slow hand, and its flowers get fac
 const JERK = 0.3;         // letting go of a sock that is at its end lets the feet slip a step
 const FREE_PACE = 2.5;
 const SQUEEZE = 1.1, STEP = 0.3, STEPS = 3;
+const PATIENCE = 3.2;     // seconds; after that the Mud gives in to a hand that never rests, at half the speed
 const MOVING = 6, REST = 0.15;     // units up that count as pulling, and how long until they are forgotten
 const LEAP = 0.15, LEAP_PACE = 0.75;
 const LETS_GO = 0.1;      // before the very top the lip gives the rest
@@ -46,7 +47,7 @@ export class Puller {
   get long() { return clamp((this.x - SHORT) / (SOCK - SHORT)); }
   get loose() { return clamp(this.trouble / this.slip); }      // how far the feet are out of the boots
   get inHug() { return this.hugged < this.hugs.length && this.r >= this.hugs[this.hugged]; }
-  get tight() { return this.inHug && (this.squeeze < SQUEEZE || !this.resting); }
+  get tight() { return this.inHug && this.squeeze < (this.resting ? SQUEEZE : PATIENCE); }
   get resting() { return !this.held || this.upwards < MOVING; }
   get steps() { return this.inHug ? Math.min(STEPS, Math.ceil(this.rest / STEP)) : 0; }
   get shaking() { return !this.away && !this.done && (this.tight || (!this.inHug && this.x >= SOCK - 1e-3)); }
@@ -126,9 +127,9 @@ export class Puller {
     this.trouble = 0;
     this.squeeze += q;
     this.tended ||= this.held;
-    if (this.squeeze < SQUEEZE || !this.resting) return;
+    if (this.tight) return;
     const steps = this.steps;
-    this.rest += q;
+    this.rest += this.resting ? q : q / 2;
     if (this.steps > steps) on.step?.(this.steps);
     if (this.rest < STEP * STEPS) return;
     this.hugged++;

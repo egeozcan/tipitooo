@@ -27,7 +27,7 @@ export class Giant {
     this.lookAt = null;
     this.standing = false;
     this.alive = true;
-    this.hasFrog = world.mud.frogHome;
+    this.hasFrog = world.mud.frogHome;      // sits on the lily; false while it is visiting somebody
     this.clipId = freshId();
     kit.stage.defs(`<clipPath id="${this.clipId}"><rect class="squelch-water" x="-1500" y="-9000" width="4200" height="9000"/></clipPath>`);
     this.water = layers.wood.el.ownerSVGElement.querySelector(`#${this.clipId} rect`);
@@ -63,7 +63,6 @@ export class Giant {
       `<g class="cap">${at(-4, top + 2, `${lily()}<g class="rider"><g transform="translate(-8 -22) scale(.62)">${frog()}</g></g>`, 1.3 * k, 0)}</g></g>`);
     const all = c => this.s.findAll(`.${c}`);
     this.el = { body: this.s.find('.body'), pupils: all('pupil'), blinks: all('blink'), mouth: this.s.find('.mouth'), arms: all('arm').map(g => ({ g, dark: g.querySelector('.armDark'), base: g.querySelector('.armBase'), hand: g.querySelector('.hand') })), legs: all('leg').map(g => ({ g, dark: g.querySelector('.thighDark'), base: g.querySelector('.thigh'), sole: g.querySelector('.sole') })), flowers: all('flower'), faces: all('flowerFace'), hush: all('hush'), song: all('song'), cap: this.s.find('.cap'), rider: this.s.find('.rider') };
-    show(this.el.rider, this.hasFrog);
     const mw = 92 * k, y = top + h * 0.3, d = h * 0.15;
     this.el.mouth.innerHTML = `<g class="jaw"><path d="M${-mw} ${y}Q0 ${y + d * 0.14} ${mw} ${y}Q${mw * 0.8} ${y + d} 0 ${y + d}T${-mw} ${y}Z" fill="${C.ink.shade}" stroke="${MUD.lip}" stroke-width="${18 * k}" stroke-linejoin="round"/><path d="M${-mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 0.45} ${mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 1.06} ${-mw * 0.52} ${y + d * 0.78}Z" fill="${C.coral.light}"/></g>`;
     this.mouthY = y;
@@ -72,6 +71,7 @@ export class Giant {
 
   get ground() { return this.world.L.giant.G; }
   top() { return this.ground + this.sunk - this.y + this.dim.top; }
+  frogSeat() { return { x: this.world.L.cx + this.x, y: this.top() - 32 * this.dim.k, k: 0.8 * this.dim.k }; }
   mittAt(i) { return this.mitts?.[i] || { x: 0, y: 0 }; }
 
   // BOOM: the raised boot comes down, and it bounces towards the finger, higher the more power is in it.
@@ -125,7 +125,7 @@ export class Giant {
     this.mitts = [0, 1].map(i => {
       const s = i ? 1 : -1, a = this.arms, bob = Math.sin(now / 300 + i * 2) * 5 + this.beltKick * 16;
       const x0 = s * w * 0.74, y0 = top + h * 0.48;
-      const x1 = lerp(s * w * 0.95, s * w * L.giant.mitt, a), y1 = lerp(top + h * 0.66, top + h * 0.32, a) - bob * a;
+      const x1 = lerp(s * w * 0.95, s * w * L.giant.mitt, a), y1 = lerp(top + h * 0.66, top + h * L.giant.up, a) - bob * a;
       const d = `M${f1(x0)} ${f1(y0)}C${f1(lerp(s * w * 1.1, s * w * 1.2, a))} ${f1(y0)} ${f1(lerp(s * w * 1.1, s * w * (L.giant.mitt + 0.05), a))} ${f1(y1 + h * 0.08)} ${f1(x1)} ${f1(y1)}`;
       const el = this.el.arms[i];
       put(el.dark, 'd', d);
@@ -153,6 +153,7 @@ export class Giant {
     this.el.hush.forEach(e => show(e, !loud));
     this.el.song.forEach(e => show(e, loud));
     move(this.el.cap, 0, -this.beltKick * 14, Math.sin(now / 700) * 2);
+    show(this.el.rider, this.hasFrog);
     move(this.el.rider, 0, -Math.sin(Math.PI * this.beltKick) * 26);
   }
   remove() { this.alive = false; this.s.remove(); }

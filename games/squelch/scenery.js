@@ -1,5 +1,6 @@
 // The wood: sky, three rows of trees, grass, ferns. Paler and greyer than anything that can be pulled.
 import { art, color as C } from './house.js';
+import { clamp, smooth } from './layout.js';
 import { at, move } from './shapes.js';
 
 const FAR = [-1240, -980, -700, -460, -200, 40, 300, 560, 820, 1080, 1340, 1600, 1860, 2120, 2380];
@@ -15,6 +16,7 @@ const DAY = [
   ['#8E95D4', '#F8BFC0', '#5F52B4', 0.26],      // dusk
   ['#3E4390', '#9C90D2', '#2A2C78', 0.5],       // night
 ];
+const PERCH = 34;                 // where on its tree the robin sits
 const SUNSETS = ['#FFD2A6', '#FFC2BC', '#FFE08F'];      // another one for each play
 
 export function createScenery(world) {
@@ -56,7 +58,7 @@ export function createScenery(world) {
   let clouds = [], perches = [], bird = null;
 
   const tree = (x, foot, w, h, k) => {
-    trees.push({ x, foot, w, h, near: k < 0.6, shake: 0, jump: 0, vy: 0 });
+    trees.push({ x, foot, w, h, near: k < 0.6, shake: 0, jump: 0, vy: 0, turn: 1, high: 0 });
     return `<g class="tree">${at(0, -h / 2, art.tree({ w, h, color: pale(k), trunk }))}</g>`;
   };
 
@@ -76,8 +78,9 @@ export function createScenery(world) {
     sky.findAll('.cloud').forEach((el, i) => { clouds[i].el = el; });
     const els = world.layers.wood.findAll('.tree');
     trees.forEach((t, i) => { t.el = els[i]; });
-    // the robin sits on the paler trees, between the guests and the edge
-    perches = trees.filter(t => !t.near && t.h < 500 && t.x > (L.p ? 40 : 100) && t.x < (L.p ? 760 : 1100));
+    // the robin sits on the paler trees, between the guests and the edge, never behind the head of whoever is stuck;
+    // on a narrow screen the nearer trees have to help out
+    perches = trees.filter(t => (L.p || !t.near) && t.h < 560 && Math.abs(t.x + PERCH - L.cx) > (L.p ? 180 : 200) && t.x >= (L.p ? 40 : 100) && t.x < (L.p ? 720 : 1100));
     bird = { el: world.layers.wood.find('.bird'), wing: world.layers.wood.find('.wing'), on: bird ? bird.on % perches.length : 0, t: 1, x: 0, y: 0, from: null };
     const prints = L.p
       ? [[270, 1400, 14, 1.2], [390, 1300, 8, 1.05], [320, 1205, 12, 0.92], [425, 1128, 4, 0.8], [365, 1066, 8, 0.68]]
@@ -112,6 +115,11 @@ export function createScenery(world) {
     set zoom(k) { zoom = k; place(); },
     // Every tree jumps, or only those within reach of the middle. Who is in the air comes down first.
     leap(strength = 1, reach = 9999) { for (const t of trees) if (t.jump > -12 && Math.abs(t.x - world.L.cx) < reach) t.vy = -kit.rand(420, 620) * strength; },
+    // The wood turns a cartwheel, one tree after the other from left to right.
+    cartwheel() {
+      const xs = trees.map(t => t.x), from = Math.min(...xs), all = Math.max(...xs) - from;
+      for (const t of trees) t.turn = (from - t.x) / all;
+    },
     tick(dt, now) {
       for (const t of trees) {
         if (t.vy || t.jump) {
@@ -121,7 +129,17 @@ export function createScenery(world) {
         }
         t.shake = Math.max(0, t.shake - dt * 1.6);
         const sway = t.near ? Math.sin(now / 1700 + t.x) * 0.7 : 0;
-        move(t.el, t.x, t.foot + t.jump, sway + Math.sin(now / 45) * 5 * t.shake, 1);
+        const rot = sway + Math.sin(now / 45) * 5 * t.shake;
+        if (t.turn < 1) {
+          // round its own middle
+          t.turn = Math.min(1, t.turn + dt / 0.95);
+          const k = clamp(t.turn), a = smooth(k) * 2 * Math.PI, mid = t.h / 2;
+          t.high = Math.sin(Math.PI * k) * 190;
+          move(t.el, t.x - Math.sin(a) * mid, t.foot + t.jump - t.high - mid + Math.cos(a) * mid, rot + (a * 180) / Math.PI, 1);
+        } else {
+          t.high = 0;
+          move(t.el, t.x, t.foot + t.jump, rot, 1);
+        }
       }
       for (const c of clouds) {
         c.squeeze = Math.max(0, c.squeeze - dt * 1.5);
@@ -174,9 +192,9 @@ export function createScenery(world) {
     kit.after(130, () => kit.sfx('squeak', { pitch: 2, vol: 0.4 }));
   }
   function flutter(dt, now) {
-    const t = perches[bird.on], sit = { x: t.x + 34, y: t.foot - t.h + t.jump * 1.4 + 6 };
+    const t = perches[bird.on], sit = { x: t.x + PERCH, y: t.foot - t.h + t.jump * 1.4 - t.high + 6 };
     bird.t = Math.min(1, bird.t + dt / 1.1);
-    const k = bird.t, air = k < 1 || t.jump < -4;
+    const k = bird.t, air = k < 1 || t.jump < -4 || t.high > 4;
     const at = k < 1 ? { x: bird.from.x + (sit.x - bird.from.x) * k, y: bird.from.y + (sit.y - bird.from.y) * k - Math.sin(Math.PI * k) * 110 } : sit;
     const side = k < 1 ? Math.sign(at.x - bird.x) || 1 : at.x > world.L.cx ? -1 : 1;
     Object.assign(bird, at);

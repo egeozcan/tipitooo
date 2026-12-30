@@ -41,7 +41,7 @@ export function createMud(world) {
     trembling: false,
   };
   let tune = 0, noteAt = 0;
-  const now = { song: 0, huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, bud: 0, frogHop: 0 };
+  const now = { song: 0, sway: 0, glee: 0, tilt: 0, huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, bud: 0, frogHop: 0 };
   let flowers = [], t = 0;
 
   const eyeSprites = [-1, 1].map(() => kit.stage.add('', { parent: layers.eyes }));
@@ -86,6 +86,7 @@ export function createMud(world) {
       pair = Array.from({ length: PAIRS }, (_, i) => i).find(i => !mud.singers[i]);
       if (!slow || pair === undefined) return;
     } else mud.open++;
+    if (slow && !mud.singers.some(Boolean)) delight();
     mud.singers[pair] = !!slow;
     mud.growing = now.bud = 0;
     world.sounds.flowers(pair, slow);
@@ -100,10 +101,21 @@ export function createMud(world) {
     }
   };
 
-  // While the hand is slow, every flower with a face sings along.
+  // The first flowers of a slow hand: the whole Mud rocks for joy, and sparks run round the rim from both ends to the middle.
+  function delight() {
+    now.glee = 1;
+    world.sounds.aah(200);
+    mud.bounceLily(0.8);
+    for (const f of flowers) kit.after(60 + f.pair * 90, () => { kit.sparkle(f.x, f.y, { color: '#FFE08A', n: 4 }); if (f.pair % 2) world.sounds.flower(f.pair); });
+  }
+
+  // While the hand is slow, the Mud rocks to and fro, and every flower with a face sings along.
   function sing(dt) {
     const on = mud.singing && mud.singers.some(Boolean);
     now.song = ease(now.song, on ? 1 : 0, dt, 120);
+    now.glee = Math.max(0, now.glee - dt / 2.6);
+    now.sway = ease(now.sway, Math.max(mud.singing ? 0.55 : 0, Math.min(1, now.glee * 2)), dt, 200);
+    now.tilt = Math.sin(t * 5) * 0.035 * now.sway;
     noteAt -= dt;
     if (on && noteAt <= 0) { noteAt = 0.34; world.sounds.choir(tune++, mud.singers.filter(Boolean).length); }
   }
@@ -136,13 +148,13 @@ export function createMud(world) {
     now.lilyUp = Math.min(0, now.lilyUp + now.lilyV * dt);
     if (now.lilyUp === 0) now.lilyV = 0;
     now.frogHop = Math.max(0, now.frogHop - dt * 2.6);
+    sing(dt);
     drawEyes(L, dt);
     drawLip(L);
     drawArms(L, dt);
-    sing(dt);
     drawFlowers(L, dt);
     const s = mud.shown;
-    layers.puddle.set({ x: L.cx, y: L.S + (1 - s) * 40, scale: Math.max(0.001, s) });
+    layers.puddle.set({ x: L.cx, y: L.S + (1 - s) * 40, scale: Math.max(0.001, s), rot: now.tilt * 57.3 });
     show(layers.puddle.el, s > 0.02);
     show(layers.lip.el, s > 0.2);
     show(layers.lipBack.el, s > 0.2);
@@ -162,7 +174,7 @@ export function createMud(world) {
     const target = mud.lookAt;
     for (const i of [0, 1]) {
       const side = i ? 1 : -1, s = eyeSprites[i], e = els.eyes[i];
-      const x = L.cx + side * dx, y = L.S - up + breath * (i ? 1 : -1) * 0.5 + now.jig * side * 9 + (mud.trembling ? Math.sin(t * 60 + i) * 2.5 : 0);
+      const x = L.cx + side * dx + now.tilt * 420, y = L.S - up + side * dx * now.tilt + breath * (i ? 1 : -1) * 0.5 + now.jig * side * 9 + (mud.trembling ? Math.sin(t * 60 + i) * 2.5 : 0);
       const sq = 1 + now.jig * 0.05;
       s.x = x;
       s.y = y;
@@ -294,7 +306,7 @@ export function createMud(world) {
       } else f.size = 0;
       show(f.bud, next);
       show(f.bloom, open);
-      const nod = Math.sin(t * 1.8 + f.x / 90) * 4;
+      const nod = Math.sin(t * 1.8 + f.x / 90) * 4, y = f.y + now.jig * 5 + (f.x - L.cx) * now.tilt;
       if (next) move(f.bud, 0, 0, nod, (0.42 + 1.05 * now.bud) * (now.bud > 0.8 ? 1 + 0.06 * Math.sin(t * 30) : 1));
       if (open) move(f.bloom, 0, 0, f.turn + nod, Math.max(0.05, f.size));
       const faced = open && !!mud.singers[f.pair];
@@ -304,10 +316,10 @@ export function createMud(world) {
         show(f.hush, !mouth);
         show(f.song, mouth);
         const beat = Math.abs(Math.sin(t * 9.24 + f.pair)) * Math.max(now.song, f.spin);
-        move(f.face, f.x, f.y + now.jig * 5 - 7 * beat, Math.sin(t * 4.6 + f.pair) * 12 * now.song, Math.max(0.05, f.size) * (1 + 0.1 * beat));
+        move(f.face, f.x, y - 7 * beat, Math.sin(t * 4.6 + f.pair) * 12 * now.song, Math.max(0.05, f.size) * (1 + 0.1 * beat));
         if (now.song > 0.02) move(f.bloom, 0, 0, f.turn + nod + Math.sin(t * 4.6 + f.pair) * 14 * now.song, Math.max(0.05, f.size) * (1 + 0.08 * beat));
       }
-      put(f.el, 'transform', `translate(${f1(f.x)} ${f1(f.y + now.jig * 5)})`);
+      put(f.el, 'transform', `translate(${f1(f.x)} ${f1(y)})`);
     }
   }
   return mud;

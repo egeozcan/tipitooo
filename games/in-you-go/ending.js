@@ -1,0 +1,181 @@
+// The small guest, the flight up to the sky, and the light. Whoever gets into the light goes through it.
+import { LINES } from './lines.js';
+import { drop } from './state.js';
+
+const CREEP = 8000;
+
+export function makeEnding(world) {
+  const { kit, layout, sound, street, moves, pose, input, day } = world, { dolls } = world;
+
+  // Nobody asks for anything: the child can knock on the full doll while the small guest comes creeping round the corner.
+  async function smallGuest() {
+    const s = world.add('S', day.small, layout.enter());
+    const from = { x: layout.enter().x };
+    let gone = 0, there = false;
+    s.creeping = true;
+    world.phase = 'play';
+    kit.instruction(LINES.small[day.small], { silent: true });
+    world.ready = () => there || gone > 2600;
+    const walk = kit.frame(dt => {
+      if (there) { s.creeping = false; return walk(); }
+      if (s === world.held?.doll || s.host || s.flight || world.feet?.who === 'S' || !world.outside().includes('S')) { there = true; return; }
+      gone += dt;
+      const k = Math.min(1, gone / CREEP), to = layout.home('S');
+      from.x = layout.enter().x;
+      // The snail stretches and pulls; the mouse runs, stops and listens.
+      const step = day.small === 'snail' ? k + Math.sin(gone / 240) * 0.006 : Math.min(1, (Math.floor(k * 6) + Math.min(1, (k * 6 % 1) * 2.4)) / 6);
+      const wave = Math.sin(gone / 240);
+      s.set({ x: from.x + (to.x - from.x) * step, y: to.y, ...(day.small === 'snail' ? { sx: 1 + wave * 0.06, sy: 1 - wave * 0.05 } : { sx: 1, sy: 1 }) });
+      if (k === 1) { there = true; s.set({ sx: 1, sy: 1 }); }
+    });
+    kit.every(day.small === 'snail' ? 700 : 1330, () => { if (!there) (day.small === 'snail' ? sound.squeak(0.6, 0.35) : kit.sfx('squeak', { vol: 0.35 })); });
+    let told = false;
+    kit.frame(() => { if (there && !told && world.outside().includes('S') && !world.busy) { told = true; kit.instruction(LINES.small[day.small]); } });
+
+    // The big flight happens with the drop itself, so the moves get their own version of it.
+    let up;
+    world.flight = d => (up = bump(d));
+    await world.until(() => !world.outside().includes('S'));
+    await world.until(() => up);
+    world.ready = () => true;
+    s.set({ sx: 1, sy: 1 });
+    await up;
+  }
+
+  // Pip shoots up and bumps his head on the sky. There he sticks, flat and astonished; then he drops to his place.
+  async function bump(p) {
+    input.letGo();
+    world.phase = 'scene';
+    const mark = () => layout.mark();
+    sound.fweee(900, 1, 1.3);
+    sound.cuckoo('P', { octave: 1.12, delay: 150 });
+    await moves.fly(p, mark, 1000, { turns: 3, height: 0, ease: 'out', face: { mouth: 'open' }, land: false });
+    p.flight = { face: { mouth: 'o', eyes: { look: [0, -1] } } };
+    p.set({ x: mark().x, y: mark().y, sx: 1.08, sy: 0.84 });
+    p.shaded = false;
+    street.wake(120);
+    street.tok(mark().x);
+    sound.bonk();
+    kit.ring(mark().x, mark().y - 60, { color: kit.color.sun.light });
+    await kit.wait(320);
+    street.mark();
+    p.set({ sx: 1, sy: 1 });
+    await moves.fly(p, () => layout.home('P'), 650, { height: -30, ease: 'in', face: { mouth: 'o' } });
+    sound.flump();
+    kit.puff(p.p.x, p.p.y, { n: 7 });
+    p.leaving = false;
+    p.calm = true;
+  }
+
+  // One second for one thing: his picture in the paint. Then the sky answers, and this time it stays open a crack.
+  async function light() {
+    const { G, S, P } = dolls;
+    world.lookUp(2600, layout.mark());
+    const gape = { mouth: 'o' };
+    for (const d of [G, S, P]) d.told = null;
+    const m = layout.mark();
+    for (const d of [G, S, P]) world.face(d, { ...gape, eyes: { look: [Math.sign(m.x - d.mid().x) * 0.7, -0.8] } }, 1500);
+    await kit.wait(1000);
+    sound.skyTok(1.2);
+    world.warm = true;
+    street.open(560);
+    await kit.wait(330);
+    sound.greatCuckoo();
+    for (const d of [G, S, P]) world.face(d, { mouth: 'open', eyes: { look: [0, -1] } }, 900);
+    await kit.wait(750);
+    P.calm = false;
+    kit.instruction(LINES.push);
+    world.rules = rules();
+    world.phase = 'light';
+    const flyer = await new Promise(done => { world.through = done; });
+    world.phase = 'scene';
+    input.letGo();
+    return flyer;
+  }
+
+  function rules() {
+    const { G, S, P } = dolls;
+    let tries = 0, taken = false, pushing = false;
+    const seat = S.host;
+    // S stands in the seat of the open cake, as a figure of his own.
+    const sitDown = async () => {
+      if (taken) return;
+      const top = () => { const b = seat.base(); return { x: b.x, y: b.y + seat.jy + 36 }; };
+      if (await moves.fly(S, top, 320, { height: 30, land: false, face: { mouth: 'open' } }) && !taken) {
+        S.sitIn(seat).set({ depth: 36 });
+        S.shaded = true;
+        S.squashDown(0.12);
+        sound.plop(1.2);
+      }
+    };
+    async function into(d) {
+      if (taken) return;
+      taken = true;
+      input.release();
+      if (d.host) d.leave();
+      world.streetEl.append(d.el);
+      sound.fweee(620, 1, 1.4);
+      sound.cuckoo(d.who, { octave: 1.12 });
+      const x = d.p.x;
+      kit.after(200, () => { kit.sparkle(d.p.x, layout.rimY(d.p.x) + 20, { color: kit.color.sun.light, n: 14 }); });
+      await moves.fly(d, () => ({ x: x + 10, y: -360 }), 520, { height: 0, ease: 'in', turns: d === P ? 1 : 0, face: { mouth: 'open' }, land: false });
+      d.shaded = false;
+      world.through(d);
+    }
+    return {
+      // Pip gives the push: the same move as before, now on purpose.
+      push(from = P) {
+        if (taken || pushing) return;
+        const res = drop(world.inside, 'P', 'G');
+        if (S.host !== seat) { S.flight = null; S.sitIn(seat).set({ depth: 36 }); }
+        world.inside = res.inside;
+        world.feet = null;
+        pushing = true;
+        world.enqueue(() => moves.goIn(from, res, { stay: true, flyOut: d => into(d) }));
+      },
+      extra: () => (S.host && !taken && !pushing ? [S] : []),
+      lift(d) { if (d === S && S.host) S.leave(); },
+      rim(d) { into(d); },
+      knock() {
+        sound.tok(1);
+        for (const [i, d] of [G, seat, S].entries()) kit.after(i * 90, () => { if (!taken) { d.squashDown(0.08, 260); sound.sing(d.who, { ms: 160, vol: 0.8 }); } });
+      },
+      drop(d, over) {
+        if (taken) return;
+        if (d === S) return sitDown();
+        if (over) return this.push(d);
+        moves.hopHome(d);
+      },
+      tap(d) {
+        if (taken || world.busy || d.flight) return d.wobble();
+        if (d === S) {
+          if (!S.host) return sitDown();
+          tries++;
+          if (tries >= 3) return into(S);
+          sound.fweee(180, 1 + tries * 0.2, 0.7);
+          S.kick('leap', 520, k => ({ y: -4 * k * (1 - k) * (tries === 1 ? 60 : 105) }));
+          if (tries === 1) kit.after(700, () => { if (!world.held && !taken) kit.showHint(); });
+          return;
+        }
+        this.jump(d);
+      },
+      // Pip jumps at Auntie Pom as ever; the third jump tips him in.
+      jump(d) {
+        const at = (world.feet ||= { who: 'P', tries: 0, from: d.p.x });
+        if (++at.tries >= 3) return this.push(d);
+        const up = at.tries === 1 ? 105 : 190;
+        world.enqueue(async () => {
+          const foot = () => layout.feet(at.from);
+          if (at.tries === 1) await moves.fly(d, foot, 300, { height: 40, face: { mouth: 'open' } });
+          if (world.held?.doll === d) return;
+          sound.fweee(180, 0.9 + at.tries * 0.2, 0.7);
+          if (await moves.fly(d, foot, 460, { height: up, face: { mouth: 'open', eyes: { look: [0, -1] } } })) sound.squeak(1.2);
+          await kit.wait(100);
+          if (at.tries === 1) kit.after(100, () => { if (!world.held && !taken && !world.busy) kit.showHint(); });
+        });
+      },
+    };
+  }
+
+  return { smallGuest, light };
+}

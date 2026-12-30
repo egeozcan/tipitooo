@@ -25,8 +25,9 @@ export class Being extends Actor {
     this.bodyEl = this.g.querySelector('.body');
     const noodles = this.g.querySelector('.noodles');
     const dark = kit.mix(c.shade, kit.color.ink.base, 0.28);
+    const many = data.body.length + data.marks.length > 3 || data.body.reduce((n, s) => n + s.p.length, 0) > 200;
     this.noodles = [...data.body.map(s => [s, data.wool, data.w]), ...data.marks.map(s => [s, false, 28])]
-      .map(([s, wool, wide]) => ({ p: s.p, n: makeNoodle(noodles, s.p, c, wide, { wool, dark, r: s.r }) }));
+      .map(([s, wool, wide]) => ({ p: s.p, n: makeNoodle(noodles, s.p, c, wide, { wool, dark, r: s.r, chunk: many ? 24 : undefined }) }));
     const r = clamp(data.w * 0.5, 25, 40), marks = data.marks.some(m => m.p.length > 1);
     this.faceAt = data.dots.length ? [0, 0] : [data.head[0], data.head[1] - (data.wool ? 6 : data.w * 0.42)];
     this.faceEl = null;

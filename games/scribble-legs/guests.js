@@ -115,6 +115,7 @@ export async function sausageRound(w, { ends }) {
   });
   function leave() {
     asking = false;
+    w.move = freely(w);
     guest.legs.forEach(l => l.putFoot());
     guest.stare = null;
     guest.bounce(5);
@@ -345,6 +346,7 @@ export async function baldyRound(w, { how }) {
   });
   function off() {
     asking = false;
+    w.move = freely(w);
     turn.stop();
     w.catches = 0;
     w.drawOver(false);

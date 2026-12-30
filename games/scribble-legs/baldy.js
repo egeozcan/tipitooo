@@ -43,7 +43,7 @@ export class Baldy extends Actor {
   grow(stroke, colour) {
     const h = { ...seatHair(stroke, (x, y) => this.at(x, y)), colour };
     this.hairs.push(h);
-    if (this.hairs.length > 12) this.hairs.shift().el.remove();
+    if (this.hairs.length > 8) this.hairs.shift().el.remove();
     this.hairHost.insertAdjacentHTML('beforeend', `<g>${hairSvg(this.kit, h)}</g>`);
     h.el = this.hairHost.lastElementChild;
     h.root = h.p.reduce((a, q) => (Math.hypot(q[0], q[1] + 330) < Math.hypot(a[0], a[1] + 330) ? q : a));

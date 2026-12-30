@@ -20,7 +20,7 @@ export async function finale(w) {
   const { kit, oskar, lines, sea } = w;
   const colours = chooseColours(w);
   const G = () => w.L().big;
-  w.move = () => ((w.mine.strokes.length && w.quiet < 3000) || w.drawing ? null : { path: w.guide() });
+  w.move = () => ((w.mine.strokes.length && w.quiet < 2000) || w.drawing ? null : { path: w.guide() });
   let place = () => {};
   w.use({ lifted: () => w.mine.stir(), relay: () => place() });
 
@@ -107,7 +107,7 @@ export async function finale(w) {
     fresh = true;
     wave.test();
   };
-  await new Promise(done => { wave.roll({ onPass() { wetFeet(); w.gap.wait(450).then(done); } }); });
+  await new Promise(done => { wave.roll({ onPass() { wetFeet(); w.gap.wait(320).then(done); } }); });
   kit.instruction(lines.wet, { queue: kit.talking });
   w.drawOver(true);
   asking = true;
@@ -149,9 +149,9 @@ export async function finale(w) {
   if (!w.drawing) oskar.pose('bliss', 260);
   oskar.bounce(5);
   big.stare = [-0.2, 0.6];
-  await w.gap.wait(900);
+  await w.gap.wait(300);
   joy = false;
-  await w.gap.wait(450);
+  await w.gap.wait(1050);
   wave.remove();
   await parade(w, big);
 }

@@ -25,7 +25,7 @@ export function seatHair(stroke, at) {
   return { p: p.map(q => [q[0] + dx, q[1] + dy]), r, dx, dy };
 }
 
-export const hairSvg = (kit, h) => noodleSvg(h.p, kit.color[h.colour], HAIR, h.r ? { r: h.r } : {});
+export const hairSvg = (kit, h) => noodleSvg(h.p, kit.color[h.colour], HAIR, { ...(h.r ? { r: h.r } : {}), chunk: h.p.length > 60 ? 16 : undefined });
 
 // Three places on Oskar to hang it, in his own measure (250 tall).
 export function wearHair(kit, slots, hairs, how) {

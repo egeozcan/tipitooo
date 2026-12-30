@@ -35,7 +35,7 @@ export function makeWave(w, big) {
     },
     tick(dt) {
       if (!run || (w.drawing && !run.testing)) { sound?.set({ vol: run && w.drawing ? 0 : 0.02 }); return; }
-      run.t += dt * (run.hurry || (run.testing ? 1.2 : 1));
+      run.t += dt * (run.hurry || (run.testing ? 1.3 : 1));
       const k = Math.min(1, run.t / TIME), L = layout(kit), { view } = kit.stage;
       // Fast, slow in the middle, fast.
       const q = (k - 0.5) * 2, mid = big.x - L.seat.back + 110, far = view.x + view.w + 460, away = view.x - 460;

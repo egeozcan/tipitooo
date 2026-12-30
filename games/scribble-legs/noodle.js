@@ -14,9 +14,9 @@ function pieces(ps, size, overlap) {
 }
 
 // What to draw for these points: a list of [path data, colour, width, extra attributes].
-function plain(ps, c, w) {
+function plain(ps, c, w, chunk = CHUNK) {
   const out = [];
-  for (const [seg, longer] of pieces(ps, CHUNK, 2)) {
+  for (const [seg, longer] of pieces(ps, chunk, 2)) {
     out.push([path(seg), c.shade, w], [path(nudge(longer, -w * 0.045, -w * 0.06)), c.base, w * 0.86]);
   }
   out.push([path(nudge(ps, -w * 0.13, -w * 0.2)), c.light, w * 0.13, ` stroke-dasharray="${r1(w * 1.5)} ${r1(w * 0.9)}" opacity=".8"`]);
@@ -24,9 +24,9 @@ function plain(ps, c, w) {
 }
 
 // A dense scribble looks like a ball of wool: the child's own line lies over and under itself.
-function wool(ps, c, w, dark) {
+function wool(ps, c, w, dark, chunk = 7) {
   const out = [[path(ps), c.shade, w * 1.05]];
-  for (const [seg, longer] of pieces(ps, 7, 1)) {
+  for (const [seg, longer] of pieces(ps, chunk, 1)) {
     out.push([path(seg), dark, w * 0.52], [path(nudge(longer, -2, -3)), c.base, w * 0.38], [path(nudge(longer, -5, -7)), c.light, w * 0.09]);
   }
   return out;
@@ -37,7 +37,8 @@ export function ballSvg(r, c) {
     `<ellipse cx="${r1(-r * 0.36)}" cy="${r1(-r * 0.48)}" rx="${r1(r * 0.27)}" ry="${r1(r * 0.17)}" fill="${c.light}" transform="rotate(-30 ${r1(-r * 0.36)} ${r1(-r * 0.48)})"/>`;
 }
 
-const parts = (ps, c, w, o) => (o.wool ? wool(ps, c, w, o.dark) : plain(ps, c, w));
+// chunk: longer pieces are lighter, for somebody made of many lines.
+const parts = (ps, c, w, o) => (o.wool ? wool(ps, c, w, o.dark, o.chunk) : plain(ps, c, w, o.chunk));
 
 // Markup only, for things that never bend.
 export function noodleSvg(ps, c, w, o = {}) {

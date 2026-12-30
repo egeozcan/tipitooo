@@ -151,8 +151,10 @@ export class Guest {
     if (ears) move(ears, 0, 0, 0, 1, 0.3 + 0.95 * e);
     if (earL) { move(earL, 0, 0, lerp(-116, -9, e) + Math.sin(now / 900) * 3); move(earR, 0, 0, lerp(116, 13, e) - Math.sin(now / 800) * 3); }
     const w = this.wave * 26 + Math.sin(now / 700 + this.seed) * 3;
-    move(wingL, 0, 0, this.who === 'stork' ? -w : w);
-    move(wingR, 0, 0, -w);
+    // on the grass the stork folds her wings, or she would need the room of two
+    const fold = this.who === 'stork' ? clamp(-this.wave * 5) : 0, wide = 1 - 0.38 * fold;
+    move(wingL, 0, 0, this.who === 'stork' ? 74 * fold - w : w, wide);
+    move(wingR, 0, 0, 74 * fold - w, wide);
     move(head, 0, 0, Math.sin(now / 1100 + this.seed) * 1.6);
   }
 

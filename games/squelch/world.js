@@ -8,7 +8,7 @@ import { createSounds } from './sounds.js';
 import { createTalk } from './talk.js';
 
 // From the bottom to the top. 'back' is the grass behind the puddle, 'fore' the grass in front of it.
-const LAYERS = ['sky', 'wood', 'meadow', 'ground', 'back', 'puddle', 'eyes', 'lipBack', 'well', 'giant', 'arms', 'lip', 'wreath', 'air', 'fore', 'edge', 'top'];
+const LAYERS = ['sky', 'wood', 'meadow', 'ground', 'light', 'back', 'puddle', 'eyes', 'lipBack', 'well', 'giant', 'arms', 'lip', 'wreath', 'air', 'fore', 'edge', 'top'];
 const NOBODY = { next: () => null };
 
 export function createWorld(kit) {
@@ -102,6 +102,7 @@ export function createWorld(kit) {
     world.setSurface(world.L.S + 34);
     if (before !== world.L.p) {
       world.hand.lose();
+      world.drops.clear();
       for (const [guest] of world.resting) guest.live(world.L.p ? 'fore' : 'back');
       world.mode.turned?.(world.L);
     }

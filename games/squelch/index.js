@@ -21,6 +21,9 @@ export default async function start(kit) {
     kind: plays % 3,
     things: kit.shuffle(['cup', 'bucket', 'umbrella', 'bell']).slice(0, 3),
   };
+  world.scenery.evening(cast.kind);
+  // under an umbrella the tall centipede would reach out of the picture
+  if (cast.things[2] === 'umbrella') cast.things.reverse();
   const guests = await createRounds(world, cast).play();
   await playFinale(world, cast, guests);
   kit.save('plays', plays + 1);

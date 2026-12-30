@@ -186,7 +186,7 @@ export function createRounds(world, cast) {
     if (rider) hopHome(rider, guest);
     await sail(guest, L => L.grass[first]);
     await cheer(0);
-    await tryOn(world, things[0], guest, true);
+    await tryOn(world, things[0], guest, 0);
   }
   // The frog leaves the boot for the Mud's lily and stays there.
   function hopHome(rider, guest) {
@@ -201,17 +201,19 @@ export function createRounds(world, cast) {
   }
 
   async function two() {
+    world.scenery.day(1);
     const guest = add(second, new Guest(world, second, { type: 'huge' }));
     await arrive(guest, nextGuestSide[second]);
     talk.task(LINES.huge);
     await rescue(guest, BOOTS.huge, { thing: things[1] });
     await sail(guest, L => L.grass[second]);
     await cheer(1);
-    await tryOn(world, things[1], guest);
+    await tryOn(world, things[1], guest, 1);
   }
 
   // Nobody comes. The Mud goes hic, and there is a hat in the lip.
   async function three() {
+    world.scenery.day(2);
     mud.mood = 'up';
     mud.lookAt = null;
     await kit.wait(350);
@@ -231,10 +233,11 @@ export function createRounds(world, cast) {
     await rescue(guest, { ...BOOTS.huge, free: 1.3, plops: true }, { thing: things[2] });
     await sail(guest, L => L.grass.ped, { height: 120 });
     await cheer(2);
-    await tryOn(world, things[2], guest);
+    await tryOn(world, things[2], guest, 2);
   }
 
   async function four() {
+    world.scenery.day(3);
     const kind = BEAR_BOOTS[cast.kind];
     const bear = add('bear', new Guest(world, 'bear', { type: 'bear', kind: kind.kind, color: kind.color }));
     await arrive(bear, kit.chance(0.5) ? 1 : -1);

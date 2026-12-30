@@ -5,6 +5,7 @@ const LIFE = 2.5;                 // seconds the string lasts if nobody plays
 const PLAYING = 0.3;              // while a hand plays with it, it wears at this speed
 const ACTIVE = 500;               // ms a movement counts as playing
 const LYING = 0.6;                // seconds untouched in the mud, and he is stuck again
+const DUNK = 40;                  // units down that a hand must go to put him back in the mud
 const REACH = 62;                 // ms, how closely a held guest follows the finger
 
 // How each of them moves when left alone.
@@ -20,14 +21,14 @@ export function swingOn(world, guest, { scripted = false } = {}) {
   const { kit, mud, sounds, hand, drops } = world;
   const style = STYLE[guest.who];
   return new Promise(resolve => {
-    let life = LIFE, vx = 0, vy = -640, t = 0, touched = false, playedAt = -1e9, inMud = false, lying = 0, wet = 0, mark = null, sinking = false;
+    let life = LIFE, vx = 0, vy = guest.who === 'ped' ? -250 : -640, t = 0, touched = false, playedAt = -1e9, inMud = false, lying = 0, wet = 0, mark = null, sinking = false, from = null, grip = 0;
     const { L } = world;
     const pos = { x: guest.x, y: guest.y };
     const mid = { x: L.cx, y: L.S, vx: 0, vy: 0 };
     let last = { x: pos.x, y: pos.y };
     mud.kiss = 0;
 
-    const room = () => (guest.who === 'bear' ? world.L.bearRoom : world.L.room);
+    const room = () => (world.L.rooms[guest.who] || world.L.room);
     // Beyond its room the string gives like rubber.
     const rubber = pt => {
       const r = room();
@@ -35,16 +36,27 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       return { x: soft(pt.x, r.x0, r.x1), y: soft(pt.y, r.y0, r.y1) };
     };
 
+    // He flies to a finger above him. One that lies lower, where the pulling was, carries him from where he hangs:
+    // so whoever goes on pulling up lifts him higher, and only a hand that really goes down dunks him.
+    const aim = () => rubber({ x: hand.pt.x, y: hand.pt.y + grip });
+
     const mode = {
-      down(pt) { touched = true; playedAt = kit.now(); mark = pt; sinking = false; },
+      down(pt) {
+        touched = true;
+        playedAt = kit.now();
+        mark = from = pt;
+        grip = Math.min(0, pos.y - pt.y);
+        sinking = false;
+      },
       move(pt) { if (mark && Math.hypot(pt.x - mark.x, pt.y - mark.y) > 20) { mark = pt; playedAt = kit.now(); } },
       up() {
         // A quick tap is a tug towards the finger.
-        const to = rubber(hand.pt), dx = to.x - pos.x, dy = to.y - pos.y, d = Math.hypot(dx, dy) || 1;
+        const tap = Math.hypot(hand.pt.x - from.x, hand.pt.y - from.y) < 20;
+        const to = tap ? rubber(hand.pt) : aim(), dx = to.x - pos.x, dy = to.y - pos.y, d = Math.hypot(dx, dy) || 1;
         if (d > 40) { const v = clamp(d * 5, 300, 1100); vx = (dx / d) * v; vy = (dy / d) * v; }
         vx = clamp(vx, -1100, 1100);
         vy = clamp(vy, -1100, 1100);
-        if (inMud && vy > -160) { lying = 0; sinking = true; }
+        if (inMud && vy > -160 && hand.pt.y > from.y + DUNK) { lying = 0; sinking = true; }
       },
       turned() { const r = room(); pos.x = world.L.cx; pos.y = (r.y0 + r.y1) / 2; mid.x = pos.x; mid.y = pos.y + 100; },
       tick,
@@ -64,7 +76,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       life -= dt * (playing ? PLAYING : 1);
 
       if (hand.held) {
-        const to = rubber(hand.pt), q = 1 - Math.exp((-dt * 1000) / REACH);
+        const to = aim(), q = 1 - Math.exp((-dt * 1000) / REACH);
         const nx = lerp(pos.x, to.x, q), ny = lerp(pos.y, to.y, q);
         vx = (nx - pos.x) / dt;
         vy = (ny - pos.y) / dt;

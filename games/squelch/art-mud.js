@@ -1,6 +1,6 @@
 // The Mud: a puddle that is a face. Markup only; mud.js moves it.
 import { color as C } from './house.js';
-import { INK, MUD, at } from './shapes.js';
+import { INK, MUD, at, f1 } from './shapes.js';
 
 export function puddle(rx, ry) {
   const p = (k, dy) => `M${-rx * k} ${dy}C${-rx * k} ${-ry * k + dy} ${-rx * 0.55 * k} ${-ry * 1.12 * k + dy} ${-rx * 0.1 * k} ${-ry * k + dy}C${rx * 0.4 * k} ${-ry * 1.2 * k + dy} ${rx * k} ${-ry * 0.95 * k + dy} ${rx * k} ${dy}C${rx * 1.02 * k} ${ry * 0.8 * k + dy} ${rx * 0.6 * k} ${ry * 1.1 * k + dy} ${rx * 0.15 * k} ${ry * k + dy}C${-rx * 0.3 * k} ${ry * 1.22 * k + dy} ${-rx * 1.03 * k} ${ry * 0.95 * k + dy} ${-rx * k} ${dy}Z`;
@@ -32,11 +32,24 @@ export const lily = () => `<ellipse cy="8" rx="58" ry="17" fill="${C.leaf.shade}
   `<circle cy="-8" r="9" fill="${C.sun.base}"/>`;
 
 const FLOWERS = () => [['#fff', C.sun.base], [C.sun.base, C.tangerine.base], ['#F9A8CB', '#fff'], ['#fff', C.berry.base]];
-export function bloom(i, double) {
-  const [petal, middle] = FLOWERS()[i % 4];
-  const behind = ['#F9A8CB', C.coral.light, C.berry.base, C.sun.base][i % 4];
-  return `${double ? [30, 90, 150, 210, 270, 330].map(q => `<ellipse rx="12.5" ry="18" cy="-25" transform="rotate(${q})" fill="${behind}"/>`).join('') : ''}${[0, 60, 120, 180, 240, 300].map(q => `<ellipse rx="11.5" ry="16" cy="-19" transform="rotate(${q})" fill="${petal}"/>`).join('')}<circle r="11.5" fill="${middle}"/>`;
+// A ring of n petals as one path: there are many flowers, and each element costs an old tablet something.
+function ring(n, r, rx, ry, fill, from = 0) {
+  const petals = Array.from({ length: n }, (_, q) => {
+    const deg = from + (q * 360) / n, a = (deg * Math.PI) / 180, on = d => `${f1(Math.sin(a) * d)} ${f1(-Math.cos(a) * d)}`;
+    const arc = to => `A${rx} ${ry} ${f1(deg)} 0 1 ${on(to)}`;
+    return `M${on(r - ry)}${arc(r + ry)}${arc(r - ry)}Z`;
+  });
+  return `<path d="${petals.join('')}" fill="${fill}"/>`;
 }
+// A hasty hand gets a small daisy. A slow one gets a big round flower with a face, and those can sing.
+export function bloom(i, singer) {
+  const [petal, middle] = FLOWERS()[i % 4];
+  if (!singer) return `${ring(5, 14, 8, 11, petal)}<circle r="8.5" fill="${middle}"/>`;
+  return ring(8, 28, 11, 15, ['#F9A8CB', C.coral.light, C.berry.base, C.sun.base][i % 4], 22.5) + ring(8, 22, 10, 14, petal);
+}
+// The face goes on top of all petals, so that no neighbour covers it. It stays upright while the petals turn.
+export const flowerFace = () => `<circle r="19" fill="${C.sun.shade}"/><circle cx="-1.5" cy="-1.5" r="17.5" fill="${C.sun.light}"/><circle cx="-7" cy="-4" r="3.4" fill="${INK}"/><circle cx="7" cy="-4" r="3.4" fill="${INK}"/>` +
+  `<path class="hush" d="M-6.5 4Q0 11 6.5 4" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse class="song" cy="7" rx="5.5" ry="6.5" fill="${C.coral.shade}" stroke="${INK}" stroke-width="2.5"/>`;
 export const bud = () => `<path d="M-20 14Q-24-6-7-8Q0-22 7-8Q24-6 20 14Q0 26-20 14Z" fill="${C.leaf.base}"/><path d="M4-10Q24-6 20 14Q14 20 4 21Z" fill="${C.leaf.shade}"/>` +
   '<path d="M-13-2Q-12-30 0-36Q12-30 13-2Q0 10-13-2Z" fill="#F9A8CB"/><path d="M2-34Q12-28 13-2Q8 4 2 4Z" fill="#E5478A" opacity=".55"/>';
 

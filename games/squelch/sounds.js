@@ -75,10 +75,16 @@ export function createSounds(kit) {
     },
     hush() { hum?.forEach(h => h.stop()); hum = null; },
 
-    // One bell for a single flower; for a double one it runs up a little and rings on.
+    // One bell for a daisy; for a flower with a face it runs up a little and rings on.
     flowers(pair, slow) {
       kit.note(FLOWER[pair], { type: 'bell', vol: 0.4 * loud() });
       if (slow) [2, 4, 7].forEach((n, i) => kit.note(FLOWER[(pair + n) % 8], { type: 'bell', vol: 0.3 * loud(), ms: 600, delay: 110 * (i + 1) }));
+    },
+    // The flowers with faces hum along with a slow hand, fuller the more of them there are.
+    choir(i, n) {
+      const tune = ['C5', 'D5', 'E5', 'G5', 'E5', 'D5', 'C5', 'G4'], note = tune[i % 8];
+      kit.note(note, { type: 'choir', ms: 330, vol: (0.14 + 0.02 * n) * loud() });
+      if (n > 3 && i % 2 === 0) kit.note(['C4', 'E4', 'G4', 'E4'][(i / 2) % 4], { type: 'choir', ms: 600, vol: 0.14 * loud() });
     },
     flower: i => kit.note(FLOWER[i % 8], { type: 'bell', vol: 0.35 * loud(), ms: 180 }),
     hop: (x = 0) => tone({ from: 260 * (1 + x), to: 390 * (1 + x), ms: 90, vol: 0.24 }),

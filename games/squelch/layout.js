@@ -11,7 +11,7 @@ export const smooth = k => { const q = clamp(k); return q * q * (3 - 2 * q); };
 export const mixPlace = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), k: lerp(a.k, b.k, k) });
 
 // Guests: size on the way out, distance from the soles to the middle of the body, and the same when standing at ease.
-const SIZE = { stork: [0.66, 1], hare: [0.6, 0.85], ped: [0.66, 0.9], bear: [0.56, 0.78] };
+const SIZE = { stork: [0.66, 1], hare: [0.6, 0.85], ped: [0.6, 0.8], bear: [0.56, 0.78] };
 
 export function layoutFor(stage) {
   const p = stage.portrait;
@@ -26,13 +26,16 @@ export function layoutFor(stage) {
       hugEye: 180, hugEyeUp: 72, hugEyeR: 72, lip: 150, f: 612, view };
   L.size = Object.fromEntries(Object.entries(SIZE).map(([k, v]) => [k, v[p ? 1 : 0]]));
   L.room = p ? { x0: 205, x1: 595, y0: 280, y1: 690 } : { x0: 130, x1: 1070, y0: 230, y1: 510 };
-  L.bearRoom = p ? { x0: 290, x1: 510, y0: 255, y1: 630 } : { x0: 480, x1: 720, y0: 210, y1: 465 };
+  // the heavy bear hardly swings, and the centipede is so tall that his hat would reach the dots
+  L.rooms = p
+    ? { bear: { x0: 290, x1: 510, y0: 255, y1: 630 }, ped: { x0: 205, x1: 595, y0: 390, y1: 690 } }
+    : { bear: { x0: 480, x1: 720, y0: 210, y1: 465 }, ped: { x0: 130, x1: 1070, y0: 300, y1: 510 } };
   L.rim = p ? { x: 400, y: 846 } : { x: 600, y: 592 };
   // feet and size on the grass
   const at = (x, y, k) => ({ x, y, k });
   L.grass = p
     ? { stork: at(150, f, 0.66 * q), hare: at(655, f, 0.6 * q), ped: at(395, Math.min(f + 40, bottom - 22), 0.5 * q), bear: at(150, f, 0.52 * q) }
-    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(222, 594, 0.4), bear: at(148, 660, 0.5) };
+    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(232, 594, 0.4), bear: at(148, 660, 0.5) };
   L.gift = p
     ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
     : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(322, 580, 0.33), bear: at(148, 660, 0.5) };
@@ -41,8 +44,9 @@ export function layoutFor(stage) {
   L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
   L.arms = p ? { x: 158, up: 14, k: 0.66 } : { x: 160, up: 8, k: 0.52 };
   L.hugArms = p ? { x: 160, up: 24, k: 0.8 } : { x: 160, up: 16, k: 0.6 };
-  // the puddle on its feet
-  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, wild: 340 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25, wild: 90 };
+  // the puddle on its feet; on a phone held sideways it is a little smaller, so that the frog on its hat never leaves the picture
+  const tall = clamp(575 - view.y, 575, 640), part = tall / 640;
+  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, wild: lerp(20, 90, clamp((tall - 575) / 65)) };
   L.dance = p
     ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
     : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };

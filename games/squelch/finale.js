@@ -9,7 +9,8 @@ import { Puller } from './pull.js';
 import { BEAR_BOOTS, show } from './shapes.js';
 import { createTraces } from './traces.js';
 
-const PARTY = 30000, OWN_STAMP = 1500, OWN_STAMPS = 4;
+const PARTY = 30000, ENOUGH = 20000;     // it ends then, or already with the end of the song once everybody has had enough
+const OWN_STAMP = 1500, OWN_STAMPS = 4;
 const LILY_PACE = 2.5;
 const SWEEP = 160;
 const GROWS = 24;          // stamps until the party is as wild as it gets
@@ -24,10 +25,11 @@ const backOut = k => 1 + 1.9 * (k - 1) ** 3 + 0.9 * (k - 1) ** 2;
 export async function playFinale(world, cast, guests) {
   const { kit, mud, sounds, talk, drops } = world;
   const kind = BEAR_BOOTS[cast.kind];
-  let riding = null;
+  let riding = null, changeMitts = null;
   const feet = [new BareFoot(world, -1), new BareFoot(world, 1)];
   kit.frame((dt, now) => feet.forEach(f => { f.draw(now); f.wiggle = lerp(f.wanted ?? 1, f.wiggle, Math.exp(-dt / 300)); }));
 
+  world.scenery.day(4);
   await giveBoots(world, kind, guests, feet);
   await tryBoots(world, feet);
   await lily();
@@ -91,7 +93,7 @@ export async function playFinale(world, cast, guests) {
     const traces = createTraces(world, kind.kind);
     let turned = world.L.p;
     const song = SONGS[kind.kind].split(' ');
-    let note = 0, touchedAt = kit.now(), own = 0, over = false, mark = null, robotSide = 0;
+    let note = 0, figure = 0, stoodAt = 0, touchedAt = kit.now(), own = 0, over = false, mark = null, robotSide = 0;
     let done;
     const finished = new Promise(r => { done = r; });
 
@@ -109,6 +111,11 @@ export async function playFinale(world, cast, guests) {
       for (const [, r] of world.resting) { r.hop = 1; r.high = 1 + 1.4 * power; }
       if (power === 1 && note % 2) petals();
       if (note % 8 === 0) sounds.giggle(0.6);
+      if (note % song.length === 0 && giant.standing) {
+        // the song is over: that is the end of the party, or a figure of the dance and once more from the start
+        if (note > GROWS && kit.now() - stoodAt > ENOUGH) { over = true; done(); return; }
+        if (figure++ % 2) changeMitts(); else { giant.twirl = 1; sounds.wheee(); }
+      }
     };
     world.setMode({
       answers: () => true,
@@ -150,6 +157,7 @@ export async function playFinale(world, cast, guests) {
     }, 'linear');
     giant.sunk = 0;
     giant.standing = true;
+    stoodAt = kit.now();
     mud.shown = 0;
     giant.waterline = 5000;
     for (const who of ['bear', 'ped']) dance[who].place = P => P.dance[who];
@@ -178,24 +186,29 @@ export async function playFinale(world, cast, guests) {
 
   // Stork and hare ride on its mitts from here on.
   function jumpOnMitts() {
-    const seats = [['stork', 0], ['hare', 1]].map(([who, i]) => ({ g: guests[who], i, t: 0, from: null }));
+    const seats = [['stork', 0], ['hare', 1]].map(([who, i]) => ({ g: guests[who], i, t: 0, from: null, roll: 0 }));
     for (const s of seats) {
       world.unrest(s.g);
       s.g.live('air');
       s.from = { x: s.g.x, y: s.g.y, k: s.g.k };
     }
     kit.sfx('boing', { vol: 0.35 });
+    // head over heels past each other, each on to the other mitt
+    changeMitts = () => seats.forEach(s => {
+      Object.assign(s, { i: 1 - s.i, t: 0, roll: s.i ? -360 : 360, from: { x: s.g.x, y: s.g.y, k: s.g.k } });
+      sounds.voice(s.g.who);
+    });
     riding = kit.frame((ms, now) => {
       const giant = world.giant;
       for (const s of seats) {
-        s.t = Math.min(1, s.t + ms / 520);
-        const m = giant.mittAt(s.i), g = s.g, big = (s.i ? 0.36 : 0.42) * (world.L.p ? 1 : 0.9);
+        s.t = Math.min(1, s.t + ms / (s.roll ? 760 : 520));
+        const m = giant.mittAt(s.i), g = s.g, big = (g.who === 'hare' ? 0.36 : 0.42) * (world.L.p ? 1 : 0.9);
         const up = Math.abs(Math.sin(now / 170 + s.i)) * 10 + giant.beltKick * (20 + 34 * giant.power);
         g.k = lerp(s.from.k, big, s.t);
         const y = m.y - up - g.SIT * g.k;
         g.x = lerp(s.from.x, m.x, s.t);
-        g.y = lerp(s.from.y, y, s.t) - Math.sin(Math.PI * s.t) * 160;
-        g.rot = (s.i ? 1 : -1) * 4 + Math.sin(now / 260) * 5;
+        g.y = lerp(s.from.y, y, s.t) - Math.sin(Math.PI * s.t) * (s.roll > 0 ? 210 : 130);
+        g.rot = (s.i ? 1 : -1) * 4 + s.roll * smooth(s.t) + Math.sin(now / 260) * 5;
         const a = (g.rot * Math.PI) / 180;
         g.feet = { x: g.x - Math.sin(a) * g.SIT * g.k, y: g.y + Math.cos(a) * g.SIT * g.k, rot: g.rot };
         g.mood = 'happy';
@@ -218,6 +231,7 @@ export async function playFinale(world, cast, guests) {
       kit.tween(1500, k => { r.place = P => mixPlace(from(P), P.gift[who], smooth(k)); }, 'linear').then(() => { r.place = P => P.gift[who]; });
     }
     sounds.finale();
+    world.scenery.day(5);
     world.scenery.leap(1.2);
     for (const [, r] of world.resting) { r.hop = 1; r.high = 1.6; }
     await kit.tween(520, k => { giant.crouch = 0.16 * Math.sin(k * Math.PI * 0.5); giant.arms = 1 - 0.7 * k; }, 'linear');

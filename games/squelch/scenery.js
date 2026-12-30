@@ -6,11 +6,46 @@ const FAR = [-1240, -980, -700, -460, -200, 40, 300, 560, 820, 1080, 1340, 1600,
 const HIGH = [-330, -40, 235, 520, 800, 1090];      // the oldest trees, far away: only a tall screen has room for them
 const NEAR = { tall: [-660, -390, -120, 120, 690, 930, 1200, 1470], wide: [-1230, -960, -690, -420, -150, 110, 1120, 1390, 1650, 1920, 2190] };
 
+// The day goes by while they play: top of the sky, horizon, and a glaze over the wood with its strength.
+const DAY = [
+  ['#CDE9F5', '#FFF1DC', '#FFE3B8', 0.08],       // morning
+  ['#BFE7F2', '#F3F8D8', '#FFFFFF', 0],         // noon
+  ['#CBE6EA', '#FFEDB4', '#FFC24A', 0.14],      // afternoon
+  ['#BBC6EA', '#FFD2A6', '#FF9A5E', 0.2],       // the sun goes down
+  ['#8E95D4', '#F8BFC0', '#5F52B4', 0.26],      // dusk
+  ['#3E4390', '#9C90D2', '#2A2C78', 0.5],       // night
+];
+const SUNSETS = ['#FFD2A6', '#FFC2BC', '#FFE08F'];      // another one for each play
+
 export function createScenery(world) {
   const { kit } = world;
   const { mix } = kit;
-  kit.stage.defs(`<linearGradient id="squelch-sky" x2="0" y2="1"><stop offset=".3" stop-color="#CFEFF0"/><stop offset=".55" stop-color="#F6F6D8"/></linearGradient>`);
+  kit.stage.defs(`<linearGradient id="squelch-sky" x2="0" y2="1"><stop offset=".3"/><stop offset=".55"/></linearGradient>`);
   kit.stage.background(`<rect x="-1500" y="-1500" width="4200" height="4200" fill="url(#squelch-sky)"/>`);
+
+  const stops = world.layers.sky.el.ownerSVGElement.querySelectorAll('#squelch-sky stop');
+  const glaze = kit.stage.add('<rect x="-1500" y="-1500" width="4200" height="4200" pointer-events="none"/>', { parent: world.layers.light }).find('rect');
+  let hour = 0, goal = 0, painted = -1, sunset = SUNSETS[0];
+  function paintDay() {
+    const i = Math.min(DAY.length - 2, Math.floor(hour)), k = hour - i, [a, b] = [DAY[i], DAY[i + 1]];
+    const low = n => (n === 3 ? sunset : DAY[n][1]);
+    stops[0].setAttribute('stop-color', mix(a[0], b[0], k));
+    stops[1].setAttribute('stop-color', mix(low(i), low(i + 1), k));
+    glaze.setAttribute('fill', mix(a[2], b[2], k));
+    glaze.setAttribute('opacity', (a[3] + (b[3] - a[3]) * k).toFixed(3));
+    painted = hour;
+  }
+  // Fireflies come out when the sun has gone down. A touched one flits away.
+  const flies = Array.from({ length: 9 }, (_, i) => ({ s: kit.stage.add('<circle r="17" fill="#FFF0A0" opacity=".35"/><circle r="7" fill="#FFF6C4"/>', { parent: world.layers.light, scale: 0 }), u: (i + 0.5) / 9, v: kit.rand(0, 1), seed: kit.rand(0, 9), away: 0 }));
+  function drift(dt, now) {
+    const { L } = world, out = Math.min(1, Math.max(0, hour - 3) * 1.4);
+    for (const f of flies) {
+      f.away *= Math.exp(-dt * 1.2);
+      f.x = L.cx + (f.u - 0.5) * (L.p ? 760 : 1240) + Math.sin(now / 1900 + f.seed) * 50;
+      f.y = L.bank - 60 - f.v * (L.p ? 420 : 300) + Math.sin(now / 1300 + f.seed * 2) * 34 - f.away * 160;
+      move(f.s.el, f.x, f.y, 0, out * (0.75 + 0.35 * Math.sin(now / 420 + f.seed * 3)));
+    }
+  }
 
   const pale = k => ({ base: mix(C.leaf.base, '#DDF1DE', k), shade: mix(C.leaf.shade, '#D2EBD3', k), light: mix(C.leaf.light, '#F0FAEA', k) });
   const trunk = { base: mix(C.cocoa.light, '#E4EBCF', 0.45), shade: mix(C.cocoa.base, '#DCE6C6', 0.5) };
@@ -67,8 +102,12 @@ export function createScenery(world) {
     wood.set({ scale: zoom, x: L.cx * (1 - zoom), y: (L.bank - 10) * (1 - zoom) });
   }
 
+  paintDay();
   return {
     draw,
+    // Which hour it is getting to be, one for each round; and what colour the sunset has today.
+    day(n) { goal = n; },
+    evening(kind) { sunset = SUNSETS[kind]; },
     get zoom() { return zoom; },
     set zoom(k) { zoom = k; place(); },
     // Every tree jumps, or only those within reach of the middle. Who is in the air comes down first.
@@ -89,6 +128,11 @@ export function createScenery(world) {
         const s = Math.sin(c.squeeze * 12) * 0.16 * c.squeeze;
         move(c.el, c.x + Math.sin(now / 9000 + c.w) * 26, c.y, 0, 1 + s, 1 - s);
       }
+      if (hour !== goal) {
+        hour = Math.abs(goal - hour) < 0.01 ? goal : hour + Math.sign(goal - hour) * Math.min(Math.abs(goal - hour), dt / 5);
+        if (Math.abs(hour - painted) > 0.03 || hour === goal) paintDay();
+      }
+      drift(dt, now);
       flutter(dt, now);
       for (const q of ferns) {
         q.shake = Math.max(0, q.shake - dt * 1.4);
@@ -99,6 +143,8 @@ export function createScenery(world) {
     touch(pt) {
       const fernHit = ferns.find(q => Math.hypot(pt.x - q.x, pt.y - (q.y - 100)) < 130);
       if (fernHit) { fernHit.shake = 1; kit.sfx('rustle'); return true; }
+      const fly = hour > 3.3 && flies.find(f => Math.hypot(pt.x - f.x, pt.y - f.y) < 60);
+      if (fly) { fly.away = 1; kit.sfx('sparkle', { vol: 0.5 }); return true; }
       const { wood } = world.layers;
       const p = { x: (pt.x - wood.x) / zoom, y: (pt.y - wood.y) / zoom };
       if (Math.hypot(p.x - bird.x, p.y - bird.y + 20) < 75 / zoom) { flyOff(); return true; }

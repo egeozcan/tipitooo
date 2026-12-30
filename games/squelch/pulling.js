@@ -58,7 +58,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
     function out() {
       sounds.hush();
       mode.over = true;
-      mud.trembling = false;
+      mud.trembling = mud.singing = false;
       mud.reach = [0, 0];
       mud.huddle = 0;
       mud.wink = [null, null];
@@ -174,6 +174,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
 
       mud.lookAt = { x: guest.x, y: guest.y - 100 * k };
       mud.trembling = p.tight;
+      mud.singing = p.held && !p.resting && p.climbing && short && p.r > free;
       mud.kiss = last * (L.p ? 105 : 80);
       if (holding) {
         mud.mood = 'squeeze';

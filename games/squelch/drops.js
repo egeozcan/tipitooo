@@ -18,6 +18,7 @@ export function createDrops(world, parent) {
         Object.assign(d, { x: x + a * 40, y, vx: Math.sin(a) * v, vy: -Math.cos(a * 0.8) * v, size: kit.rand(0.5, 1.25), life: 1.6, floor });
       }
     },
+    clear() { for (const d of pool) if (d.life > 0) { d.life = 0; move(d.s.el, d.x, d.y, 0, 0); } },
     print(pt) {
       const p = prints[nextPrint++ % prints.length];
       p.life = 2;

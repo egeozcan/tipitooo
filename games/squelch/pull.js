@@ -9,7 +9,8 @@ const AWAY = 0.9;         // seconds barefoot in the air
 const HOP = 0.5;
 const SINK = 0.4;
 const BUD = 0.4;          // of a way on a short sock, for one pair of flowers
-const GENTLE = 0.5;       // of a bud under a slow hand, and its flowers come out double
+const GENTLE = 0.5;       // of a bud under a slow hand, and its flowers get faces
+const JERK = 0.3;         // letting go of a sock that is at its end lets the feet slip a step
 const FREE_PACE = 2.5;
 const SQUEEZE = 1.1, STEP = 0.3, STEPS = 3;
 const MOVING = 6, REST = 0.15;     // units up that count as pulling, and how long until they are forgotten
@@ -33,6 +34,7 @@ export class Puller {
     this.hugged = 0;        // hugs that are over
     this.squeeze = 0;
     this.rest = 0;
+    this.tended = false;    // has a hand been there in this hug?
     this.leap = 0;
     this.upwards = 0;       // how much the hand has been moving up just now
     this.left = 0;
@@ -57,7 +59,11 @@ export class Puller {
     this.upwards = Math.min(2 * MOVING, this.upwards + units);
   }
 
-  drop() { this.held = false; this.h = this.d; }
+  drop() {
+    if (this.shaking && !this.inHug && this.r >= this.free - 1e-9) this.trouble += JERK;
+    this.held = false;
+    this.h = this.d;
+  }
   hop() { if (this.away <= 0) this.h = Math.min(this.way, this.d + HOP); }
 
   tick(dt) {
@@ -91,8 +97,8 @@ export class Puller {
     const up = Math.min(Math.max(0, before), (this.r < this.free - 1e-9 ? FREE_PACE : this.pace) * q);
     this.r += up;
     this.climbing = up > 0;
-    if (this.x < SHORT) this.#swell(up);
-    if (this.x < SHORT) this.trouble = Math.max(0, this.trouble - q);
+    if (this.x < SHORT && this.r > this.free) this.#swell(up);     // the little boots come too easily for flowers
+    if (this.x < SHORT) this.trouble = Math.max(0, this.trouble - q / 2);
     else if (this.shaking && this.r >= this.free - 1e-9) this.trouble += q;
     if (this.trouble >= this.slip) {
       this.trouble = 0;
@@ -105,7 +111,7 @@ export class Puller {
   #swell(up) {
     if (!up) return;
     this.bud += up / BUD;
-    if (!this.resting && this.r >= this.free) this.gentle += up / BUD;
+    if (!this.resting) this.gentle += up / BUD;
     if (this.bud < 1) return;
     const slow = this.gentle >= GENTLE;
     this.bud -= 1;
@@ -119,6 +125,7 @@ export class Puller {
     this.r = this.hugs[this.hugged];
     this.trouble = 0;
     this.squeeze += q;
+    this.tended ||= this.held;
     if (this.squeeze < SQUEEZE || !this.resting) return;
     const steps = this.steps;
     this.rest += q;
@@ -126,7 +133,8 @@ export class Puller {
     if (this.rest < STEP * STEPS) return;
     this.hugged++;
     this.squeeze = this.rest = 0;
-    on.flowers?.(true);
+    on.flowers?.(this.tended);
+    this.tended = false;
     if (this.hugged === this.hugs.length) this.#out();
     else { this.leap = LEAP; on.leap?.(); }
   }

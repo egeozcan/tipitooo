@@ -9,6 +9,7 @@ import { move, put, show } from './shapes.js';
 const WAITS = 3500;            // ms without a finger, and the guest throws it himself
 const STAYS = 3000;            // and as long after the last throw
 const PLAYS = 7000;            // after that it ends with the next landing
+const RESTS = 1000;            // the thing sits still for this long before the foot throws it on by itself
 const HIDDEN = 250;            // how far below the lip a foot waits
 
 // One bare foot (or a pair of them) that can come up out of the lip.
@@ -33,16 +34,20 @@ export class BareFoot {
 }
 
 // The bare foot comes up and wants something. The guest holds up what was lying in the mud, the child brings it.
-export async function tryOn(world, thing, guest, first = false) {
+// round 0: it tries the thing on. 1: then it throws it to somebody by itself. 2: a second foot comes and wants it too.
+export async function tryOn(world, thing, guest, round) {
   const { kit, mud, sounds, talk, drops } = world;
-  const foot = new BareFoot(world);
-  const stop = kit.frame((dt, now) => {
-    foot.draw(now);
-    foot.wiggle = Math.max(0.25, foot.wiggle - dt / 900);
-  });
+  const two = round === 2;
+  const foot = new BareFoot(world, two ? -1 : 0), other = two && new BareFoot(world, 1);
+  const feet = two ? [foot, other] : [foot];
+  const isFoot = who => feet.includes(who);
+  const stop = kit.frame((dt, now) => feet.forEach(f => {
+    f.draw(now);
+    f.wiggle = Math.max(0.25, f.wiggle - dt / 900);
+  }));
   mud.noPillar();
   mud.mood = 'up';
-  mud.width = 0.95;
+  mud.width = two ? 1.05 : 0.95;
 
   const on = ON_FOOT[thing], size = on.k || 1, held = guest.k * 1.25;
   const item = kit.stage.add(THINGS[thing](), { parent: world.layers.top, y: 3000 });
@@ -52,7 +57,7 @@ export async function tryOn(world, thing, guest, first = false) {
   sounds.bloop();
   kit.tween(460, k => { foot.up = k; }, 'back');
   // the voice button knows what the foot wants, but only the first foot says so
-  if (first) talk.task(LINES.footOne); else kit.instruction(LINES.footOne, { silent: true });
+  if (!round) talk.task(LINES.footOne); else kit.instruction(LINES.footOne, { silent: true });
   const since = kit.now();
   await carry(world, {
     wait: WAITS,
@@ -69,9 +74,12 @@ export async function tryOn(world, thing, guest, first = false) {
     },
   });
 
-  // and there it sits
-  foot.wear.innerHTML = `<g transform="translate(${on.x} ${on.y}) rotate(${on.rot}) scale(${size})"><g class="thing">${THINGS[thing]()}</g></g>`;
-  const hung = foot.wear.querySelector('.thing'), trick = foot.wear.querySelector('.trick');
+  // and there it sits; the second foot is the mirror picture of the first
+  const X = f => (f.side > 0 ? -1 : 1) * on.x, turned = f => (f.side > 0 ? -1 : 1) * on.rot;
+  for (const f of feet) {
+    f.wear.innerHTML = `<g transform="translate(${X(f)} ${on.y}) rotate(${turned(f)}) scale(${size})"><g class="thing">${THINGS[thing]()}</g></g>`;
+    show(f.wear, f === foot);
+  }
   foot.wiggle = 1.5;
   foot.stretch = -0.16;
   mud.lookAt = { x: world.L.cx, y: world.L.S - 260 };
@@ -79,29 +87,32 @@ export async function tryOn(world, thing, guest, first = false) {
   drops.burst(world.L.cx, world.L.S - 10, { n: 6, speed: 330 });
   sounds.trick[thing]();
   talk.later(LINES.notABoot[thing]);
+  if (two) kit.after(250, () => { sounds.bloop(1.2); other.wiggle = 2.4; kit.tween(460, k => { other.up = k; }, 'back'); });
 
   // Now it is a game of catch. Every touch throws the thing to whoever is nearest to the finger, a guest or the
   // foot; and whoever is touched while he has it throws it on. On the foot it does its trick each time.
-  const everybody = [foot, ...world.resting.keys()];
+  // The feet show how it goes: in round 1 the foot throws first, in round 2 the two of them can't agree.
+  const everybody = [...feet, ...world.resting.keys()], friends = everybody.length - feet.length;
   const spot = who => {
-    if (who === foot) { const p = foot.place(world.L); return { x: p.x + on.x * p.k, y: p.y + on.y * p.k, k: size * p.k, rot: on.rot }; }
+    if (isFoot(who)) { const p = who.place(world.L); return { x: p.x + X(who) * p.k, y: p.y + on.y * p.k, k: size * p.k, rot: turned(who) }; }
     const h = who.headTop();
     return { x: h.x, y: h.y + (30 + ON_HEAD[thing]) * who.k, k: who.k, rot: 0 };
   };
-  const middle = who => (who === foot ? { x: spot(foot).x, y: foot.place(world.L).y - 90 } : { x: who.x, y: Math.min(who.y, kit.stage.h - 20) });
-  let at = foot, turn = 0, landed = kit.now(), flight = null, falling = false;
-  const began = kit.now();
+  const middle = who => (isFoot(who) ? { x: spot(who).x, y: who.place(world.L).y - 90 } : { x: who.x, y: Math.min(who.y, kit.stage.h - 20) });
+  let at = foot, turn = 0, landed = kit.now(), flight = null, falling = false, own = round;
+  const began = landed;
+  let playedAt = landed;
 
   const land = who => {
     at = who;
     flight = null;
     landed = kit.now();
     sounds.trick[thing]();
-    if (who === foot) {
-      foot.wiggle = 1.5;
-      foot.stretch = -0.12;
+    if (isFoot(who)) {
+      who.wiggle = 1.5;
+      who.stretch = -0.12;
       mud.jolt(0.8);
-      show(foot.wear, true);
+      show(who.wear, true);
     } else {
       shed(world, who);
       who.wear(thing);
@@ -112,12 +123,12 @@ export async function tryOn(world, thing, guest, first = false) {
   };
   const toss = to => {
     flight = { from: spot(at), to, t: 0 };
-    if (at === foot) { show(foot.wear, false); foot.stretch = 0.14; } else { at.wear(null); world.hopOnGrass(at); }
-    foot.wiggle = 1.5;
+    if (isFoot(at)) { show(at.wear, false); at.stretch = 0.14; } else { at.wear(null); world.hopOnGrass(at); }
+    feet.forEach(f => { f.wiggle = 1.5; });
     kit.sfx('whoosh', { vol: 0.5 });
   };
   const stopPlay = kit.frame((ms, now) => {
-    foot.stretch *= Math.exp(-ms / 120);
+    feet.forEach(f => { f.stretch *= Math.exp(-ms / 120); });
     if (flight) {
       const f = flight, g = spot(f.to);
       f.t = clamp(f.t + ms / 480);
@@ -125,23 +136,28 @@ export async function tryOn(world, thing, guest, first = false) {
       item.set({ x, y, scale: lerp(f.from.k, g.k, f.t), rot: lerp(f.from.rot, g.rot + 360 * (g.x < f.from.x ? -1 : 1), f.t) });
       mud.lookAt = { x, y };
       if (f.t === 1) land(f.to);
-    } else if (at === foot && !falling) TRICK[thing](trick, hung, foot, (now - landed) / 1000);
+    } else if (isFoot(at) && !falling) {
+      TRICK[thing](at.wear.querySelector('.trick'), at.wear.querySelector('.thing'), at, (now - landed) / 1000);
+      if (own && now - landed > RESTS) { own--; toss(two ? (at === foot ? other : foot) : everybody.at(-1)); }
+    }
     show(item.el, !!flight);
   });
   world.setMode({
     answers(pt) {
+      own = 0;
+      playedAt = kit.now();
       if (flight) { foot.wiggle = 1.5; sounds.blup(1.3); return true; }
       const far = who => { const m = middle(who); return Math.hypot(m.x - pt.x, m.y - pt.y); };
       const nearest = everybody.reduce((a, b) => (far(b) < far(a) ? b : a));
       if (nearest !== at) toss(nearest);
-      else toss(at === foot ? everybody[1 + (turn++ % (everybody.length - 1))] : foot);
+      else toss(isFoot(at) ? everybody[feet.length + (turn++ % friends)] : foot);
       return true;
     },
-    next: () => (flight || falling ? null : { tap: middle(at === foot ? everybody.at(-1) : foot) }),
+    next: () => (flight || falling ? null : { tap: middle(isFoot(at) ? everybody.at(-1) : foot) }),
   });
   await new Promise(done => {
     const stopWait = kit.frame((dt, now) => {
-      if (flight || (now - landed < STAYS && now - began < PLAYS)) return;
+      if (flight || own || (now - Math.max(playedAt, landed - (STAYS - RESTS)) < STAYS && now - began < PLAYS)) return;
       stopWait();
       done();
     });
@@ -151,16 +167,17 @@ export async function tryOn(world, thing, guest, first = false) {
 
   // Whoever has it on his head keeps it. From the foot it falls off, and the foot sighs.
   falling = true;
-  foot.wiggle = 0;
+  feet.forEach(f => { f.wiggle = 0; });
   mud.mood = 'rest';
   kit.sfx('slide', { pitch: 0.5, vol: 0.3 });
   sounds.aah();
+  const last = isFoot(at) ? at : foot, hung = last.wear.querySelector('.thing');
   await kit.tween(380, k => {
     move(hung, 90 * k, 330 * k * k - 60 * Math.sin(Math.PI * k), 200 * k, 1);
-    foot.rot = -7 * k;
+    last.rot = -7 * k;
   }, 'linear');
   sounds.blup(0.7);
-  kit.tween(520, k => { foot.up = 1 - smooth(k); }, 'linear').then(() => { stop(); stopPlay(); item.remove(); foot.remove(); });
+  kit.tween(520, k => feet.forEach(f => { f.up = 1 - smooth(k); }), 'linear').then(() => { stop(); stopPlay(); item.remove(); feet.forEach(f => f.remove()); });
   mud.lookAt = null;
 }
 

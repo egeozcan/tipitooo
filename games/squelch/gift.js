@@ -21,7 +21,8 @@ export async function giveBoots(world, kind, guests, feet) {
   kit.after(240, () => sounds.bloop());
   kit.after(430, () => sounds.bloop(1.2));
   feet.forEach((f, i) => { kit.after(240 + i * 190, () => kit.tween(420, k => { f.up = k; }, 'back')); f.wanted = 1.2; });
-  talk.task(LINES.gift);
+  let brought = false;
+  talk.task(LINES.gift, { stillTrue: () => !brought });
   mud.mood = 'up';
   mud.width = 1.05;
 
@@ -46,6 +47,7 @@ export async function giveBoots(world, kind, guests, feet) {
       pair.set({ x, y, scale: where === 'held' ? size * (0.6 + 0.4 * off) : where === 'hand' ? size * 1.06 : lerp(size, to.k, k) });
     },
   });
+  brought = true;
   up();
   pair.remove();
   bear.wave = 0;

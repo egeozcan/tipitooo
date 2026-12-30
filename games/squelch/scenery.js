@@ -13,7 +13,11 @@ export function createScenery(world) {
 
   const pale = k => ({ base: mix(C.leaf.base, '#DDF1DE', k), shade: mix(C.leaf.shade, '#D2EBD3', k), light: mix(C.leaf.light, '#F0FAEA', k) });
   const trunk = { base: mix(C.cocoa.light, '#E4EBCF', 0.45), shade: mix(C.cocoa.base, '#DCE6C6', 0.5) };
-  let trees = [], zoom = 1, portrait = null;
+  let trees = [], zoom = 1;
+
+  // The sky: a few pale clouds that can be squeezed.
+  const sky = kit.stage.add('', { parent: world.layers.sky });
+  let clouds = [], perches = [], bird = null;
 
   const tree = (x, foot, w, h, k) => {
     trees.push({ x, foot, w, h, near: k < 0.6, shake: 0, jump: 0, vy: 0 });
@@ -28,9 +32,16 @@ export function createScenery(world) {
     world.layers.wood.art(
       FAR.map((x, i) => tree(x, b - 60, 250, 330 + (i % 3) * 50, 0.78)).join('') +
       `<path d="M-2600 ${b - 76}Q-600 ${b - 110} 100 ${b - 74}T1400 ${b - 80}T3900 ${b - 70}${wide}" fill="#CDE9C2"/>` +
-      (L.p ? NEAR.tall : NEAR.wide).map((x, i) => tree(x, b - 20 + (i % 2) * 6, L.p ? 270 : 300, L.p ? 520 : 460, 0.5)).join(''));
+      (L.p ? NEAR.tall : NEAR.wide).map((x, i) => tree(x, b - 20 + (i % 2) * 6, L.p ? 270 : 300, L.p ? 520 : 460, 0.5)).join('') + `<g class="bird">${robin()}</g>`);
+    clouds = (L.p ? [[170, 215, 210], [640, 90, 170], [560, -120, 230], [90, -60, 150]] : [[330, 150, 170], [905, 105, 210], [-190, 90, 200], [1390, 170, 180]])
+      .map(([x, y, w]) => ({ x, y, w, squeeze: 0 }));
+    sky.art(clouds.map(c => `<g class="cloud">${art.cloud(c.w, '#F4FBF6', '#DDF0EC')}</g>`).join(''));
+    sky.findAll('.cloud').forEach((el, i) => { clouds[i].el = el; });
     const els = world.layers.wood.findAll('.tree');
     trees.forEach((t, i) => { t.el = els[i]; });
+    // the robin sits on the paler trees, between the guests and the edge
+    perches = trees.filter(t => !t.near && t.x > (L.p ? 40 : 100) && t.x < (L.p ? 760 : 1100));
+    bird = { el: world.layers.wood.find('.bird'), wing: world.layers.wood.find('.wing'), on: bird ? bird.on % perches.length : 0, t: 1, x: 0, y: 0, from: null };
     const prints = L.p
       ? [[270, 1400, 14, 1.2], [390, 1300, 8, 1.05], [320, 1205, 12, 0.92], [425, 1128, 4, 0.8], [365, 1066, 8, 0.68]]
         .map(([x, y, r, k]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k} ${k * 0.8})" fill="#80C582"><path d="M-30-6C-44-60-22-84 0-84S44-60 30-6Z"/><path d="M-24 8H24V34Q0 58-24 34Z"/></g>`).join('') : '';
@@ -43,7 +54,6 @@ export function createScenery(world) {
       .map(([x, y, k, r]) => ({ x, y, k, r, shake: 0 }));
     world.layers.edge.art(ferns.map(q => `<g class="fern">${fern()}</g>`).join('') + (L.p ? '' : at(1372, 806, mushroom(), 0.8)));
     world.layers.edge.findAll('.fern').forEach((el, i) => { ferns[i].el = el; });
-    portrait = L.p;
     place();
   }
   let ferns = [];
@@ -57,11 +67,10 @@ export function createScenery(world) {
 
   return {
     draw,
-    turned: () => portrait !== world.L.p,
     get zoom() { return zoom; },
     set zoom(k) { zoom = k; place(); },
-    // Every tree jumps.
-    leap(strength = 1) { for (const t of trees) t.vy = -kit.rand(420, 620) * strength; },
+    // Every tree jumps, or only those within reach of the middle. Who is in the air comes down first.
+    leap(strength = 1, reach = 9999) { for (const t of trees) if (t.jump > -12 && Math.abs(t.x - world.L.cx) < reach) t.vy = -kit.rand(420, 620) * strength; },
     tick(dt, now) {
       for (const t of trees) {
         if (t.vy || t.jump) {
@@ -73,6 +82,12 @@ export function createScenery(world) {
         const sway = t.near ? Math.sin(now / 1700 + t.x) * 0.7 : 0;
         move(t.el, t.x, t.foot + t.jump, sway + Math.sin(now / 45) * 5 * t.shake, 1);
       }
+      for (const c of clouds) {
+        c.squeeze = Math.max(0, c.squeeze - dt * 1.5);
+        const s = Math.sin(c.squeeze * 12) * 0.16 * c.squeeze;
+        move(c.el, c.x + Math.sin(now / 9000 + c.w) * 26, c.y, 0, 1 + s, 1 - s);
+      }
+      flutter(dt, now);
       for (const q of ferns) {
         q.shake = Math.max(0, q.shake - dt * 1.4);
         move(q.el, q.x, q.y, q.r + Math.sin(now / 1500 + q.x) * 2 + Math.sin(now / 50) * 7 * q.shake, q.k);
@@ -84,6 +99,14 @@ export function createScenery(world) {
       if (fernHit) { fernHit.shake = 1; kit.sfx('rustle'); return true; }
       const { wood } = world.layers;
       const p = { x: (pt.x - wood.x) / zoom, y: (pt.y - wood.y) / zoom };
+      if (Math.hypot(p.x - bird.x, p.y - bird.y + 20) < 75 / zoom) { flyOff(); return true; }
+      const cloud = clouds.find(c => Math.abs(pt.x - c.x) < c.w * 0.6 && Math.abs(pt.y - c.y) < c.w * 0.4);
+      if (cloud) {
+        cloud.squeeze = 1;
+        world.sounds.blup(0.8);
+        for (const i of [-1, 0, 1]) kit.after(120 + 90 * (i + 1), () => rain(cloud.x + i * cloud.w * 0.24, cloud.y + cloud.w * 0.2));
+        return true;
+      }
       const hit = trees.filter(t => t.near && Math.abs(p.x - t.x) < t.w * 0.55 && p.y > t.foot - t.h - 10 && p.y < t.foot).pop()
         || trees.find(t => !t.near && Math.hypot(p.x - t.x, p.y - (t.foot - t.h + t.w / 2)) < t.w * 0.5);
       if (!hit) return false;
@@ -93,6 +116,29 @@ export function createScenery(world) {
       return true;
     },
   };
+
+  function flyOff() {
+    if (bird.t < 1) return;
+    bird.from = { x: bird.x, y: bird.y };
+    bird.on = (bird.on + 1) % perches.length;
+    bird.t = 0;
+    kit.sfx('squeak', { pitch: 1.7, vol: 0.5 });
+    kit.after(130, () => kit.sfx('squeak', { pitch: 2, vol: 0.4 }));
+  }
+  function flutter(dt, now) {
+    const t = perches[bird.on], sit = { x: t.x + 34, y: t.foot - t.h + t.jump * 1.4 + 6 };
+    bird.t = Math.min(1, bird.t + dt / 1.1);
+    const k = bird.t, air = k < 1 || t.jump < -4;
+    const at = k < 1 ? { x: bird.from.x + (sit.x - bird.from.x) * k, y: bird.from.y + (sit.y - bird.from.y) * k - Math.sin(Math.PI * k) * 110 } : sit;
+    const side = k < 1 ? Math.sign(at.x - bird.x) || 1 : at.x > world.L.cx ? -1 : 1;
+    Object.assign(bird, at);
+    move(bird.el, at.x, at.y, 0, side, 1);
+    move(bird.wing, 6, -22, air ? -50 + Math.sin(now / 28) * 45 : Math.max(0, Math.sin(now / 1300) - 0.9) * 60);
+  }
+  function rain(x, y) {
+    const s = kit.stage.add(`<path d="M0-20C10-4 13 4 13 9A13 13 0 0 1-13 9C-13 4-10-4 0-20Z" fill="${C.ocean.light}"/>`, { parent: world.layers.sky, x, y });
+    kit.tween(700, k => s.set({ y: y + 520 * k * k, opacity: Math.min(1, 4 - 4 * k) }), 'linear').then(() => s.remove());
+  }
 
   function acorn(pt) {
     const { L } = world;
@@ -109,4 +155,5 @@ export function createScenery(world) {
 
 const fern = () => [-50, -18, 16, 48].map((r, i) => `<g transform="rotate(${r})"><path d="M0 0Q6-110 0-210" stroke="${C.leaf.shade}" stroke-width="9" fill="none"/>` +
   [40, 75, 110, 145, 180].map(y => { const w = (62 - y * 0.22).toFixed(0); return `<path d="M2-${y}q34-26 ${w}-22q-14 30-${w} 22ZM2-${y}q-34-26-${w}-22q14 30 ${w} 22Z" fill="${i % 2 ? C.leaf.base : C.leaf.shade}"/>`; }).join('') + '</g>').join('');
+const robin = () => `<path d="M-22-20L-54-30L-48-14Z" fill="${C.cocoa.base}"/><path d="M-34-20C-32-46-12-58 8-58C32-58 40-40 34-22C28-4 8 2-6 0C-24-2-34-8-34-20Z" fill="#A98B78"/><path d="M34-26C30-6 12 2-2 0C0-14 10-34 32-38Z" fill="${C.coral.light}"/><path d="M35-44L52-37L35-32Z" fill="${C.sun.shade}"/><circle cx="20" cy="-42" r="5.5" fill="${C.ink.base}"/><g class="wing"><path d="M0 0C-8 14-30 20-44 12C-34-2-18-12 0 0Z" fill="${C.cocoa.light}"/></g>`;
 const mushroom = () => `<path d="M-22 0C-16-30-18-50-20-70H20C18-50 16-30 22 0Z" fill="${C.sand.light}"/><path d="M-70-62C-66-130 66-130 70-62Q0-40-70-62Z" fill="${C.berry.light}"/><circle cx="-26" cy="-88" r="11" fill="#fff"/><circle cx="18" cy="-96" r="9" fill="#fff"/>`;

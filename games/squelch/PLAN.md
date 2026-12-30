@@ -41,6 +41,7 @@ Build and tune this first; everything else rests on it (stills 1 to 4).
 | in 0.6 to 0.9 s | shakes 0.6 to 0.1 s, out at 1.8 s | shakes 1.1 to 0.6 s, out at 2.6 s |
 | in 1.0 to 1.2 s | never shakes, 1.5 to 2 pairs of flowers | shakes 0.7 to 0.3 s, a good pair |
 | in 1.4 s and more (21 mm/s sideways, 25 upright) | purrs all the way, 2.3 pairs | purrs all the way from 1.9 s on (15 and 18 mm/s), 2.3 pairs |
+| jerked again and again, 0.4 to 1.2 s apart | shakes, never a pwip | **pwip with the second jerk**, once in a pull |
 | one tap a second | out with the 4th, 1.7 pairs | out with the 5th, 1.7 pairs |
 | four taps a second | out at 1.9 s, shaking | out at 2.6 s, shaking |
 
@@ -48,6 +49,8 @@ Build and tune this first; everything else rests on it (stills 1 to 4).
 
 ### Slow gives flowers (still 2)
 At the two ends of the garland a pair of buds is always waiting. **Whenever the boots rise on a short sock, the buds swell with them**, plainly, under the child's eyes; when the sock is long they stop. After .4 of a way they burst open, *pling*, with a ring of light, one note higher each time, and the next buds show. What has swollen stays swollen, also into the next pull. So a gentle hand gets two pairs and more from one pull, and one that ran ahead gets its flowers **for waiting**, while the boots catch up. When all eight pairs are open, they spin and sing instead.
+
+**A slow hand gets double flowers.** If at least half of a bud has swollen under a hand that was moving up (short sock, not in the centipede's free stretch), the pair opens double, with a second ring of petals in another colour, and its bell runs up into a little chord. A hand that jerked and let go gets single ones. Once the garland is closed, slow pulling turns the single pairs double. The giant's belt shows which is which, so slowness can be seen until the very end. The three steps of a hug count as slow.
 
 ### Fast makes everything shake (still 3)
 | | animal, above the finger | Mud | sock | sound (`kit.steady`) |
@@ -93,11 +96,11 @@ In the last third the lip comes up with the boots, stretched like a kiss that do
 | free on the string: body centre | x 130 to 1070, y 230 to 510 | x 205 to 595, y 280 to 690 |
 | the same, the bear and all | x 480 to 720, y 210 to 465 | x 290 to 510, y 255 to 630 |
 | on the grass: stork, hare: feet, scale | (92, 612) .5, (1112, 612) .42 | (130, *f*) .72, (660, *f*) .6 |
-| centipede watching round 4 | (88, 640) .42 | (130, *f*) .6 |
+| centipede watching round 4 | (222, 594) .4 | (395, *f* + 40) .5 |
 | Mud's bare foot, one: ankle, height | (600, 645), 190 | (400, 900), 240 |
-| the gift: bear's body, scale; boots over his head, 140 high | (104, 548) .5; (104, 380) | (150, *f* − 102) .52; (150, *f* − 284) |
+| the gift: bear's body, scale; boots over his head, 140 high | (148, 560) .5; (148, 392) | (150, *f* − 102) .52; (150, *f* − 284) |
 | the gift: Mud's two feet, ankles | (522, 641) (678, 641) | (302, 896) (498, 896) |
-| the gift: stork, hare, centipede | (1030, 555) .36, (1130, 612) .35, (1125, 800) .26 | (370, *f*) .5, (530, *f*) .42, (700, *f*) .42 |
+| the gift: stork, hare, centipede | (1030, 612) .36, (1130, 668) .35, (322, 580) .33 (feet) | (370, *f*) .5, (530, *f*) .42, (700, *f*) .42 |
 | the standing Mud: ground, height, width | y 720, 640, 500 | y 1110, 870, 520 |
 | dancing beside it: bear's body, centipede's feet | (1090, 620) .46, (120, 770) .45 | (660, *f* − 70) .58, (120, *f* + 30) .55 |
 
@@ -109,7 +112,7 @@ In the last third the lip comes up with the boots, stretched like a kiss that do
 ## 5. The rounds (five dots: four rounds and the finale)
 Somebody steps in; the child pulls them out; they swing; the Mud tries something on, and it isn't a boot.
 
-**The foot** (4 s, after rounds 1 to 3; still 5). With the SHLOOOP something that was lying in the mud flies out and lands on the guest's head, *plop*. When he lands on the grass, *tok tok*, `kit.cheer`, he throws it back, and *bloop*, up comes the big bare foot, all toes wiggling with hope, and puts it on. **Every touch makes the thing do its trick again**, and the toes giggle. After 4 s it falls off, the foot sighs and sinks. Three of four things are drawn for each play:
+**The foot** (4 to 7 s, after rounds 1 to 3; still 5). With the SHLOOOP something that was lying in the mud flies out and lands on the guest's head, *plop*. When he lands on the grass, *tok tok*, `kit.cheer`, and *bloop*, up comes the big bare foot, all toes wiggling with hope. The thing hops on the guest's head. **The child brings it, exactly as the boots in the finale** (`carry.js`): a touch anywhere brings it to the finger, let go and it flies on to the foot; untouched for 3.5 s, the guest throws it. So the child has tried three things that aren't boots before the real boots come. **Then every touch makes the thing do its trick again**, and the toes giggle. After 3 s it falls off, the foot sighs and sinks. Three of four things are drawn for each play:
 teacup: sits on the big toe, *ding*, spins · bucket: over all toes, *clonk*, hops · umbrella: *foomp*, shuts and opens and lifts the foot on tiptoe · bell: *ring*, swings from a toe.
 **The next guest** trots to the rim. Touch anywhere and he jumps; untouched he jumps by himself after 1.5 s.
 
@@ -146,19 +149,21 @@ teacup: sits on the big toe, *ding*, spins · bucket: over all toes, *clonk*, ho
 | finale: gift, fits, lily, rising, stamping, good night | 1 + 2.5 + .5 + 1.5 + 30 + 4.5 = 40 | 4 + 2.5 + 3 + 1.5 + 30 + 4.5 = 45.5 | 4 + 2.5 + 16 + 1.5 + 6 + 4.5 = 34.5 |
 | **together** | **2:01** | **2:19** | **3:00** |
 
+The foot takes about 1 s longer for a child who brings the thing slowly, 3.5 s longer for one who only looks on.
+
 Every "again" the child chooses adds 10 to 14 s; with one for each guest a slow play is about 3:10. Letting every string snap untouched saves up to half a minute.
 
 ## 6. Help and everything else
 - **A pwip is never called a mistake.** The first in the game: "Bare feet! Pull slowly, the boots come too!" After that only noises. `kit.miss()` isn't used.
 - **The hint hand is the kit's own**, after its usual 7 s, on the first screen once after 3 s with `kit.showHint()`. `nextMove` gives it half a way, 220 units straight up from the boot, which the kit draws in 0.9 s: that shows exactly what is good. Hold low, go slowly, lift, again.
-- **Whoever is touched answers** on touch down. *Somebody on the grass* hops: the boots are full of mud, SQUELCH, and it squirts out at the top. *The frog* says his word. *A flower* spins and sings its note. *The Mud* ripples and giggles. *An eye* blinks. *Trees* drop an acorn, *ferns* rustle, *grass* takes a muddy fingerprint for 2 s.
+- **Whoever is touched answers** on touch down. *Somebody on the grass* hops: the boots are full of mud, SQUELCH, and it squirts out at the top. *The frog* says his word. *A flower* spins and sings its note. *The Mud* ripples and giggles. *An eye* blinks. *Trees* drop an acorn, *clouds* are squeezed and drip, *the robin* on a pale tree chirps and flies to the next, *ferns* rustle, *grass* takes a muddy fingerprint for 2 s.
 
 ## 7. The finale
-1. **The child gives the Mud its boots** (still 8). The bear pulls his off, *pop, pop*, and holds them up over his head. *Bloop, bloop:* **two** big bare feet come up out of the lip, toes wiggling, and the Mud's eyes hang on the boots. "Boots for Mud! Bring them!" They are taken like the animal on the string: a touch anywhere brings them to the finger. Let go, near or far, and they fly the rest and land on the feet, *FWUP, FWUP*. So a carry, a fling and a single tap all do it. If no finger has moved for 4 s, the bear throws them himself.
+1. **The child gives the Mud its boots** (still 8). The bear pulls his off, *pop, pop*, and holds them up over his head. *Bloop, bloop:* **two** big bare feet come up out of the lip, toes wiggling, and the Mud's eyes hang on the boots. "Boots for Mud! Bring them!" They are taken like the animal on the string: a touch anywhere brings them to the finger. Let go, near or far, and they fly the rest, turning head over heels as a pair, and land on the feet, *FWUP, FWUP*. So a carry, a fling and a single tap all do it. If no finger has moved for 4 s, the bear throws them himself.
 2. **They fit!** The feet turn this way and that, click their heels, and nothing falls off (2.5 s with the dive). "Those are boots! They fit!" The feet go down, *gulp*, the eyes slide together under the lily. "Something is coming! Pull the lily!" It is the same puller at pace 2.5: all game long the Mud has held on, **now it holds nothing back and comes up as fast as the hand**, lily, frog, eyes, a wide mouth. Nothing can slip; three taps do it too.
 3. **SHLOOOP**, the longest of all, and it goes on by itself (1.5 s): tummy with the belt of flowers, two arms, two fat legs, **two boots**, while the wood shrinks to .55, till it stands above the treetops. "The puddle got UP!"
-4. **"Now stamp! As fast as you like!"** (still 9) **Every touch anywhere is a stamp**, also while it is still rising: it hops 60 high and up to 160 sideways towards the finger, left and right in turn, BOOM. All the trees leap. Stork and hare ride on its mitts, bear and centipede dance beside it, every flower on the belt jumps. Each stamp is the next note of its song, sung with its mouth wide open, round and round. A sweeping finger stamps every 160 units.
-5. After 30 s, or after four stamps of its own, one every 1.5 s, if nobody touches: it crouches, everybody holds their breath, it jumps out of the top of the picture. Silence and a growing shadow. ***SPLOOOSH***: a puddle again with its flowers round it, and out of the middle stick **two feet in boots**, wiggling, the frog on one of them. Snore. "Good night, Mud!" Dot 5, `kit.win()`.
+4. **"Now stamp! As fast as you like!"** (still 9) **Every touch anywhere is a stamp**, also while it is still rising: it hops 60 high and up to 160 sideways towards the finger, left and right in turn, BOOM. All the trees leap. Stork and hare ride on its mitts, bear and centipede dance beside it, every flower on the belt jumps. Each stamp is the next note of its song, sung with its mouth wide open, round and round. A sweeping finger stamps every 160 units. **The party grows with the stamps**, over 24 of them: first only the trees nearby leap, in the end the whole wood; the giant and its friends jump higher and higher; after 8 a bass joins the song, after 16 everybody sings; from 24 on the garland throws petals.
+5. After 30 s, or after four stamps of its own, one every 1.5 s, if nobody touches: the last big chord, everybody leaps, it crouches, everybody holds their breath, it jumps out of the top of the picture. Silence and a growing shadow. ***SPLOOOSH***: a puddle again with its flowers round it, and out of the middle stick **two feet in boots**, wiggling, the frog on one of them. Snore. "Good night, Mud!" Dot 5, `kit.win()`.
 
 ## 8. What changes between plays (`plays` in `kit.save`)
 - **The bear's boots, and with them what the giant's stamps leave behind.** Three kinds in turn; the child sees them in round 4 and can guess. **Plain red** (stills 7 and 8): BOOM, and mud splats to dance on. **Green with frog eyes on the toes:** SPLAT, a frog pops out of every footprint and croaks its note; at most five sit about and hop with each stamp. **Purple with stars** (still 9): TING, stars fly up at every stamp and stay in the sky.
@@ -187,10 +192,10 @@ Fixed strings in `LINES`, eight words at most. `I` = `kit.instruction`, `C` = te
 | first flowers of the game | Mud likes that! Flowers! | Çamur bunu sevdi! Çiçekler! |
 | R1 `I`, dropping in again | Again! Pull slowly! | Bir daha! Yavaş yavaş çek! |
 | the child drops somebody in later | Again! | Bir daha! |
-| the frog | Look who came up too! | Bak, kim daha çıktı! |
+| the frog | Look who came up too! | Aa, bak başka kim çıktı! |
 | R1 `C` | Squelch! The boot is out! | Vıcık! Çizme çıktı! |
-| the foot in round 1 | Mud wants a boot too! | Çamur da çizme istiyor! |
-| the foot in rounds 2 and 3 | A cup / A bucket / An umbrella / A bell is not a boot! | Fincan / Kova / Şemsiye / Çan çizme değil ki! |
+| the foot in round 1 (`I`, silent in rounds 2 and 3) | Mud wants a boot too! | Çamur da çizme istiyor! |
+| the thing is on the foot | A cup / A bucket / An umbrella / A bell is not a boot! | Fincan / Kova / Şemsiye / Çan çizme değil ki! |
 | R2 `I` | Huge boots! Pull slowly! | Kocaman çizmeler! Yavaş yavaş çek! |
 | R2 `C` | Two huge boots, both out! | İki koca çizme, ikisi de çıktı! |
 | R3 `I` | Pull the hat! Who is it? | Şapkayı çek! Kim var orada? |
@@ -218,7 +223,8 @@ The robot spends 36 ms on each point of a path. Points of a pull are 5 units apa
 | somebody is stuck, or sits halfway on the pillar; between the two hugs | `{path}` from the shaft of the boot (round 3: from the lip) 220 straight up |
 | a hug; riders jumping on; pwip; landing; jumping in; dropping in again | `null` |
 | on the string, not touched yet | `{path}` from the animal 200 (portrait 120, the bear 60) to the left and back up to its height; afterwards `null` until it snaps |
-| the foot is up | `{tap: foot}` |
+| the foot is up and the guest holds the thing | `{path}` from the thing to the foot, in 20 steps |
+| the thing is on the foot | `{tap: foot}` |
 | guest at the rim | `{tap: guest}` |
 | the gift | `{path}` from the boots to between the Mud's feet, in 20 steps |
 | boots flying, fitting, diving | `null` |
@@ -232,11 +238,11 @@ The robot needs two strokes for stork and hare, five for the centipede and about
 - **`pull.js`, one puller for everything:** `{pace, free, hugs, r, h, bud, shaking, held}` with `grab, move, drop, hop, tick(dt)` and the events `flowers, shake, pwip, squeeze, step, leap, release`. `h` grows by `dy / F`, at most to the end of the way. `free` is the stretch at pace 2.5 (the centipede: 1.3; the lily is all free). `hugs` is `[.25, .6]` for the bear: there `r` stands still, 0.8 s of squeeze, then `rest += dt` while the hand rests, 0.75 s in all; shaking in a hug never counts towards a pwip. What is drawn is `resting ? step : tight`. The puller knows no picture. `tick` runs in portions of 8 ms at most, remainder carried.
 - **`string.js`:** two ends and a sagging middle point on a spring; pitch from its length, thickness from what is left of its 2.5 s. The gift is the same toy without a string. In the mud means: soles below the middle of the lip.
 - **One hand:** a single `kit.pointer` feeds everything from the first pull to the last stamp, and `whoIsAt(pt)` on touch down finds who answers. No drawing has a tap, drag or hold handler: the kit would then keep that touch from the pointer. The kit already lets a new finger take over from a palm that has rested for 0.7 s. Second fingers do nothing.
-- **Edges:** finger lost (`pointercancel`, tab away, screen turned) = letting go, without a hop. Turning keeps `r`, `h`, buds and flowers. `kit.freeze` is never used.
-- **Files:** `index.js` (rounds and lines), `layout.js`, `pull.js`, `string.js`, `mud.js` (face, lip, arms, feet, flowers), `guests.js` (with frog and things), `giant.js`, `sounds.js`.
+- **Edges:** finger lost (`pointercancel`, tab away, screen turned) = letting go, without a hop. Turning keeps `r`, `h`, buds and flowers, and draws the Mud, the wood and the giant anew. A finger that was on the glass before the gift takes the boots once it moves; lifting it throws nothing. `kit.freeze` is never used.
+- **Files:** `index.js`, `rounds.js`, `finale.js` with `gift.js` (the story), `layout.js`, `lines.js`, `pull.js` (the puller) and `pulling.js` (its mode), `swinging.js` (the string), `carry.js` (bringing something to the Mud), `foot.js`, `mud.js`, `giant.js`, `guest.js`, `ped.js`, `scenery.js`, `drops.js`, `traces.js`, `signs.js`, `hand.js`, `talk.js`, `sounds.js`, `world.js`, and the drawings in `art-*.js` and `shapes.js`.
 - **Build order:** (1) `pull.js` with stork, pillar, lip, sock, buds, shaking and hum, then SHLOOOP and the string, on a tablet view **and a phone held sideways. Gate: no further guest is drawn until five minutes of this are fun with no goal**, for a slow hand, a yanking one and a tapping one. Only the two paces, `F`, the .5, the 1.1 s and the .4 for a pair are tuned. (2) Pwip, the hare, the foot. (3) The hugs and the bear. (4) Gift, standing up, stamping with plain boots. (5) The centipede, the frog. (6) Polish until each looks like its still. (7) Star boots, then frog boots.
 - **Tests beyond the robot:** pulls of 0.05, 0.2, 0.4, 0.7, 1, 1.5, 2.5 and 4 s, in one go and hand over hand, at 20, 60 and 120 Hz, against the table of section 3; round 1 never slips; nobody slips twice in one pull. A pull begun on a tree, on an eye, on the grass. One tap a second: out after 4, 5, 8 and 5, the lily after 3. Taps seven times a second. Palm resting, another finger pulls. The bear pulled without a pause, hand over hand: out within 12 s. A finger put down and never lifted: the string snaps, the bear throws, the end comes. No touch at all: the end after about three minutes. Dropped in ten times: ten times out again, never more than eight pairs. Random mashing from start to end.
 - **Pictures to look at:** short sock, shaking, hug tight and hug open side by side at phone size in grey, under a true-size hand, right and left. The standing Mud in solid black: a person.
 
 ## 13. Menu icon
-Pale green square. **The Mud's face fills three quarters of it:** two enormous eyes looking up, pink cheeks, lily over one eye, flowers along its rim, and out of its lip its big bare foot, all toes spread, with one bright yellow boot dangling just out of reach from the top edge. Ids start with `squelch-`.
+Pale green square. The Mud's face on the left, two enormous eyes looking up, pink cheeks, lily over one eye, flowers along its rim. **Beside the face**, never between the eyes where it would be a nose, its big bare foot, paler than the Mud, stands up out of the lip with all toes spread towards one bright yellow boot dangling just out of reach. Ids start with `squelch-`.

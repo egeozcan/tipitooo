@@ -31,18 +31,18 @@ export function layoutFor(stage) {
   // feet and size on the grass
   const at = (x, y, k) => ({ x, y, k });
   L.grass = p
-    ? { stork: at(150, f, 0.66 * q), hare: at(655, f, 0.6 * q), ped: at(395, f, 0.54 * q), bear: at(150, f, 0.52 * q) }
-    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(222, 594, 0.4), bear: at(104, 648, 0.5) };
+    ? { stork: at(150, f, 0.66 * q), hare: at(655, f, 0.6 * q), ped: at(395, Math.min(f + 40, bottom - 22), 0.5 * q), bear: at(150, f, 0.52 * q) }
+    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(222, 594, 0.4), bear: at(148, 660, 0.5) };
   L.gift = p
     ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
-    : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(232, 594, 0.37), bear: at(104, 648, 0.5) };
+    : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(322, 580, 0.33), bear: at(148, 660, 0.5) };
   L.giftBoots = 140 / 210;                          // size of the bear's boots once they are off
   L.foot = p ? { x: 400, y: 900, k: 1.25 } : { x: 600, y: 645, k: 1 };
   L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
   L.arms = p ? { x: 158, up: 14, k: 0.66 } : { x: 160, up: 8, k: 0.52 };
   L.hugArms = p ? { x: 205, up: 70, k: 0.8 } : { x: 168, up: 40, k: 0.6 };
   // the puddle on its feet
-  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25 };
+  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, wild: 340 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25, wild: 90 };
   L.dance = p
     ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
     : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };

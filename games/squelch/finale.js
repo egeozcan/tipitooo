@@ -12,6 +12,7 @@ import { createTraces } from './traces.js';
 const PARTY = 30000, OWN_STAMP = 1500, OWN_STAMPS = 4;
 const LILY_PACE = 2.5;
 const SWEEP = 160;
+const GROWS = 24;          // stamps until the party is as wild as it gets
 const SONGS = {
   plain: 'C4 D4 E4 C4 E4 G4 G4 E4 F4 E4 D4 B3 C4 E4 C4 C4',
   frog: 'C4 D4 E4 G4 E4 G4 A4 G4 E4 D4 C4 A3 C4 D4 C4 C4',
@@ -42,11 +43,10 @@ export async function playFinale(world, cast, guests) {
       const giant = (world.giant = new Giant(world, kind));
       giant.sunk = depth();
       giant.waterline = world.L.S + 34;
-      giant.frogOn(mud.frogHome);
       giant.tick(0.016, kit.now());
       mud.faceless = true;
       let aloneAt = kit.now() + 10000, lean = 0, humming = false;
-      const p = new Puller({ pace: LILY_PACE, on: { release() { mode.over = true; sounds.hush(); resolve(); } } });
+      const p = new Puller({ pace: LILY_PACE, on: { release() { mode.over = true; resolve(); } } });
       const hop = () => { sounds.hop(p.r); p.hop(); giant.beltKick = 1; };
       const mode = {
         answers: pt => {
@@ -63,6 +63,7 @@ export async function playFinale(world, cast, guests) {
           if (mode.over) return;
           if (now > aloneAt) { aloneAt = now + 3000; hop(); }
           p.tick(dt);
+          if (mode.over) return;
           const { L } = world;
           giant.sunk = depth() - L.D * p.d;
           giant.waterline = L.S + 34;
@@ -86,6 +87,7 @@ export async function playFinale(world, cast, guests) {
   // --- 4. up it comes, taller than the trees, and stamps ---
   async function party() {
     const { giant } = world;
+    sounds.hush();
     const traces = createTraces(world, kind.kind);
     let turned = world.L.p;
     const song = SONGS[kind.kind].split(' ');
@@ -95,14 +97,17 @@ export async function playFinale(world, cast, guests) {
 
     const stamp = x => {
       if (over) return;
-      if (!sounds.stamp(song[note % song.length], kind.kind)) return;
+      // the longer they stamp, the higher everybody jumps, the more trees join in, the fuller the song
+      const power = clamp(note / GROWS);
+      if (!sounds.stamp(song[note % song.length], kind.kind, power)) return;
       note++;
-      const foot = giant.stamp(x);
+      const foot = giant.stamp(x, power);
       robotSide = 1 - robotSide;
-      world.scenery.leap(0.8);
+      world.scenery.leap(0.7 + 0.6 * power, 260 + 1500 * power);
       if (giant.standing) traces.leave(foot);
       else drops.burst(world.L.cx, world.L.S, { n: 8, speed: 600, spread: 1.5 });
-      for (const [, r] of world.resting) r.hop = 1;
+      for (const [, r] of world.resting) { r.hop = 1; r.high = 1 + 1.4 * power; }
+      if (power === 1 && note % 2) petals();
       if (note % 8 === 0) sounds.giggle(0.6);
     };
     world.setMode({
@@ -161,6 +166,16 @@ export async function playFinale(world, cast, guests) {
     traces.clear();
   }
 
+  // At the height of the party the garland throws petals.
+  function petals() {
+    const { giant } = world, y = giant.top() + world.L.giant.h * 0.6;
+    for (const side of [-1, 1]) {
+      const x = giant.x + world.L.cx + side * kit.rand(60, 200), dx = side * kit.rand(80, 260), turn = kit.rand(-300, 300), high = kit.rand(180, 420);
+      const s = kit.stage.add(`<ellipse rx="13" ry="19" fill="${kit.pick(['#fff', '#F9A8CB', '#FFC83D'])}"/>`, { parent: world.layers.back, x, y });
+      kit.tween(1300, k => s.set({ x: x + dx * k, y: y - Math.sin(Math.PI * Math.min(1, k * 1.15)) * high + 260 * k * k, rot: turn * k, opacity: clamp(5 - 5 * k) }), 'linear').then(() => s.remove());
+    }
+  }
+
   // Stork and hare ride on its mitts from here on.
   function jumpOnMitts() {
     const seats = [['stork', 0], ['hare', 1]].map(([who, i]) => ({ g: guests[who], i, t: 0, from: null }));
@@ -175,7 +190,7 @@ export async function playFinale(world, cast, guests) {
       for (const s of seats) {
         s.t = Math.min(1, s.t + ms / 520);
         const m = giant.mittAt(s.i), g = s.g, big = (s.i ? 0.36 : 0.42) * (world.L.p ? 1 : 0.9);
-        const up = Math.abs(Math.sin(now / 170 + s.i)) * 10 + giant.beltKick * 26;
+        const up = Math.abs(Math.sin(now / 170 + s.i)) * 10 + giant.beltKick * (20 + 34 * giant.power);
         g.k = lerp(s.from.k, big, s.t);
         const y = m.y - up - g.SIT * g.k;
         g.x = lerp(s.from.x, m.x, s.t);
@@ -202,6 +217,9 @@ export async function playFinale(world, cast, guests) {
       const r = world.resting.get(guests[who]), from = r.place;
       kit.tween(1500, k => { r.place = P => mixPlace(from(P), P.gift[who], smooth(k)); }, 'linear').then(() => { r.place = P => P.gift[who]; });
     }
+    sounds.finale();
+    world.scenery.leap(1.2);
+    for (const [, r] of world.resting) { r.hop = 1; r.high = 1.6; }
     await kit.tween(520, k => { giant.crouch = 0.16 * Math.sin(k * Math.PI * 0.5); giant.arms = 1 - 0.7 * k; }, 'linear');
     kit.sfx('boing', { pitch: 0.7 });
     sounds.wheee();
@@ -232,7 +250,7 @@ export async function playFinale(world, cast, guests) {
     kit.sfx('splash', { pitch: 0.7 });
     drops.burst(world.L.cx, world.L.S, { n: 26, speed: 900, spread: 1.6 });
     world.scenery.leap(1);
-    for (const [, r] of world.resting) r.hop = 1;
+    for (const [, r] of world.resting) r.hop = r.high = 1;
     kit.tween(520, k => { mud.shown = Math.max(0.03, k); }, 'back').then(() => { mud.shown = 1; });
     mud.jolt(3);
     feet.forEach((f, i) => { f.wanted = 0; f.rot = 0; kit.after(260 + i * 130, () => { sounds.bloop(1 + i * 0.2); kit.tween(420, k => { f.up = k; }, 'back'); }); });

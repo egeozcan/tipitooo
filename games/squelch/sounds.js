@@ -75,7 +75,11 @@ export function createSounds(kit) {
     },
     hush() { hum?.forEach(h => h.stop()); hum = null; },
 
-    flowers: n => kit.note(FLOWER[clamp(n - 1, 0, 7)], { type: 'bell', vol: 0.4 * loud() }),
+    // One bell for a single flower; for a double one it runs up a little and rings on.
+    flowers(pair, slow) {
+      kit.note(FLOWER[pair], { type: 'bell', vol: 0.4 * loud() });
+      if (slow) [2, 4, 7].forEach((n, i) => kit.note(FLOWER[(pair + n) % 8], { type: 'bell', vol: 0.3 * loud(), ms: 600, delay: 110 * (i + 1) }));
+    },
     flower: i => kit.note(FLOWER[i % 8], { type: 'bell', vol: 0.35 * loud(), ms: 180 }),
     hop: (x = 0) => tone({ from: 260 * (1 + x), to: 390 * (1 + x), ms: 90, vol: 0.24 }),
     tug() { tone({ from: 170, to: 120, ms: 380, vol: 0.13, vibrato: 14, rate: 9 }); kit.sfx('giggle', { pitch: 0.7, vol: 0.35 * loud() }); },
@@ -134,15 +138,21 @@ export function createSounds(kit) {
       hiss({ from: 500, to: 1500, ms: 120, vol: 0.16, delay: 60, q: 3 });
     },
     // One stamp, one note of the song. Deaf to anything faster than 80 ms.
-    stamp(note, kind) {
+    // power: 0 the melody alone, from a third on with a bass, from two thirds on with everybody singing.
+    stamp(note, kind, power = 0) {
       if (kit.now() - lastStamp < 80) return false;
       lastStamp = kit.now();
       tone({ from: 90, to: 40, ms: 260, vol: 0.35 });
       hiss({ type: 'lowpass', from: 800, to: 150, ms: 170, vol: 0.26 });
+      const octave = by => note.replace(/\d/, n => +n + by);
       kit.note(note, { type: 'brass', ms: 230, vol: 0.4 });
+      if (power > 0.33) kit.note(octave(-1), { type: 'bass', ms: 260, vol: 0.4 });
+      if (power > 0.66) kit.note(octave(1), { type: 'choir', ms: 320, vol: 0.26 });
       if (kind === 'star') kit.sfx('ding', { vol: 0.35, pitch: 1.3 });
       return true;
     },
   };
+  // The last chord of the song.
+  s.finale = () => ['C3', 'G3', 'C4', 'E4', 'G4', 'C5'].forEach((n, i) => kit.note(n, { type: i % 2 ? 'choir' : 'brass', ms: 1100, vol: 0.22, delay: i * 45 }));
   return s;
 }

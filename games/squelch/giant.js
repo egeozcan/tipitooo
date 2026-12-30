@@ -22,10 +22,12 @@ export class Giant {
     this.sing = 0;
     this.arms = 0;                 // 0 at its sides, 1 up in the air
     this.beltKick = 0;
+    this.power = 0;                // how wild the party is, 0 to 1
     this.lookAt = null;
     this.lids = 0;
     this.standing = false;
     this.alive = true;
+    this.hasFrog = world.mud.frogHome;
     this.clipId = freshId();
     kit.stage.defs(`<clipPath id="${this.clipId}"><rect class="squelch-water" x="-1500" y="-9000" width="4200" height="9000"/></clipPath>`);
     this.water = layers.wood.el.ownerSVGElement.querySelector(`#${this.clipId} rect`);
@@ -35,6 +37,7 @@ export class Giant {
     this.build();
   }
 
+  // Drawn for the way the screen is held, so it is built anew whenever that changes.
   build() {
     const { h, w, k } = this.world.L.giant;
     const top = -h, foot = -125 * k, id = freshId();
@@ -44,7 +47,7 @@ export class Giant {
     const belt = Array.from({ length: 16 }, (_, i) => {
       if (Math.min(i, 15 - i) >= open) return '';
       const t = (i + 0.5) / 16;
-      return at((t * 2 - 1) * w * 0.98, top + h * 0.61 + Math.sin(t * Math.PI) * 46, `<g class="flower">${bloom(Math.min(i, 15 - i))}</g>`, 1.1, i * 17);
+      return at((t * 2 - 1) * w * 0.98, top + h * 0.61 + Math.sin(t * Math.PI) * 46, `<g class="flower">${bloom(Math.min(i, 15 - i), this.world.mud.double[Math.min(i, 15 - i)])}</g>`, 0.92, i * 17);
     }).join('');
     const eye = s => at(s * 84 * k, top + EYES_BELOW_TOP, `<circle r="${86 * k}" cy="${2 * k}" fill="${MUD.base}"/><circle r="${59 * k}" fill="#fff"/><g class="pupil"><circle r="${36 * k}" fill="${INK}"/><circle cx="${-11 * k}" cy="${-13 * k}" r="${12 * k}" fill="#fff"/><circle cx="${12 * k}" cy="${12 * k}" r="${6 * k}" fill="#fff"/></g>` +
       `<g class="blink"><circle r="${60 * k}" fill="${MUD.light}"/><path d="M${-40 * k} ${4 * k}Q0 ${-46 * k} ${40 * k} ${4 * k}" stroke="${INK}" stroke-width="${14 * k}" fill="none" stroke-linecap="round"/></g><path d="M${-60 * k} ${-40 * k}Q${-34 * k} ${-76 * k} 0 ${-76 * k}" stroke="${MUD.hi}" stroke-width="${10 * k}" fill="none" stroke-linecap="round"/>`);
@@ -58,6 +61,7 @@ export class Giant {
       `<g class="cap">${at(-4, top + 2, `${lily()}<g class="rider"><g transform="translate(-8 -22) scale(.62)">${frog()}</g></g>`, 1.3 * k, 0)}</g></g>`);
     const all = c => this.s.findAll(`.${c}`);
     this.el = { body: this.s.find('.body'), pupils: all('pupil'), blinks: all('blink'), mouth: this.s.find('.mouth'), arms: all('arm').map(g => ({ g, dark: g.querySelector('.armDark'), base: g.querySelector('.armBase'), hand: g.querySelector('.hand') })), legs: all('leg').map(g => ({ g, dark: g.querySelector('.thighDark'), base: g.querySelector('.thigh'), sole: g.querySelector('.sole') })), flowers: all('flower'), cap: this.s.find('.cap'), rider: this.s.find('.rider') };
+    show(this.el.rider, this.hasFrog);
     const mw = 92 * k, y = top + h * 0.3, d = h * 0.15;
     this.el.mouth.innerHTML = `<g class="jaw"><path d="M${-mw} ${y}Q0 ${y + d * 0.14} ${mw} ${y}Q${mw * 0.8} ${y + d} 0 ${y + d}T${-mw} ${y}Z" fill="${C.ink.shade}" stroke="${MUD.lip}" stroke-width="${18 * k}" stroke-linejoin="round"/><path d="M${-mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 0.45} ${mw * 0.52} ${y + d * 0.78}Q0 ${y + d * 1.06} ${-mw * 0.52} ${y + d * 0.78}Z" fill="${C.coral.light}"/></g>`;
     this.mouthY = y;
@@ -68,15 +72,16 @@ export class Giant {
   top() { return this.ground + this.sunk - this.y + this.dim.top; }
   mittAt(i) { return this.mitts?.[i] || { x: 0, y: 0 }; }
 
-  // BOOM: the raised boot comes down, and it bounces towards the finger.
-  stamp(x) {
+  // BOOM: the raised boot comes down, and it bounces towards the finger, higher the more power is in it.
+  stamp(x, power = 0) {
     const side = this.raised;
+    this.power = power;
     this.down = { side, t: 0 };
     this.raised = 1 - side;
     this.tx = clamp(x - this.world.L.cx, -this.world.L.giant.reach, this.world.L.giant.reach);
     this.y = 0;                    // however fast they come, every stamp starts on the ground
-    this.vy = 620;
-    this.squash = 0.1;
+    this.vy = 560 + this.world.L.giant.wild * power;
+    this.squash = 0.08 + 0.05 * power;
     this.sing = 1;
     this.beltKick = 1;
     return { x: this.world.L.cx + this.x + (side ? 1 : -1) * 90 * this.dim.k, y: this.ground };
@@ -142,6 +147,5 @@ export class Giant {
     move(this.el.cap, 0, -this.beltKick * 14, Math.sin(now / 700) * 2);
     move(this.el.rider, 0, -Math.sin(Math.PI * this.beltKick) * 26);
   }
-  frogOn(on) { show(this.el.rider, on); }
   remove() { this.alive = false; this.s.remove(); }
 }

@@ -2,6 +2,7 @@
 // Moves and answers like any other guest. x, y is the middle of the tower.
 import { THINGS, ON_HEAD } from './art-things.js';
 import { bead, bootedBead, pedHead } from './art-guests.js';
+import { AWAY } from './guest.js';
 import { color as C } from './house.js';
 import { clamp, lerp } from './layout.js';
 import { boot, f1, move, put, show } from './shapes.js';
@@ -15,17 +16,18 @@ export class Ped {
     Object.assign(this, { world, kit: world.kit, who: 'ped' });
     this.boots = BOOT;
     this.LEG = this.SIT = 300;
-    this.x = this.y = this.rot = 0;
+    this.x = this.rot = 0;
+    this.y = AWAY;
     this.k = 1;
-    this.feet = { x: 0, y: 0, rot: 0 };
+    this.feet = { x: 0, y: AWAY, rot: 0 };
     this.ears = 0.5;
     this.wave = this.kick = this.squash = this.barefoot = 0;
     this.mood = 'happy';
     this.bend = BEADS.map(() => 0);     // how far each bead trails behind the head, sideways
     this.dance = 0;
     const { layers } = world;
-    this.low = this.kit.stage.add('', { parent: layers.well });
-    this.top = this.kit.stage.add('', { parent: layers.air });
+    this.low = this.kit.stage.add('', { parent: layers.well, y: AWAY });
+    this.top = this.kit.stage.add('', { parent: layers.air, y: AWAY });
     const L = C.lagoon;
     this.low.art(`<path class="sockWhite" fill="none" stroke="#fff" stroke-width="46"/><path class="sockStripes" fill="none" stroke="${C.berry.base}" stroke-width="46" stroke-dasharray="15 15"/>` +
       `<g class="tail">${[-1, 1].map(s => `<path d="M${s * 24} -150L${s * BOOT.apart} -164" stroke="${C.leaf.shade}" stroke-width="26" stroke-linecap="round"/>`).join('')}</g>` +
@@ -60,8 +62,6 @@ export class Ped {
     this.parts.onHead.innerHTML = thing ? `<g transform="translate(4 ${-128 + ON_HEAD[thing]}) rotate(-8)">${THINGS[thing]()}</g>` : '';
   }
   headTop() { return { x: this.x, y: this.y - 294 * this.k }; }
-  toe() { return { x: this.feet.x + 60 * this.k, y: this.feet.y - 80 * this.k }; }
-  leave() { this.low.remove(); this.top.remove(); }
   // Where bead i is on the stage; the one that pops out of the lip next is asked for this.
   beadAt(i) { return { x: this.x + this.bend[i] * this.k, y: this.y - BEADS[i] * this.k }; }
 

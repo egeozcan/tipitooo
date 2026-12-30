@@ -16,11 +16,11 @@ const STYLE = {
 };
 
 // Resolves with 'again' or 'snap'. scripted: at the end of the string he drops back in by himself.
-export function swingOn(world, guest, { scripted = false, onSplat } = {}) {
+export function swingOn(world, guest, { scripted = false } = {}) {
   const { kit, mud, sounds, hand, drops } = world;
   const style = STYLE[guest.who];
   return new Promise(resolve => {
-    let life = LIFE, vx = 0, vy = -640, t = 0, touched = false, playedAt = -1e9, inMud = false, lying = 0, wet = 0, mark = null, sinking = false, sank = 0, nudge = 0;
+    let life = LIFE, vx = 0, vy = -640, t = 0, touched = false, playedAt = -1e9, inMud = false, lying = 0, wet = 0, mark = null, sinking = false;
     const { L } = world;
     const pos = { x: guest.x, y: guest.y };
     const mid = { x: L.cx, y: L.S, vx: 0, vy: 0 };
@@ -41,7 +41,7 @@ export function swingOn(world, guest, { scripted = false, onSplat } = {}) {
       up() {
         // A quick tap is a tug towards the finger.
         const to = rubber(hand.pt), dx = to.x - pos.x, dy = to.y - pos.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 40) { const v = clamp(d * 5, 300, 1100); vx = (dx / d) * v; vy = (dy / d) * v; nudge = 0.3; }
+        if (d > 40) { const v = clamp(d * 5, 300, 1100); vx = (dx / d) * v; vy = (dy / d) * v; }
         vx = clamp(vx, -1100, 1100);
         vy = clamp(vy, -1100, 1100);
         if (inMud && vy > -160) { lying = 0; sinking = true; }
@@ -62,7 +62,6 @@ export function swingOn(world, guest, { scripted = false, onSplat } = {}) {
       t += dt;
       const playing = now - playedAt < ACTIVE;
       life -= dt * (playing ? PLAYING : 1);
-      nudge = Math.max(0, nudge - dt);
 
       if (hand.held) {
         const to = rubber(hand.pt), q = 1 - Math.exp((-dt * 1000) / REACH);
@@ -148,13 +147,11 @@ export function swingOn(world, guest, { scripted = false, onSplat } = {}) {
           drops.burst(guest.feet.x, L.S, { n: Math.round(6 + 6 * hard * size), speed: 380 + 220 * hard, spread: 1.4 });
           mud.jolt(1 + hard);
           guest.squash = 0.12 * hard;
-          onSplat?.();
           wet = 0.12;
         }
         if (!hand.held && !sinking && style.bounce) {
           vy = -clamp(Math.abs(vy) * style.bounce, 620, 1250);
           pos.y -= 4;
-          sank++;
         }
       } else if (!under && inMud) {
         inMud = false;

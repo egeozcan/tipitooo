@@ -32,9 +32,10 @@ export const lily = () => `<ellipse cy="8" rx="58" ry="17" fill="${C.leaf.shade}
   `<circle cy="-8" r="9" fill="${C.sun.base}"/>`;
 
 const FLOWERS = () => [['#fff', C.sun.base], [C.sun.base, C.tangerine.base], ['#F9A8CB', '#fff'], ['#fff', C.berry.base]];
-export function bloom(i) {
+export function bloom(i, double) {
   const [petal, middle] = FLOWERS()[i % 4];
-  return `${[0, 60, 120, 180, 240, 300].map(q => `<ellipse rx="11.5" ry="16" cy="-19" transform="rotate(${q})" fill="${petal}"/>`).join('')}<circle r="11.5" fill="${middle}"/>`;
+  const behind = ['#F9A8CB', C.coral.light, C.berry.base, C.sun.base][i % 4];
+  return `${double ? [30, 90, 150, 210, 270, 330].map(q => `<ellipse rx="12.5" ry="18" cy="-25" transform="rotate(${q})" fill="${behind}"/>`).join('') : ''}${[0, 60, 120, 180, 240, 300].map(q => `<ellipse rx="11.5" ry="16" cy="-19" transform="rotate(${q})" fill="${petal}"/>`).join('')}<circle r="11.5" fill="${middle}"/>`;
 }
 export const bud = () => `<path d="M-20 14Q-24-6-7-8Q0-22 7-8Q24-6 20 14Q0 26-20 14Z" fill="${C.leaf.base}"/><path d="M4-10Q24-6 20 14Q14 20 4 21Z" fill="${C.leaf.shade}"/>` +
   '<path d="M-13-2Q-12-30 0-36Q12-30 13-2Q0 10-13-2Z" fill="#F9A8CB"/><path d="M2-34Q12-28 13-2Q8 4 2 4Z" fill="#E5478A" opacity=".55"/>';

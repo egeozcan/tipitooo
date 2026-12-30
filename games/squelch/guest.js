@@ -11,6 +11,7 @@ export const BOOTS = {
   huge: { h: 210, w: 118, color: 'ocean', apart: 70, gap: 70 },
   bear: { h: 210, w: 112, color: 'coral', apart: 68, gap: 80 },
 };
+export const AWAY = 3000;          // a new guest waits far below the picture until somebody puts him in place
 const TUCKED = { x: 92, y: 172, rot: -16, size: 0.58 };
 
 export class Guest {
@@ -18,10 +19,11 @@ export class Guest {
     Object.assign(this, { world, who, kit: world.kit });
     this.spec = GUESTS[who];
     this.boots = { ...BOOTS[boots.type], ...boots };
-    this.x = this.y = 0;
+    this.x = 0;
+    this.y = AWAY;
     this.rot = 0;
     this.k = 1;
-    this.feet = { x: 0, y: 0, rot: 0 };
+    this.feet = { x: 0, y: AWAY, rot: 0 };
     this.tuck = tucked ? 1 : 0;       // 1: one foot is held up
     this.ears = 0.5;                  // 0 folded, 1 upright
     this.wave = 0;                    // arms or wings, -1 down to 1 up
@@ -30,14 +32,13 @@ export class Guest {
     this.kick = 0;
     this.squash = 0;
     this.bootless = false;            // the boots are gone for good
-    this.riding = false;
     const { hips, leg } = this.spec, { h } = this.boots;
     this.LEG = hips[0][1] + this.boots.gap + h;
     this.SIT = hips[0][1] + h + 18;
 
     const layer = world.layers;
-    this.low = this.kit.stage.add('', { parent: layer.well });
-    this.top = this.kit.stage.add('', { parent: layer.air });
+    this.low = this.kit.stage.add('', { parent: layer.well, y: AWAY });
+    this.top = this.kit.stage.add('', { parent: layer.air, y: AWAY });
     const B = C[this.boots.color], sock = C[this.spec.sock];
     const sw = Math.max(leg.w * 1.45, 34);
     this.low.art([1, 0].map(() => `<g class="limb"><path class="legDark" fill="none" stroke="${leg.shade(C)}" stroke-width="${leg.w}" stroke-linecap="round"/><path class="legBase" fill="none" stroke="${leg.base(C)}" stroke-width="${leg.w * 0.7}" stroke-linecap="round"/>` +
@@ -81,9 +82,6 @@ export class Guest {
     this.parts.onHead.innerHTML = thing ? `<g transform="translate(${x} ${y + ON_HEAD[thing]}) rotate(${this.who === 'hare' ? 8 : -7})">${THINGS[thing]()}</g>` : '';
   }
   headTop() { return { x: this.x, y: this.y + (this.spec.head[1] - 30) * this.k }; }
-  toe() { return { x: this.feet.x + this.boots.w * 0.55 * this.k, y: this.feet.y - this.boots.h * 0.5 * this.k }; }
-
-  leave() { this.low.remove(); this.top.remove(); }
 
   draw(now) {
     const { k, spec, feet } = this;

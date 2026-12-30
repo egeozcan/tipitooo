@@ -1,10 +1,13 @@
 // After a rescue the Mud tries something on. It is never a boot.
 import { mudFoot } from './art-mud.js';
 import { THINGS, ON_FOOT } from './art-things.js';
+import { carry } from './carry.js';
 import { clamp, lerp, smooth } from './layout.js';
+import { LINES } from './lines.js';
 import { move, put, show } from './shapes.js';
 
-const STAYS = 4000;
+const WAITS = 3500;            // ms without a finger, and the guest throws it himself
+const STAYS = 3000;
 const HIDDEN = 250;            // how far below the lip a foot waits
 
 // One bare foot (or a pair of them) that can come up out of the lip.
@@ -28,10 +31,11 @@ export class BareFoot {
   remove() { this.s.remove(); }
 }
 
-export async function tryOn(world, thing, guest, line) {
-  const { kit, mud, sounds, talk, drops, L } = world;
+// The bare foot comes up and wants something. The guest holds up what was lying in the mud, the child brings it.
+export async function tryOn(world, thing, guest, first = false) {
+  const { kit, mud, sounds, talk, drops } = world;
   const foot = new BareFoot(world);
-  let stop = kit.frame((dt, now) => {
+  const stop = kit.frame((dt, now) => {
     foot.draw(now);
     foot.wiggle = Math.max(0.25, foot.wiggle - dt / 900);
   });
@@ -39,30 +43,43 @@ export async function tryOn(world, thing, guest, line) {
   mud.mood = 'up';
   mud.width = 0.95;
 
-  // the guest throws it back
-  const item = kit.stage.add(THINGS[thing](), { parent: world.layers.top });
-  const from = guest.headTop(), size = guest.k;
+  const on = ON_FOOT[thing], size = on.k || 1, held = guest.k * 1.25;
+  const item = kit.stage.add(THINGS[thing](), { parent: world.layers.top, y: 3000 });
   guest.wear(null);
   guest.squash = -0.1;
-  kit.sfx('whoosh', { vol: 0.5 });
-  mud.lookAt = item;
-  await kit.tween(420, k => {
-    item.set({ x: lerp(from.x, world.L.cx, k), y: lerp(from.y, world.L.S - 20, k) - Math.sin(Math.PI * k) * 190, rot: 360 * k, scale: lerp(size, 1, k) });
-  }, 'linear');
-  sounds.blup(0.8);
-  drops.burst(L.cx, L.S - 10, { n: 6, speed: 330 });
+  foot.wiggle = 1.4;
+  sounds.bloop();
+  kit.tween(460, k => { foot.up = k; }, 'back');
+  // the voice button knows what the foot wants, but only the first foot says so
+  if (first) talk.task(LINES.footOne); else kit.instruction(LINES.footOne, { silent: true });
+  let shown = 0;
+  await carry(world, {
+    wait: WAITS,
+    ready: () => foot.up > 0.9,
+    goal: () => { const p = foot.place(world.L); return { x: p.x + on.x * p.k, y: p.y + on.y * p.k }; },
+    from(now) {
+      shown = Math.min(1, shown + 0.08);
+      const h = guest.headTop();
+      return { x: h.x, y: h.y - (20 + 26 * Math.abs(Math.sin(now / 190))) * shown };
+    },
+    draw({ where, x, y, vx, k, now }) {
+      if (where !== 'fly') { foot.wiggle = Math.max(foot.wiggle, 1); guest.wave = 1; }
+      const turn = where === 'held' ? Math.sin(now / 190) * 9 : where === 'hand' ? clamp(vx * 1.2, -26, 26) : (360 + on.rot) * k;
+      item.set({ x, y, rot: turn, scale: where === 'fly' ? lerp(held, size * foot.place(world.L).k, k) : where === 'hand' ? Math.max(held, 0.8) : held });
+    },
+  });
   item.remove();
 
-  // and up it comes, dressed for the occasion
-  const on = ON_FOOT[thing];
-  foot.wear.innerHTML = `<g transform="translate(${on.x} ${on.y}) rotate(${on.rot}) scale(${on.k || 1})"><g class="thing">${THINGS[thing]()}</g></g>`;
+  // and there it sits
+  foot.wear.innerHTML = `<g transform="translate(${on.x} ${on.y}) rotate(${on.rot}) scale(${size})"><g class="thing">${THINGS[thing]()}</g></g>`;
   const hung = foot.wear.querySelector('.thing'), trick = foot.wear.querySelector('.trick');
-  foot.wiggle = 1.4;
-  mud.lookAt = { x: foot.place(L).x, y: L.S - 260 };
-  sounds.bloop();
-  await kit.tween(460, k => { foot.up = k; }, 'back');
+  foot.wiggle = 1.5;
+  foot.stretch = -0.16;
+  mud.lookAt = { x: world.L.cx, y: world.L.S - 260 };
+  mud.jolt(1.2);
+  drops.burst(world.L.cx, world.L.S - 10, { n: 6, speed: 330 });
   sounds.trick[thing]();
-  talk.later(line);
+  talk.later(LINES.notABoot[thing]);
 
   // every touch makes it do its trick again
   let since = 0, again = 1, falling = false;
@@ -104,7 +121,7 @@ export async function tryOn(world, thing, guest, line) {
   }, 'linear');
   sounds.blup(0.7);
   world.setMode(null);
-  kit.tween(520, k => { foot.up = 1 - smooth(k); }, 'linear').then(() => { stop(); stopTrick(); foot.remove(); stop = null; });
+  kit.tween(520, k => { foot.up = 1 - smooth(k); }, 'linear').then(() => { stop(); stopTrick(); foot.remove(); });
   mud.lookAt = null;
 }
 

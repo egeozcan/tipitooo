@@ -8,7 +8,7 @@ import { createSounds } from './sounds.js';
 import { createTalk } from './talk.js';
 
 // From the bottom to the top. 'back' is the grass behind the puddle, 'fore' the grass in front of it.
-const LAYERS = ['wood', 'meadow', 'ground', 'back', 'puddle', 'eyes', 'lipBack', 'well', 'giant', 'arms', 'lip', 'wreath', 'air', 'fore', 'edge', 'top'];
+const LAYERS = ['sky', 'wood', 'meadow', 'ground', 'back', 'puddle', 'eyes', 'lipBack', 'well', 'giant', 'arms', 'lip', 'wreath', 'air', 'fore', 'edge', 'top'];
 const NOBODY = { next: () => null };
 
 export function createWorld(kit) {
@@ -41,14 +41,15 @@ export function createWorld(kit) {
   };
   // On to the grass: from now on the layout says where he is.
   world.rest = (guest, place) => {
-    world.resting.set(guest, { place, hop: 0, turn: 0 });
+    world.resting.set(guest, { place, hop: 0, high: 1 });
+    guest.kick = 0;
     guest.live(world.L.p ? 'fore' : 'back');
   };
   world.unrest = guest => world.resting.delete(guest);
   world.hopOnGrass = guest => {
     const r = world.resting.get(guest);
     if (!r || r.hop > 0.4) return;
-    r.hop = 1;
+    r.hop = r.high = 1;
     world.sounds.voice(guest.who);
     world.drops.burst(guest.x, guest.feet.y - guest.boots.h * guest.k, { n: 5, speed: 300, floor: guest.feet.y });
   };
@@ -97,13 +98,13 @@ export function createWorld(kit) {
     world.L = layoutFor(stage);
     world.scenery.draw();
     world.mud.build();
+    world.giant?.build();
     world.setSurface(world.L.S + 34);
     if (before !== world.L.p) {
       world.hand.lose();
       for (const [guest] of world.resting) guest.live(world.L.p ? 'fore' : 'back');
     }
     world.mode.turned?.(world.L);
-    world.onTurn?.(world.L);
   });
 
   kit.frame((ms, t) => {
@@ -113,8 +114,8 @@ export function createWorld(kit) {
     for (const [guest, r] of world.resting) {
       const p = r.place(world.L);
       if (r.hop > 0) r.hop = Math.max(0, r.hop - dt * 2.4);
-      const up = Math.abs(Math.sin(r.hop * Math.PI * 2)) * 46 * (r.hop > 0.5 ? 1 : 0.4);
-      guest.stand(p, up + (r.up || 0));
+      const up = Math.abs(Math.sin(r.hop * Math.PI * 2)) * 46 * r.high * (r.hop > 0.5 ? 1 : 0.4);
+      guest.stand(p, up);
       guest.ears = lerp(0.95, guest.ears, Math.exp(-dt * 5));
       guest.wave = lerp(r.hop > 0 || world.cheering ? 1 : -0.2, guest.wave, Math.exp(-dt * 7));
     }

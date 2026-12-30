@@ -4,10 +4,8 @@ const SLACK = 14;          // a finger trembles; only going down further than th
 
 export function createHand(world) {
   const { kit } = world;
-  const hand = { held: false, pt: null, from: null, pulled: false, touches: 0, movedAt: 0, lifted: 0 };
-  let low = 0, tapped = null, stale = false, still = null;
-
-  const seen = () => { hand.movedAt = kit.now(); };
+  const hand = { held: false, pt: null, from: null, pulled: false };
+  let low = 0, tapped = null, stale = false;
 
   kit.pointer({
     down(pt) {
@@ -15,17 +13,13 @@ export function createHand(world) {
       tapped = null;
       stale = false;
       Object.assign(hand, { held: true, pt, from: pt, pulled: false });
-      hand.touches++;
       low = pt.y;
-      still = pt;
-      seen();
       world.touched(pt);
       world.mode.down?.(pt);
     },
     move(pt) {
       if (stale) return;
       hand.pt = pt;
-      if (!still || Math.hypot(pt.x - still.x, pt.y - still.y) > 8) { still = pt; seen(); }
       let up = 0;
       if (!hand.pulled) {
         if (hand.from.y - pt.y >= RISE) { hand.pulled = true; up = hand.from.y - pt.y; low = pt.y; }
@@ -36,8 +30,6 @@ export function createHand(world) {
     up(pt) {
       if (stale) { stale = false; return; }
       hand.held = false;
-      hand.lifted = kit.now();
-      seen();
       const last = hand.pt;
       // A cancelled touch ends in the corner of the glass, or anywhere but where the finger was.
       const cut = cancelled(pt, last);
@@ -65,6 +57,5 @@ export function createHand(world) {
     stale = true;
     world.mode.up?.(hand.pt);
   };
-  hand.quietFor = () => kit.now() - hand.movedAt;
   return hand;
 }

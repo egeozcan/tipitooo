@@ -2,24 +2,24 @@
 import { clamp, lerp, smooth, steps } from './layout.js';
 import { Puller } from './pull.js';
 
-export const PACE = { tall: 0.5, huge: 0.35 };
+export const BOOTS = { tall: { pace: 0.5 }, huge: { pace: 0.35, jerky: true } };
 const ALONE = 10000, ALONE_AGAIN = 3000;     // ms without a touch until the animal hops by itself
 const FOOT = { stork: 34, hare: 92, ped: 84, bear: 108 };       // half the width of the pillar's top
 const STROKE = 220;
 
 // Resolves when the boots are out.
-export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
+export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
   const { kit, mud, sounds, talk, hand, drops } = world;
   return new Promise(resolve => {
     const since = kit.now();
     let hopAt = since + ALONE, lean = 0, leanTo = 0, bob = 0, bobV = 0, plopped = 0, purr = 0, fling = null, holding = first, tugAt = since + 1200, humming = false, squash = 0;
-    let trembled = 0, wasShort = true;
+    let trembled = 0;
 
     const p = new Puller({
-      pace, free, hugs, bud: mud.growing,
+      pace, jerky, free, hugs, bud: mud.growing,
       on: {
-        flowers() {
-          mud.bloomPair();
+        flowers(slow) {
+          mud.bloomPair(slow);
           if (!world.flowered) { world.flowered = true; talk.later(world.lines.flowers, () => world.mode === mode); }
         },
         pwip() { pwip(); },
@@ -51,7 +51,6 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
       fling = { t: 0, side, x: guest.x, y: guest.y };
       drops.burst(guest.feet.x, guest.feet.y - guest.boots.h * guest.k, { n: 6, speed: 380 });
       if (!world.slipped) { world.slipped = true; talk.now(world.lines.bareFeet); }
-      world.pwips = (world.pwips || 0) + 1;
     }
 
     function out() {
@@ -60,6 +59,8 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
       mud.trembling = false;
       mud.reach = [0, 0];
       mud.huddle = 0;
+      mud.wink = [null, null];
+      world.signs.shaking(null);
       mud.growing = p.bud;
       guest.squash = 0;
       resolve(p);
@@ -115,7 +116,7 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
       if (now > hopAt) { hopAt = now + ALONE_AGAIN; hop(); }
       p.tick(dt);
       const { L } = world;
-      if (mode.over) { draw(L, dt, now); return; }
+      if (mode.over) return;
       // before the first touch she tugs, and the Mud holds on
       if (holding && now > tugAt) { tugAt = now + 1500; squash = -0.12; bobV = -170; mud.jolt(0.9); sounds.tug(); }
       if (p.x > 0.004 || p.climbing) {
@@ -158,7 +159,6 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
       // faces: everything that matters can be seen at the head and at both ends of the Mud
       const pulling = p.h > 0.01 && (p.x > 0.004 || hand.held);
       const short = p.x < 0.35;
-      if (short !== wasShort) wasShort = short;
       let mood = 'happy';
       if (p.inHug) mood = p.tight ? 'puff' : 'happy';
       else if (p.shaking) mood = 'strain';
@@ -187,7 +187,7 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
       }
       mud.width = guest.boots.w * k > 85 ? (L.p ? 1.14 : 1.08) : 1;
       if (free && p.r < free) { mud.width = 0.8; mud.noPillar(); } else mud.pillar(guest.feet.x, guest.feet.y - 4, FOOT[guest.who] * k * (guest.boots.type === 'huge' && guest.who === 'stork' ? 2.6 : guest.tuck && guest.who === 'hare' ? 0.42 : 1), { thin: last, foot: L.lip * mud.width * 0.9 });
-      world.signs?.shaking(p.shaking ? guest : null, L, now);
+      world.signs.shaking(p.shaking ? guest : null, L, now);
     }
 
     // The bear's boots: hands off, one after the other, while the finger rests.
@@ -222,5 +222,6 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
 
     world.setMode(mode);
     draw(world.L, 0.016, since);
+    guest.draw(since);
   });
 }

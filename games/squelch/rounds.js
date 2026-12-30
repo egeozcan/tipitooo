@@ -5,7 +5,7 @@ import { Guest } from './guest.js';
 import { clamp, lerp, mixPlace } from './layout.js';
 import { LINES, PRAISE } from './lines.js';
 import { Ped } from './ped.js';
-import { PACE, pullOut } from './pulling.js';
+import { BOOTS, pullOut } from './pulling.js';
 import { BEAR_BOOTS } from './shapes.js';
 import { swingOn } from './swinging.js';
 
@@ -47,7 +47,7 @@ export function createRounds(world, cast) {
   }
 
   // Pull, and swing, as often as the child drops him back in.
-  async function rescue(guest, pull, { thing, line, twice, onUpdate } = {}) {
+  async function rescue(guest, pull, { thing, twice, onUpdate } = {}) {
     for (let n = 0; ; n++) {
       const last = !twice || n > 0;
       await pullOut(world, guest, { ...pull, first: pull.first && n === 0, onUpdate: n > 0 || !twice ? onUpdate : undefined });
@@ -58,7 +58,6 @@ export function createRounds(world, cast) {
       else { talk.now(LINES.again); }
       guest.mood = 'happy';
       guest.straighten?.();
-      if (n === 0) line?.();
       if (twice && n === 0) onSecond?.();
     }
   }
@@ -171,7 +170,7 @@ export function createRounds(world, cast) {
       guest.low.find('.rider').append(rider.el);
     };
     let told = false;
-    await rescue(guest, { pace: PACE.tall, first: true }, {
+    await rescue(guest, { ...BOOTS.tall, first: true }, {
       twice: true, thing: things[0],
       onUpdate(p) {
         if (!rider || told || p.r < 0.4) return;
@@ -185,7 +184,7 @@ export function createRounds(world, cast) {
     if (rider) hopHome(rider, guest);
     await sail(guest, L => L.grass[first]);
     await cheer(0);
-    await tryOn(world, things[0], guest, LINES.footOne);
+    await tryOn(world, things[0], guest, true);
   }
   // The frog leaves the boot for the Mud's lily and stays there.
   function hopHome(rider, guest) {
@@ -203,10 +202,10 @@ export function createRounds(world, cast) {
     const guest = add(second, new Guest(world, second, { type: 'huge' }));
     await arrive(guest, nextGuestSide[second]);
     talk.task(LINES.huge);
-    await rescue(guest, { pace: PACE.huge }, { thing: things[1] });
+    await rescue(guest, BOOTS.huge, { thing: things[1] });
     await sail(guest, L => L.grass[second]);
     await cheer(1);
-    await tryOn(world, things[1], guest, LINES.notABoot[things[1]]);
+    await tryOn(world, things[1], guest);
   }
 
   // Nobody comes. The Mud goes hic, and there is a hat in the lip.
@@ -227,10 +226,10 @@ export function createRounds(world, cast) {
     guest.live('well');
     lone.remove();
     talk.task(LINES.hat);
-    await rescue(guest, { pace: PACE.huge, free: 1.3, plops: true }, { thing: things[2] });
+    await rescue(guest, { ...BOOTS.huge, free: 1.3, plops: true }, { thing: things[2] });
     await sail(guest, L => L.grass.ped, { height: 120 });
     await cheer(2);
-    await tryOn(world, things[2], guest, LINES.notABoot[things[2]]);
+    await tryOn(world, things[2], guest);
   }
 
   async function four() {
@@ -240,7 +239,7 @@ export function createRounds(world, cast) {
     mud.lookAt = null;
     await climbOn(bear);
     talk.task(LINES.everybody);
-    await rescue(bear, { pace: PACE.huge, hugs: [0.25, 0.6] });
+    await rescue(bear, { pace: BOOTS.huge.pace, hugs: [0.25, 0.6] });
     // down they all come, each to a place of their own
     bear.passengers = null;
     for (const who of ['stork', 'hare']) sail(guests[who], L => L.gift[who], { ms: 700 });

@@ -33,13 +33,14 @@ export function createMud(world) {
     reach: [0, 0],             // the two arms, 0 hidden to 1 holding
     grip: { dx: 60, y: 0, k: 0.5, from: 'arms' },
     open: 0,                   // pairs of flowers
+    double: [],                // which of them are double, because the hand was slow
     growing: 0,                // how far the next pair of buds has swollen
     frogHome: false,
     shown: 1,                  // the whole puddle, 1 there to 0 gone
     trembling: false,
   };
   const now = { huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, over: null, bud: 0, frogHop: 0 };
-  let flowers = [], t = 0, ringing = 0;
+  let flowers = [], t = 0;
 
   const eyeSprites = [-1, 1].map(() => kit.stage.add('', { parent: layers.eyes }));
   const lilySprite = kit.stage.add('', { parent: layers.eyes });
@@ -61,7 +62,7 @@ export function createMud(world) {
     els.frog = lilySprite.find('.frog');
     // sixteen places in one row along the front rim, the pairs from the ends to the middle
     const places = alongRim(L.rx * 0.95, L.ry * 0.96).map(([x, y]) => ({ x: L.cx + x, y: L.S + y + 8 }));
-    layers.wreath.art(places.map((p, i) => `<g class="spot"><g class="bud">${bud()}</g><g class="bloom">${bloom(Math.min(i, 15 - i))}</g></g>`).join(''));
+    layers.wreath.art(places.map((p, i) => `<g class="spot"><g class="bud">${bud()}</g><g class="bloom">${bloom(Math.min(i, 15 - i), mud.double[Math.min(i, 15 - i)])}</g></g>`).join(''));
     const spots = layers.wreath.findAll('.spot');
     flowers = places.map((p, i) => ({ ...p, pair: Math.min(i, 15 - i), el: spots[i], bud: spots[i].querySelector('.bud'), bloom: spots[i].querySelector('.bloom'), size: flowers[i]?.size || 0, v: 0, turn: flowers[i]?.turn ?? (i < 8 ? i * 17 : (i - 15) * 17), spin: 0 }));
     now.over = null;
@@ -72,26 +73,29 @@ export function createMud(world) {
   mud.bounceLily = (v = 1) => { now.lilyV = -520 * v; };
   mud.eyeAt = i => ({ x: eyeSprites[i].x, y: eyeSprites[i].y });
   mud.lilyAt = () => ({ x: lilySprite.x, y: lilySprite.y });
-  mud.lipTop = () => world.L.S + 4 - now.kiss;
 
-  // A pair bursts open; once the garland is closed, all of them spin and sing instead.
-  mud.bloomPair = () => {
-    if (mud.open >= PAIRS) {
+  // A pair bursts open, double if the hand was slow. Once the garland is closed, a slow hand doubles the pairs
+  // that are still single, and otherwise all of them spin and sing.
+  mud.bloomPair = slow => {
+    let pair = mud.open;
+    if (pair >= PAIRS) {
       flowers.forEach(f => { f.spin = 1; });
       [0, 2, 4, 7].forEach((n, i) => kit.after(i * 90, () => world.sounds.flower(n)));
-      return;
-    }
-    mud.open++;
+      pair = Array.from({ length: PAIRS }, (_, i) => i).find(i => !mud.double[i]);
+      if (!slow || pair === undefined) return;
+    } else mud.open++;
+    mud.double[pair] = !!slow;
     mud.growing = now.bud = 0;
-    world.sounds.flowers(mud.open);
+    world.sounds.flowers(pair, slow);
     for (const f of flowers) {
-      if (f.pair !== mud.open - 1) continue;
+      if (f.pair !== pair) continue;
+      f.bloom.innerHTML = bloom(pair, slow);
       f.size = 0.3;
-      f.v = 9;
+      f.v = slow ? 14 : 9;
       kit.ring(f.x, f.y, { color: '#FFE08A' });
-      kit.sparkle(f.x, f.y, { color: '#FFC83D', n: 8 });
+      if (slow) kit.after(140, () => kit.ring(f.x, f.y, { color: '#F9A8CB' }));
+      kit.sparkle(f.x, f.y, { color: '#FFC83D', n: slow ? 16 : 6 });
     }
-    ringing = 1;
   };
 
   mud.flowerAt = pt => {
@@ -122,7 +126,6 @@ export function createMud(world) {
     now.lilyUp = Math.min(0, now.lilyUp + now.lilyV * dt);
     if (now.lilyUp === 0) now.lilyV = 0;
     now.frogHop = Math.max(0, now.frogHop - dt * 2.6);
-    ringing = Math.max(0, ringing - dt * 2);
     drawEyes(L, dt);
     drawLip(L);
     drawArms(L, dt);
@@ -278,6 +281,5 @@ export function createMud(world) {
       put(f.el, 'transform', `translate(${f1(f.x)} ${f1(f.y + now.jig * 5)})`);
     }
   }
-  mud.kissNow = () => now.kiss;
   return mud;
 }

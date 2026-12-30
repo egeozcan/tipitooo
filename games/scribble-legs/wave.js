@@ -22,8 +22,8 @@ export function makeWave(w, big) {
     get z() { return big.y + 1; },
     get running() { return !!run; },
     get testing() { return !!run?.testing; },
-    // There are new legs to try out: this one hurries off, and no longer stops for a finger.
-    test() { if (run) { run.testing = true; run.hurry = 2.2; } },
+    // There are new legs to try out: this one tries them, or hurries off if it has gone by, and no longer stops for a finger.
+    test() { if (run) { run.testing = true; if (run.passed) run.hurry = 2.2; } },
     // onPass: it is under his feet. Resolves when it is gone.
     roll({ testing = false, onPass }) {
       return new Promise(done => {

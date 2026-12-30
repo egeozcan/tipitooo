@@ -234,7 +234,7 @@ export async function baldyRound(w, { how }) {
       el, x: 0, y: 0, rot: 0, high: 0, get z() { return s.high || s.y; },
       show() { el.setAttribute('transform', `translate(${r1(s.x)} ${r1(s.y)}) rotate(${r1(s.rot)})`); },
       home: () => { const [x, y, rot] = B().hairs[i]; return { x, y, rot }; },
-      crown: () => ({ x: guest.x + STRANDS[i][0] * (i === 0 ? 0 : 1), y: guest.y + STRANDS[i][1] + 2, rot: 6 }),
+      crown: () => ({ x: guest.x, y: guest.y + STRANDS[i][1] + 2, rot: 6 }),
       fly(to, ms, h) {
         const from = { x: s.x, y: s.y, rot: s.rot }, id = (s.flight = {});
         s.high = 4000;
@@ -463,7 +463,7 @@ export async function baldyRound(w, { how }) {
         oskar.pose('proud', 160);
         oskar.gaze(w.child);
         await w.gap.wait(1300);
-        if (!turn.running) off();
+        if (phase === was && !guest.hairs.length) off(); // a line that came just now has its turn first
       },
     });
   }

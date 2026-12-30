@@ -73,30 +73,33 @@ export function makeWorld(kit) {
   w.colourBut = name => { const c = w.colours(); return c === name ? w.colours() : c; };
 
   // Where a caught Oskar lands: behind the drawing, or beside it where there is no sand behind.
-  function hideout(p) {
+  // caught: how often he was caught before; from the third time on he lies there, and needs more room.
+  function hideout(p, caught) {
+    const lying = caught >= 2, half = lying ? 230 : 190, W = stage.w;
     if (w.ctx.spots) {
       const { first, second } = w.ctx.spots();
       const close = q => Math.hypot(p.x - q.x, p.y - clamp(p.y, q.y - 330, q.y)) < NEAR;
-      return close(first) && !close(second) ? second : first;
+      const to = close(first) && !close(second) ? second : first;
+      return { x: clamp(to.x, lying ? half : 0, W - (lying ? half : 0)), y: to.y };
     }
-    const L = w.L(), W = stage.w;
+    const L = w.L();
     const b = box([...w.mine.strokes.flatMap(s => s.p), [p.x, p.y]]);
-    const x = clamp(b.cx, 190, W - 190);
-    const behind = { x, y: Math.min(b.y0 - 34 - 20, p.y - 90) };
+    const x = clamp(b.cx, half, W - half);
+    const behind = { x, y: Math.min(b.y0 - 34 - (lying ? 66 : 20), p.y - 90) };
     if (behind.y >= w.floor()) return behind;
-    const y = clamp(b.cy + 110, w.floor() + 150, L.field[3]);
-    const left = { x: b.x0 - 34 - 160, y }, right = { x: b.x1 + 34 + 160, y };
+    const y = clamp(b.cy + 110, w.floor() + 150, L.field[3] - 30);
+    const left = { x: b.x0 - 4 - half, y }, right = { x: b.x1 + 4 + half, y };
     const side = b.x0 > W - b.x1 ? left : right;
-    if (side.x > 190 && side.x < W - 190) return side;
+    if (side.x >= half && side.x <= W - half) return side;
     // The drawing is everywhere: as far from the finger as he can get.
-    return { x: p.x > W / 2 ? 190 : W - 190, y: p.y > (L.sand + stage.h) / 2 ? w.floor() + 60 : L.field[3] };
+    return { x: p.x > W / 2 ? half : W - half, y: p.y > (L.sand + stage.h) / 2 ? w.floor() + 60 : L.field[3] - 30 };
   }
   function jumpAside(p, force) {
     const o = w.oskar;
     // On the big bird nobody has to jump aside.
     if (o.ride) { if (force) o.statue(w.catches); return; }
     if (!force && !o.under(p, 92)) return;
-    const to = hideout(p);
+    const to = hideout(p, force ? w.catches : w.catches - 1);
     const flip = Math.abs(to.x - p.x) < 60 ? (to.x > stage.w / 2 ? -1 : 1) : to.x < p.x ? 1 : -1;
     if (force) o.statue(w.catches, to, flip);
     else if (Math.hypot(to.x - o.x, to.y - o.y) > 30) { o.leap(to, { flip, h: 70 }); w.noises.pip(1.2); }

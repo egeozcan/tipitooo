@@ -4,7 +4,7 @@ import { Being } from './being.js';
 const COLOURS = ['berry', 'grape', 'lagoon', 'leaf'];
 const EYES = ['pair', 'one', 'three', 'odd'];
 const FEET = ['bird', 'sock', 'flipper', 'spring'];
-const KINDS = ['wellies', 'ends'], HAIR = ['wig', 'beard', 'tail'];
+const KINDS = ['wellies', 'ends'], HAIR = ['wig', 'beard', 'tail'], ENDS = ['flies', 'jumps'];
 
 const whole = v => (typeof v === 'number' ? Math.round(v) : Array.isArray(v) ? v.map(whole) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, whole(q)])) : v);
 
@@ -44,5 +44,5 @@ export function choose(kit) {
     kit.save(key, left);
     return v;
   };
-  return { ends: next('sausage', KINDS) === 'ends', how: next('hair', HAIR) };
+  return { ends: next('sausage', KINDS) === 'ends', how: next('hair', HAIR), flies: next('end', ENDS) === 'flies' };
 }

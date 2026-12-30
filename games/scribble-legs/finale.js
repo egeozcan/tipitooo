@@ -14,7 +14,7 @@ function chooseColours(w) {
   return { legs, body: pool[0], head: pool[1], wing: pool[2], tail: pool[3] };
 }
 
-export async function finale(w) {
+export async function finale(w, { flies }) {
   const { kit, oskar, lines, sea } = w;
   const colours = chooseColours(w);
   const G = () => w.L().big;
@@ -81,7 +81,7 @@ export async function finale(w) {
   // --- legs, and the wave that tries them out ---
 
   const wave = makeWave(w, big);
-  let fresh = false, asking = false;
+  let fresh = false, tried = false, dry = false, asking = false; // fresh: new legs; tried: a wave has passed under them
   const wetFeet = () => {
     const gone = () => w.drawing || !oskar.ride;
     const steps = [['oneFoot', 0], ['otherFoot', 300], ['bothFeet', 560]];
@@ -102,12 +102,16 @@ export async function finale(w) {
     big.stare = [-0.8, 0.4];
   };
 
-  // Oskar rides, so nobody has to jump aside; what is drawn is a leg.
-  const take = s => {
-    big.addLeg(s, colours.legs);
+  // Every wave looks at the legs as they are when it passes. They only ever grow: once dry, dry for good.
+  const pass = () => { tried = true; dry = !isWet(kit, big.reachHeight()); if (dry) dryFeet(); else wetFeet(); };
+  const grown = () => {
     fresh = true;
+    tried = false;
     wave.test();
+    kit.after(260, () => { if (tried || w.drawing) return; oskar.gaze(() => ({ x: wave.x, y: big.y })); big.stare = [-0.1, 0.5]; });
   };
+  // Oskar rides, so nobody has to jump aside; what is drawn is a leg.
+  const take = s => { big.addLeg(s, colours.legs); grown(); };
   // The first one is on its way while he hops up.
   await new Promise(done => { wave.roll({ onPass: () => seated.then(() => { wetFeet(); done(); }) }); });
   kit.instruction(lines.wet, { queue: kit.talking });
@@ -118,26 +122,23 @@ export async function finale(w) {
   const path = () => { const x = big.x + 10 * (big.scale / 1.5), y = big.y + 5; return { path: plot(8, t => ({ x: x + 5 * Math.sin(t * TAU), y: y + 175 * t })) }; };
   w.move = () => (!asking || fresh || wave.testing || w.drawing || w.mine.strokes.length ? null : path());
 
-  let dry = false;
   while (!dry) {
     if (!fresh) {
       await ask(w, {
         line: big.legs.length ? lines.longer : lines.wet,
         first: -1200,
         answered: () => fresh,
-        steps: [[0, () => wave.running || wave.roll({ onPass: wetFeet }), true], [3600, () => oskar.blink(350)]],
-        hold: () => ownLegs(w, big, seat, () => { fresh = true; }),
+        steps: [[0, () => wave.running || wave.roll({ onPass: pass }), true], [3600, () => oskar.blink(350)]],
+        hold: () => ownLegs(w, big, seat, grown),
       });
     }
-    // An asking wave that is still on its way goes by first.
-    while (wave.running) await kit.wait(50);
-    const before = big.reachHeight();
+    // The wave that is on its way tries them out; once it has gone by, the next one does.
+    while (!tried && !dry) {
+      if (!wave.running) wave.roll({ testing: true, onPass: pass });
+      while (wave.running) await kit.wait(50);
+    }
     fresh = false;
-    kit.after(260, () => { oskar.gaze(() => ({ x: wave.x, y: big.y })); big.stare = [-0.1, 0.5]; });
-    await wave.roll({ testing: true, onPass: () => (isWet(kit, big.reachHeight()) ? wetFeet() : dryFeet()) });
-    if (fresh && big.reachHeight() !== before) continue; // more legs came while it was passing
-    dry = !isWet(kit, big.reachHeight());
-    if (!dry && !fresh) kit.instruction(lines.longer);
+    if (!dry) kit.instruction(lines.longer);
   }
   asking = false;
   w.ctx.lifted = () => w.mine.stir();
@@ -153,7 +154,7 @@ export async function finale(w) {
   big.stare = [-0.2, 0.6];
   await w.gap.wait(1100);
   wave.remove();
-  await parade(w, big);
+  await parade(w, big, { flies });
 }
 
 // Nobody drew: he hops down and scratches two long legs himself.

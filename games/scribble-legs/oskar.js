@@ -14,7 +14,7 @@ export function makeOskar(w) {
   const now = { ...POSES.sneak };
   let goal = { ...POSES.sneak }, tau = 60;
   let leap = null, walk = null, fall = null, shake = 0, squash = 0, squashV = 0, blink = null, tired = 0;
-  let look = [0, 0], gaze = null, riding = false;
+  let look = [0, 0], gaze = null, hanging = false;
 
   // Whatever he was on his way to: whoever waits for that must not wait for ever.
   function halt() {
@@ -60,9 +60,9 @@ export function makeOskar(w) {
       }
     },
     // On tiptoe, tip, tip, tip: he moves only while a foot is in the air.
-    sneak(to, ms, { flip = oskar.flip, quiet = false, steps } = {}) {
+    sneak(to, ms, { flip = oskar.flip, steps } = {}) {
       halt();
-      return new Promise(done => { walk = { from: { x: oskar.x, y: oskar.y }, to, t: 0, ms, n: steps || clamp(Math.round(ms / 230), 2, 7), step: -1, quiet, done }; oskar.flip = flip; });
+      return new Promise(done => { walk = { from: { x: oskar.x, y: oskar.y }, to, t: 0, ms, n: steps || clamp(Math.round(ms / 230), 2, 7), step: -1, done }; oskar.flip = flip; });
     },
     get busy() { return !!(leap || walk); },
 
@@ -162,7 +162,7 @@ export function makeOskar(w) {
         const k = Math.min(1, walk.t / walk.ms), s = Math.min(walk.n - 1, Math.floor(k * walk.n)), inside = k * walk.n - s;
         if (s !== walk.step) {
           walk.step = s;
-          if (!walk.quiet) kit.note(TIPTOE[s % TIPTOE.length], { type: 'pluck', ms: 110, vol: 0.32 });
+          kit.note(TIPTOE[s % TIPTOE.length], { type: 'pluck', ms: 110, vol: 0.32 });
         }
         const q = (s + clamp(inside * 1.7, 0, 1)) / walk.n;
         oskar.x = lerp(walk.from.x, walk.to.x, q);
@@ -186,9 +186,10 @@ export function makeOskar(w) {
         }
       }
       if (oskar.ride) Object.assign(oskar, oskar.ride());
-      if (riding !== !!oskar.ride) { // a tail hangs down behind him while he sits, clear of the big bird's face
-        riding = !!oskar.ride;
-        rig.slots.tail.setAttribute('transform', riding ? 'rotate(-80 -66 -112) translate(-66 -112) scale(.8) translate(66 112)' : '');
+      const low = !!oskar.ride || kit.stage.portrait;
+      if (hanging !== low) { // a tail hangs down behind him while he sits, clear of the big bird's face, and on a narrow beach
+        hanging = low;
+        rig.slots.tail.setAttribute('transform', low ? 'rotate(-80 -66 -112) translate(-66 -112) scale(.8) translate(66 112)' : '');
       }
       const c = 1 - Math.exp(-dt / tau);
       for (const k of KEYS) now[k] += (goal[k] - now[k]) * c;

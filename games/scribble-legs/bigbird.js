@@ -53,10 +53,10 @@ export class BigBird {
     this.face = makeFace(kit, this.el.querySelector('.p-head'), { kind: 'one', r: 15, mouth: 'none' });
     this.face.el.setAttribute('transform', `translate(${HEAD[0] + 5} ${UNDER + HEAD[1] - 3})`);
     this.wingEl = this.el.querySelector('.p-wing');
-    Object.assign(this, { x: 0, y: 0, legs: [], tilt: 0, squash: 0, squashV: 0, stamp: [0, 0], stare: [-0.5, 0.5], complete: false, flap: 0 });
+    Object.assign(this, { x: 0, y: 0, legs: [], tilt: 0, squash: 0, squashV: 0, stamp: [0, 0], stare: [-0.5, 0.5], air: 0, complete: false, flap: 0 });
     w.things.add(this);
   }
-  get z() { return this.y; }
+  get z() { return this.y + this.air; } // air: how high it is above the ground, already part of y
   hip(i) { return (i ? 34 : -34) * this.scale; }
   // How high its underside is above the ground: on the longer leg.
   height() { return this.legs.length ? Math.max(...this.legs.map(l => l.now)) : 0; }
@@ -109,8 +109,8 @@ export class BigBird {
       const hang = Math.max(0, H - l.now), paddle = hang > 8 ? Math.sin(t * 8 + l.side) * 10 : 0;
       l.draw(x, this.y - H - 24, x + paddle + up * 0.3, this.y - hang - up);
     }
-    this.shade.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y + 5)})`);
-    this.shade.setAttribute('rx', r1(80 * this.scale * (this.complete ? 1 : 0.7)));
+    this.shade.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y + this.air + 5)})`);
+    this.shade.setAttribute('rx', r1(80 * this.scale * (this.complete ? 1 : 0.7) * (1 - this.air / 260)));
     this.shade.setAttribute('ry', 15);
     const f = this.face;
     f.set({ wide: w.drawing && this.starts ? 1.25 : 1 });

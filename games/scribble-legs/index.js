@@ -28,14 +28,14 @@ export default async function start(kit) {
   const friend = bringBack(w);
   keep(w, await opening(w, { friend }));
   await between(w, w.lines.swim);
-  const { ends, how } = choose(kit);
+  const { ends, how, flies } = choose(kit);
   for (const [i, round] of kit.shuffle([() => sausageRound(w, { ends }), () => baldyRound(w, { how })]).entries()) {
     kit.progress(i + 1, ROUNDS);
     const { cheer } = await round();
     await between(w, cheer);
   }
   kit.progress(3, ROUNDS);
-  await finale(w);
+  await finale(w, { flies });
   kit.progress(4, ROUNDS);
   kit.win();
 }

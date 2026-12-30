@@ -25,7 +25,7 @@ export const POSES = {
   bliss: pose({ by: 8, bend: -6, head: -6, crest: -8 }),
   statue: pose({ bend: -34, ax: -4, akx: -2, afx: 0, bx: 14, by2: -94, bkx: 70, bky: -74, bfx: 52, bfy: -22, wing: 1, wing2: 1, spikes: 1, eye: 1.5 }),
   onHead: pose({ rot: 180, oy: -262, bend: -34, ax: -4, akx: -6, afx: -2, bx: 14, by2: -94, bkx: 66, bky: -72, bfx: 50, bfy: -20, wing: 1, wing2: 1, spikes: 1, eye: 1.5 }),
-  felled: pose({ rot: 270, ox: 130, oy: -46, bend: -34, ax: -6, akx: -6, afx: -6, bx: 14, by2: -92, bkx: 18, bky: -50, bfx: 22, wing: 1, wing2: 1, spikes: 1, eye: 1.6 }),
+  felled: pose({ rot: 270, ox: 130, oy: -46, bend: -34, ax: -6, akx: -6, afx: -6, bx: 14, by2: -92, bkx: 18, bky: -50, bfx: 22, wing: 0, wing2: 1, spikes: 1, eye: 1.6 }),
   // on the big bird: legs hang down, and shoot straight out when he is caught
   rideStatue: pose({ bend: -8, ax: 6, ay: -96, akx: 58, aky: -100, afx: 112, afy: -104, bx: 8, by2: -88, bkx: 58, bky: -80, bfx: 112, bfy: -70, toes: -80, wing: 0.95, wing2: 0.8, spikes: 1, eye: 1.5 }),
   oneFoot: pose({ bend: 14, bkx: 50, bky: -110, bfx: 62, bfy: -66 }),

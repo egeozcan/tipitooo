@@ -14,10 +14,11 @@ const BAND = [
   [[0, 1, 2, 4, 5, 6], 'C5'],
 ];
 const VOICE = { bird: 'pluck', sock: 'flute', flipper: 'bass', spring: 'marimba' };
-const LEAP = 1500; // two jumps of everybody together, at the very end
+// The very end: two jumps of everybody together, or the big bird takes off and flies once round.
+const LEAP = 1500, FLIGHT = 3800;
 const PATIENCE = 16000; // when so long nobody new has come, that was all
 
-export async function parade(w, big) {
+export async function parade(w, big, { flies }) {
   const { kit, oskar, lines, sea } = w;
   const P = () => w.L().parade;
   const row = []; // { a, slot, at }: slot is the place in the row, at glides towards it
@@ -40,13 +41,15 @@ export async function parade(w, big) {
   const riderSeat = () => { const { back, up } = w.L().seat, k = big.scale / w.L().big.scale; return { x: big.x - back * k, y: big.under() - up * k + 92 * riderSize + (SIZE - riderSize) * 30, scale: riderSize }; };
   let riderSize = SIZE;
   oskar.ride = riderSeat;
-  sea.crowd.forEach((a, i) => {
+  // Each has a straight way to its place: whoever swam on the right has just marched past the big one, the others are still to come.
+  const right = sea.crowd.filter(a => a.x > P().x).sort((a, b) => a.x - b.x), left = sea.crowd.filter(a => !right.includes(a)).sort((a, b) => b.x - a.x);
+  [...right.map((a, i) => [a, -3 - i]), ...left.map((a, i) => [a, i - 1])].forEach(([a, i]) => {
     a.leaveSea();
     a.mode = 'walk';
     w.slots.actors.append(a.el);
-    const r = { a, slot: i, at: i };
+    const r = { a, slot: i, at: i, passed: i < -2 };
     row.push(r);
-    a.travel(() => ({ x: xOf(r), y: P().feet }), { ms: 1250, scale: size(a), ...a.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { a.mode = 'march'; });
+    a.travel(() => ({ x: xOf(r), y: P().feet }), { ms: 1000, scale: size(a), ...a.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { a.mode = 'march'; });
   });
   kit.instruction(lines.march, { queue: true });
   const steps = { n: -1 };
@@ -68,7 +71,7 @@ export async function parade(w, big) {
 
   const answer = makeAnswer(w, {
     show: home,
-    field: () => { const [a, b, , d] = w.L().field; return [a, b, kit.pos(300, 560), d]; },
+    field: () => { const [a, b, , d] = w.L().field; return [a, b, P().up, d]; },
     onUp(being) {
       mine++;
       calm = 0;
@@ -138,17 +141,31 @@ export async function parade(w, big) {
     return { path: plot(18, t => ({ x: x - 130 + 260 * t, y: y - 34 * Math.sin(t * 2 * TAU) })) };
   };
 
+  // Off to the right with Oskar on its back, and in again from the left.
+  let flaps = 0;
+  function fly(k, view) {
+    const off = clamp((k - 0.12) / 0.38, 0, 1) ** 2, back = 1 - (1 - clamp((k - 0.5) / 0.44, 0, 1)) ** 2, beats = k * 13;
+    const high = Math.sin((clamp(k / 0.2, 0, 1) * Math.PI) / 2) * (1 - clamp((k - 0.84) / 0.12, 0, 1) ** 2);
+    big.x = k < 0.5 ? lerp(P().x, view.x + view.w + 420, off) : lerp(view.x - 420, P().x, back);
+    big.air = high * (70 + 12 * Math.sin(beats * TAU));
+    big.tilt = high * (k < 0.5 ? -7 : 4);
+    big.flap = high * (1.3 + 1.7 * Math.sin(beats * TAU));
+    big.stamp = [high * 26, high * 44]; // tucked up
+    big.stare = [0.9, 0.1];
+    if (Math.floor(beats) !== flaps) { flaps = Math.floor(beats); if (high > 0.3) kit.sfx('whoosh', { pitch: 0.7, vol: 0.3 }); }
+  }
+
   // --- the beat ---
 
   marching = true;
   oskar.pose('bliss', 260);
   kit.frame(dt => {
     if (!w.drawing) {
-      if (joy) joy += dt / LEAP; else beat += dt / BEAT;
+      if (joy) joy += dt / (flies ? FLIGHT : LEAP); else beat += dt / BEAT;
       calm += dt;
     }
-    const up = joy && joy < 1 ? Math.abs(Math.sin(joy * 2 * Math.PI)) : 0; // all of them in the air
-    if (joy && Math.floor(joy * 2) > leaps && leaps < 2) { leaps++; bomm(4); }
+    const up = joy && joy < 1 ? Math.abs(Math.sin(joy * (flies ? 5 : 2) * Math.PI)) * (flies ? 0.6 : 1) : 0; // all of them in the air
+    if (joy && Math.floor(joy * (flies ? 1.04 : 2)) > leaps && leaps < 2) { leaps++; bomm(4); }
     if (!finish) w.loud = loud = Math.max(0, loud - dt / 2400); // behind the card they march on tiptoe
     const free = !oskar.ride && !oskar.busy && !w.drawing && !w.turn.running && (!finish || !w.mine.strokes.length);
     rested = free ? rested + dt : 0;
@@ -168,11 +185,15 @@ export async function parade(w, big) {
       });
     }
     big.stamp = [0, 1].map(i => ((b + i) % 2 === 0 ? Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * (24 + 5 * mine) : 0));
-    if (up) big.stamp = [up * 50, up * 50];
-    big.y = P().y - up * 46;
+    const { view } = kit.stage;
     big.flap = up || Math.max(0, Math.sin(beat * Math.PI));
     big.stare = [0.1, 0.8];
-    const { view } = kit.stage;
+    big.air = up * 46;
+    big.x = P().x;
+    big.tilt = 0;
+    if (joy && joy < 1 && flies) fly(joy, view);
+    else if (up) big.stamp = [up * 50, up * 50];
+    big.y = P().y - big.air;
     for (const r of row) {
       if (!w.drawing) r.at += clamp(r.slot - r.at, -dt / 700, dt / 700);
       const { a } = r;
@@ -207,7 +228,7 @@ export async function parade(w, big) {
       joy = 0.001;
       kit.sfx('toot', { pitch: 0.55, vol: 0.9 });
       kit.sfx('yay', { vol: 0.5 });
-      row.forEach(({ a }) => { a.giggling = LEAP; });
+      row.forEach(({ a }) => { if (flies) a.gaze = () => ({ x: big.x, y: big.y - 200 }); else a.giggling = LEAP; });
       kit.sparkle(big.x, big.y - 300, { n: 16 });
       if (oskar.ride) oskar.pose('bothFeet', 90);
     }
@@ -215,6 +236,7 @@ export async function parade(w, big) {
       finish();
       finish = null;
       joy = 0;
+      row.forEach(({ a }) => { a.gaze = null; });
       if (oskar.ride) oskar.pose('bliss', 200);
       w.close();
       // What is still in the sand gets up behind the card, and Oskar goes back to his seat.

@@ -30,7 +30,6 @@ export class Being extends Actor {
       .map(([s, wool, wide]) => ({ p: s.p, n: makeNoodle(noodles, s.p, c, wide, { wool, dark, r: s.r, chunk: many ? 24 : undefined }) }));
     const r = clamp(data.w * 0.5, 25, 40), marks = data.marks.some(m => m.p.length > 1);
     this.faceAt = data.dots.length ? [0, 0] : [data.head[0], data.head[1] - (data.wool ? 6 : data.w * 0.42)];
-    this.faceEl = null;
     this.face = makeFace(kit, this.bodyEl, data.dots.length
       ? { spots: data.dots, mouth: 'none' }
       : { kind: data.eyes, r, mouth: marks ? 'none' : 'smile', mouthY: r * (data.eyes === 'one' ? 1.62 : 1.12), mouthW: 62 });
@@ -90,7 +89,6 @@ export class Being extends Actor {
       this.noodles.forEach(n => n.n.bend(n.p.map(bend)));
       this.wasBent = bent;
     }
-    this.lift2 = hop;
     const sx = 1 - sq - breath, sy = 1 + sq + breath, mid = -data.legs;
     this.bodyEl.setAttribute('transform', `translate(0 ${r1(dy - hop)}) rotate(${r1(rot)} 0 ${r1(mid)}) translate(0 ${r1(mid)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(0 ${r1(-mid)})`);
     const fa = data.dots.length ? bend(data.dots[0]).map((v, i) => v - data.dots[0][i]) : bend(this.faceAt);

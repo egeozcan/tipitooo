@@ -1,5 +1,5 @@
 // A quiet beach: pale sky, sea, a dry strip and wet sand. Nothing on it that could be taken for a drawing.
-import { r1 } from './geometry.js';
+import { lerp, r1 } from './geometry.js';
 import { layout } from './layout.js';
 import { line } from './noodle.js';
 
@@ -11,12 +11,13 @@ export function makeBeach(w) {
   const grad = (id, a, b) => `<linearGradient id="scribble-legs-${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   stage.defs(grad('sky', mix(C.ocean.light, '#ffffff', 0.45), mix(C.lagoon.light, '#ffffff', 0.78)) +
     grad('sea', mix(C.lagoon.light, '#ffffff', 0.3), mix(C.lagoon.light, '#ffffff', 0.58)) +
+    `<linearGradient id="scribble-legs-bank" x2="0" y2="1"><stop stop-color="${C.sand.shade}" stop-opacity=".42"/><stop offset="1" stop-color="${C.sand.shade}" stop-opacity="0"/></linearGradient><linearGradient id="scribble-legs-mirror" x2="0" y2="1"><stop stop-color="${mix(C.lagoon.light, '#ffffff', 0.82)}" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
     grad('wet', mix(C.sand.base, C.sun.base, 0.12), mix(C.sand.base, C.sand.shade, 0.45)));
 
   const foam = w.slots.foam, sheet = w.slots.ripple;
-  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="${C.sand.shade}" opacity=".16"/><g/>`;
+  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="url(#scribble-legs-mirror)"/><g/><g/>`;
   sheet.innerHTML = `<g display="none"><path fill="#fff"/><path fill="${mix(C.lagoon.light, '#ffffff', 0.56)}"/></g>`;
-  const [far, near, edge, dry, wet, low, dunes] = foam.children, [rim, water] = sheet.firstElementChild.children;
+  const [far, near, edge, dry, wet, mirror, banks, dunes] = foam.children, [rim, water] = sheet.firstElementChild.children;
   let L, ripple = null;
 
   // Far away and pale: an island with two palms, and a sail.
@@ -27,6 +28,9 @@ export function makeBeach(w) {
 
   // Another coast, with a small striped lighthouse.
   const cape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46-34L-40-104H-16L-10-34Z" fill="#fff"/><path d="M-44-54L-42-74H-14L-12-54ZM-40-94L-39-104H-17L-16-94Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-37-104V-118H-19V-104Z" fill="${haze(C.sun.light, 0.2)}"/><path d="M-44-117L-28-134L-12-117Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-190 0Q-150-20-108-20Q-70-46-20-42Q40-66 110-62Q190-96 300-84L1900-150V0Z" fill="${haze(C.leaf.light, 0.62)}"/><path d="M-60 0Q0-26 80-24Q180-60 300-50L1900-100V0Z" fill="${haze(C.leaf.base, 0.7)}"/></g>`;
+  // The sun on the water, wider the nearer it comes.
+  const glints = (x, { horizon, shore }) => [0.12, 0.24, 0.38, 0.55, 0.74].map((k, i) => `<rect x="${r1(x - 26 - 44 * k + (i % 2 ? 16 : -12))}" y="${r1(lerp(horizon, shore, k))}" width="${r1(52 + 88 * k)}" height="${r1(4 + 5 * k)}" rx="4" fill="${mix(C.sun.light, '#ffffff', 0.75)}" opacity=".6"/>`).join('');
+
   // A dune with beach grass in both lower corners, half out of the picture. Quieter than anything that is drawn.
   const blade = (x, dx, h) => `M${x - 5} 6Q${x + dx * 0.2} ${-h * 0.6} ${x + dx} ${-h}Q${x + dx * 0.45} ${-h * 0.5} ${x + 7} 6Z`;
   const tuft = (x, y, s, flip) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s * flip} ${s})"><path d="M-900 400V-46Q-60-84 40-44Q130-10 210 60V400Z" fill="${mix(C.sand.base, C.sand.light, 0.7)}"/><g transform="translate(8 -48)"><path d="${blade(-34, -44, 92) + blade(-12, 30, 118) + blade(10, -16, 132) + blade(30, 54, 84)}" fill="${mix(C.leaf.light, C.sand.base, 0.45)}"/><path d="${blade(-22, -12, 104) + blade(2, 34, 88) + blade(20, 12, 112)}" fill="${mix(C.leaf.base, C.sand.base, 0.5)}"/></g></g>`;
@@ -39,8 +43,10 @@ export function makeBeach(w) {
     stage.background(`<rect x="${X}" y="-1500" width="${W}" height="${1500 + L.horizon}" fill="url(#scribble-legs-sky)"/>
       <circle cx="${sx}" cy="${sy}" r="${sr * 1.6}" fill="${C.sun.light}" opacity=".3"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="${mix(C.sun.light, '#ffffff', 0.35)}"/>
       <g transform="translate(${cx} ${cy}) scale(${cs})" opacity=".8">${art.cloud(190)}</g><g transform="translate(${cx - 640} ${cy - 60}) scale(${cs * 0.7})" opacity=".55">${art.cloud(190)}</g>
-      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${cape(...L.cape)}${island(...L.island)}${sail(...L.sail)}`);
-    low.setAttribute('d', `${wavy(L.low, 26, 1300)}V2800H${X}Z`);
+      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${glints(sx, L)}${cape(...L.cape)}${island(...L.island)}${sail(...L.sail)}`);
+    // Wet sand still holds a little of the sky, and lies in long soft banks.
+    mirror.setAttribute('d', `${wavy(L.sand, 12, 700)}V${L.sand + 110}H${X}Z`);
+    banks.innerHTML = L.banks.map(([y, deep], i) => `<path transform="translate(${-430 * i} 0)" d="${wavy(y, 30 - 6 * i, 1300 - 140 * i)}V${y + deep}H${X}Z" fill="url(#scribble-legs-bank)"/>`).join('');
     dry.setAttribute('d', `${wavy(L.shore + 8, 14, 460)}V2800H${X}Z`);
     wet.setAttribute('d', `${wavy(L.sand, 12, 700)}V2800H${X}Z`);
   }

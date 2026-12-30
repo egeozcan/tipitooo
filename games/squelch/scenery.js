@@ -3,6 +3,7 @@ import { art, color as C } from './house.js';
 import { at, move } from './shapes.js';
 
 const FAR = [-1240, -980, -700, -460, -200, 40, 300, 560, 820, 1080, 1340, 1600, 1860, 2120, 2380];
+const HIGH = [-330, -40, 235, 520, 800, 1090];      // the oldest trees, far away: only a tall screen has room for them
 const NEAR = { tall: [-660, -390, -120, 120, 690, 930, 1200, 1470], wide: [-1230, -960, -690, -420, -150, 110, 1120, 1390, 1650, 1920, 2190] };
 
 export function createScenery(world) {
@@ -30,6 +31,7 @@ export function createScenery(world) {
     const b = L.bank;
     const wide = 'V3300H-2600Z';
     world.layers.wood.art(
+      (L.p ? HIGH.map((x, i) => tree(x, b - 60, 400, [690, 800, 640, 760, 860, 700][i], 0.88)).join('') : '') +
       FAR.map((x, i) => tree(x, b - 60, 250, 330 + (i % 3) * 50, 0.78)).join('') +
       `<path d="M-2600 ${b - 76}Q-600 ${b - 110} 100 ${b - 74}T1400 ${b - 80}T3900 ${b - 70}${wide}" fill="#CDE9C2"/>` +
       (L.p ? NEAR.tall : NEAR.wide).map((x, i) => tree(x, b - 20 + (i % 2) * 6, L.p ? 270 : 300, L.p ? 520 : 460, 0.5)).join('') + `<g class="bird">${robin()}</g>`);
@@ -40,7 +42,7 @@ export function createScenery(world) {
     const els = world.layers.wood.findAll('.tree');
     trees.forEach((t, i) => { t.el = els[i]; });
     // the robin sits on the paler trees, between the guests and the edge
-    perches = trees.filter(t => !t.near && t.x > (L.p ? 40 : 100) && t.x < (L.p ? 760 : 1100));
+    perches = trees.filter(t => !t.near && t.h < 500 && t.x > (L.p ? 40 : 100) && t.x < (L.p ? 760 : 1100));
     bird = { el: world.layers.wood.find('.bird'), wing: world.layers.wood.find('.wing'), on: bird ? bird.on % perches.length : 0, t: 1, x: 0, y: 0, from: null };
     const prints = L.p
       ? [[270, 1400, 14, 1.2], [390, 1300, 8, 1.05], [320, 1205, 12, 0.92], [425, 1128, 4, 0.8], [365, 1066, 8, 0.68]]

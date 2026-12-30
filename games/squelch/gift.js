@@ -53,7 +53,7 @@ export async function giveBoots(world, kind, guests, feet) {
   feet.forEach((f, i) => {
     f.boots = true;
     show(f.s.find('.flip'), false);
-    f.wear.innerHTML = `<path d="M0 90V-60" stroke="${MUD.shade}" stroke-width="72"/><path d="M-9 90V-60" stroke="${MUD.limb}" stroke-width="54"/><g transform="translate(0 -210) scale(1 -1)">${boot(210, C[kind.color], { w: 112, muddy: 0, flip: i ? 1 : -1, kind: kind.kind })}</g>`;
+    f.wear.innerHTML = `<path d="M0 180V-60" stroke="${MUD.shade}" stroke-width="72"/><path d="M-9 180V-60" stroke="${MUD.limb}" stroke-width="54"/><g transform="translate(0 -210) scale(1 -1)">${boot(210, C[kind.color], { w: 112, muddy: 0, flip: i ? 1 : -1, kind: kind.kind, soles: true })}</g>`;
     f.stretch = -0.2;
   });
   sounds.fwup();
@@ -73,7 +73,7 @@ export async function tryBoots(world, feet) {
   await kit.tween(1750, k => {
     const turn = k < 0.45 ? Math.sin((k / 0.45) * Math.PI * 2) * 16 : 0;
     const click = k > 0.45 ? Math.max(0, Math.sin(((k - 0.45) / 0.55) * Math.PI * 4 - 0.6)) * 13 : 0;
-    feet.forEach((f, i) => { f.rot = turn + (i ? -1 : 1) * click; f.stretch = f.stretch * 0.8; });
+    feet.forEach((f, i) => { f.rot = turn + (i ? -1 : 1) * click; f.stretch = -0.2 * Math.exp(-k * 14); });
     if (click > 12.4 && !clicks) { clicks = 1; sounds.tok(0); mud.jolt(0.8); } else if (click < 4) clicks = 0;
   }, 'linear');
   sounds.gulp();

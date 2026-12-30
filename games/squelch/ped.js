@@ -21,7 +21,7 @@ export class Ped {
     this.k = 1;
     this.feet = { x: 0, y: AWAY, rot: 0 };
     this.ears = 0.5;
-    this.wave = this.kick = this.squash = this.barefoot = 0;
+    this.wave = this.kick = this.squash = this.barefoot = this.loose = 0;
     this.mood = 'happy';
     this.bend = BEADS.map(() => 0);     // how far each bead trails behind the head, sideways
     this.dance = 0;
@@ -82,12 +82,12 @@ export class Ped {
     const spin = (feet.rot * Math.PI) / 180;
     this.bootEls.forEach((el, i) => {
       const side = i ? 1 : -1;
-      move(el, side * BOOT.apart * Math.cos(spin), side * BOOT.apart * Math.sin(spin), feet.rot);
+      move(el, side * BOOT.apart * Math.cos(spin), side * BOOT.apart * Math.sin(spin), feet.rot + side * this.loose * 15 + Math.sin(now / 28 + i) * 5 * this.loose);
     });
-    this.tail.forEach(el => { put(el, 'transform', `rotate(${feet.rot.toFixed(1)})`); show(el, !flying); });
+    this.tail.forEach(el => { put(el, 'transform', `rotate(${feet.rot.toFixed(1)}) translate(0 ${(-45 * this.loose).toFixed(1)})`); show(el, !flying); });
     // the sock runs from the lowest bead down to the tail
-    const last = this.beadAt(2);
-    const from = [Math.sin(spin) * 176, -Math.cos(spin) * 176], to = [(last.x - feet.x) / k, (last.y - feet.y) / k];
+    const last = this.beadAt(2), tail = 176 + 45 * this.loose;
+    const from = [Math.sin(spin) * tail, -Math.cos(spin) * tail], to = [(last.x - feet.x) / k, (last.y - feet.y) / k];
     this.sock.forEach(el => { show(el, !flying); put(el, 'd', `M${f1(from[0])} ${f1(from[1])}L${f1(to[0])} ${f1(to[1])}`); });
     show(parts.bare, flying);
     if (flying) this.kickers.forEach((el, i) => {

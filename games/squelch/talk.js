@@ -11,7 +11,8 @@ export function createTalk(kit) {
   const later = (speak, stillTrue = () => true) => waiting.push({ ticket, speak, stillTrue });
   return {
     now(text) { ticket++; kit.say(text); },
-    later: (text, stillTrue) => later(() => kit.say(text), stillTrue),
+    // spoken: called when the line is really said, not when it has to give way.
+    later: (text, stillTrue, spoken) => later(() => { kit.say(text); spoken?.(); }, stillTrue),
     // The voice button knows the new task at once, even while the praise before it is still being said.
     task(text, { stillTrue } = {}) {
       ticket++;

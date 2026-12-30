@@ -15,7 +15,7 @@ export const LINES = {
   huge: 'Huge boots! Pull slowly!',
   hat: 'Pull the hat! Who is it?',
   everybody: 'Everybody is stuck! Pull slowly!',
-  hugging: 'Mud is hugging! Stop a moment!',
+  hugging: 'A hug! Stop a moment!',
   bareFeet: 'Bare feet! Pull slowly, the boots come too!',
   gift: 'Boots for Mud! Bring them!',
   fits: 'Those are boots! They fit!',

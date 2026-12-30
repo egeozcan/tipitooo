@@ -13,7 +13,7 @@ const LOOK = { look: { look: [0, 1] }, bliss: { happy: true } };
 // ---- stork: a white bird with dark wing tips and a beak that is too long for her ----
 export const STORK = {
   leg: { base: C => C.coral.base, shade: C => C.coral.shade, w: 18 },
-  sock: 'lagoon', hips: [[-6, 50], [30, 58]], ride: 1, head: [-10, -222],
+  sock: 'lagoon', hips: [[-6, 50], [30, 58]], head: [-10, -222],
 };
 const storkWing = () => `<path d="M0 0C56-40 88-80 136-84C146-66 132-50 120-42C138-40 144-24 126-14C136-6 126 12 108 12C80 46 30 60 0 46Z" fill="${C.ink.light}"/><path d="M0 0C50-32 78-58 106-64C94-34 56 10 0 36Z" fill="#fff"/><path d="M0 36C30 24 58 2 78-24C66 14 34 40 0 46Z" fill="${C.snow.shade}"/>`;
 export const storkArt = () => `<g transform="translate(40 -20)"><g class="wingR">${storkWing()}</g></g><g transform="translate(-40 -20) scale(-1 1)"><g class="wingL">${storkWing()}</g></g>` +
@@ -35,7 +35,7 @@ function storkFace(m) {
 const FUR = { b: '#E9B77C', s: '#CB9155', l: '#FBE3BF' };
 export const HARE = {
   leg: { base: () => FUR.b, shade: () => FUR.s, w: 30 },
-  sock: 'coral', hips: [[-30, 56], [30, 56]], ride: 1, head: [0, -176],
+  sock: 'coral', hips: [[-30, 56], [30, 56]], head: [0, -176],
 };
 const hareEar = () => `<path d="M-22 0C-34-70-24-150 0-160C24-150 34-70 22 0Z" fill="${FUR.s}"/><path d="M-22 0C-34-70-24-150-2-160C16-148 24-70 14 0Z" fill="${FUR.b}"/><path d="M-9-10C-15-60-10-112-1-122C8-112 12-60 6-10Z" fill="#F7B5A8"/>`;
 export const hareArt = () => `<g transform="translate(-36 -132)"><g class="earL">${hareEar()}</g></g><g transform="translate(36 -132)"><g class="earR">${hareEar()}</g></g>` +
@@ -52,7 +52,7 @@ function hareFace(m) {
 const BLUE = { b: '#7E8FC4', s: '#5C6CA3', l: '#B9C4E6' };
 export const BEAR = {
   leg: { base: () => BLUE.b, shade: () => BLUE.s, w: 62 },
-  sock: 'sun', hips: [[-62, 138], [62, 138]], ride: 1, head: [0, -244],
+  sock: 'sun', hips: [[-62, 138], [62, 138]], head: [0, -244],
 };
 export const bearArt = () => `<g transform="translate(-104 -10)"><path class="wingL" d="M0 0C-56-14-80-60-72-102" stroke="${BLUE.b}" stroke-width="58" fill="none" stroke-linecap="round"/></g><g transform="translate(104 -10)"><path class="wingR" d="M0 0C56-14 80-60 72-102" stroke="${BLUE.s}" stroke-width="58" fill="none" stroke-linecap="round"/></g>` +
   `<path d="M-128 60C-138-30-90-80 0-80C90-80 138-30 128 60C124 140 70 168 0 168C-70 168-124 140-128 60Z" fill="${BLUE.s}"/><path d="M-128 60C-138-30-90-80-4-80C76-80 112-36 106 50C100 126 54 152-10 152C-76 152-124 130-128 60Z" fill="${BLUE.b}"/><ellipse cx="-8" cy="56" rx="70" ry="80" fill="${BLUE.l}"/>` +
@@ -95,4 +95,4 @@ export const bootedBead = i => [-1, 1].map(s => at(s * 34, 12, `<path d="M0 0L${
 // ---- the frog, one drawing everywhere ----
 export const frog = () => `<path d="M-42 26C-66 26-58-2-38 2M42 26C66 26 58-2 38 2" fill="${C.leaf.shade}" stroke="${C.leaf.shade}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse cy="4" rx="46" ry="32" fill="${C.leaf.shade}"/><ellipse cx="-3" cy="1" rx="42" ry="28" fill="${C.lime.shade}"/>` +
   [-22, 22].map(x => `<circle cx="${x}" cy="-26" r="19" fill="${C.lime.shade}"/><circle cx="${x}" cy="-27" r="13" fill="#fff"/><circle cx="${x + 1}" cy="-28" r="8" fill="${INK}"/><circle cx="${x - 2}" cy="-31" r="3" fill="#fff"/>`).join('') +
-  `<g class="croak"><path d="M-22 4Q0 22 22 4" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/></g>${art.cheeks(0, 4, 62, 7)}`;
+  `<path d="M-22 4Q0 22 22 4" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/>${art.cheeks(0, 4, 62, 7)}`;

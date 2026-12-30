@@ -6,7 +6,7 @@ import { EYES_BELOW_TOP, Giant } from './giant.js';
 import { clamp, lerp, mixPlace, smooth } from './layout.js';
 import { LINES } from './lines.js';
 import { Puller } from './pull.js';
-import { BEAR_BOOTS } from './shapes.js';
+import { BEAR_BOOTS, show } from './shapes.js';
 import { createTraces } from './traces.js';
 
 const PARTY = 30000, OWN_STAMP = 1500, OWN_STAMPS = 4;
@@ -121,7 +121,7 @@ export async function playFinale(world, cast, guests) {
         stamp(pt.x);
       },
       up() { giant.lookAt = null; },
-      next: () => (over ? null : { tap: { x: world.L.cx + (robotSide ? 210 : -210), y: world.L.giant.G + 30 } }),
+      next: () => (over ? null : { tap: { x: world.L.cx + (robotSide ? 170 : -170), y: world.L.giant.G - 100 } }),
       tick(dt, now) {
         if (world.L.p !== turned) { turned = world.L.p; traces.clear(); }
         if (over || !giant.standing || now - touchedAt < OWN_STAMP) return;
@@ -253,7 +253,9 @@ export async function playFinale(world, cast, guests) {
     for (const [, r] of world.resting) r.hop = r.high = 1;
     kit.tween(520, k => { mud.shown = Math.max(0.03, k); }, 'back').then(() => { mud.shown = 1; });
     mud.jolt(3);
-    feet.forEach((f, i) => { f.wanted = 0; f.rot = 0; kit.after(260 + i * 130, () => { sounds.bloop(1 + i * 0.2); kit.tween(420, k => { f.up = k; }, 'back'); }); });
+    feet.forEach((f, i) => { f.wanted = 0; f.rot = 0; kit.after(260 + i * 130, () => { sounds.bloop(1 + i * 0.2); kit.tween(420, k => { f.up = 1.2 * k; }, 'back'); }); });
+    // boots with eyes sleep too
+    for (const f of feet) { f.s.findAll('.awake').forEach(e => show(e, false)); f.s.findAll('.asleep').forEach(e => show(e, true)); }
     kit.frame((dt, now) => feet.forEach((f, i) => { f.rot = Math.sin(now / 420 + i * 0.7) * 9; }));
     // the frog sits down on one of them
     const seat = kit.stage.add(frog(), { parent: world.layers.top, scale: 0 });
@@ -262,7 +264,7 @@ export async function playFinale(world, cast, guests) {
       let t = 0;
       kit.frame((ms, now) => {
         t = Math.min(1, t + ms / 420);
-        const p = feet[0].place(world.L), a = ((feet[0].rot - 6) * Math.PI) / 180, h = 232 * p.k;
+        const p = feet[0].place(world.L), a = ((feet[0].rot - 6) * Math.PI) / 180, h = 282 * p.k;
         seat.set({ x: p.x + Math.sin(a) * h, y: p.y - Math.cos(a) * h - Math.sin(Math.PI * t) * 160 + Math.sin(now / 420) * 2, scale: 0.6 * t, rot: feet[0].rot });
       });
     });

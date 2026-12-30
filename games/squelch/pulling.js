@@ -2,13 +2,13 @@
 import { clamp, lerp, smooth, steps } from './layout.js';
 import { Puller } from './pull.js';
 
-export const BOOTS = { tall: { pace: 0.5 }, huge: { pace: 0.35, jerky: true } };
+export const BOOTS = { tall: { pace: 0.5 }, huge: { pace: 0.35, slip: 0.6 } };
 const ALONE = 10000, ALONE_AGAIN = 3000;     // ms without a touch until the animal hops by itself
 const FOOT = { stork: 34, hare: 92, ped: 84, bear: 108 };       // half the width of the pillar's top
 const STROKE = 220;
 
 // Resolves when the boots are out.
-export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
+export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
   const { kit, mud, sounds, talk, hand, drops } = world;
   return new Promise(resolve => {
     const since = kit.now();
@@ -16,11 +16,13 @@ export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first 
     let trembled = 0;
 
     const p = new Puller({
-      pace, jerky, free, hugs, bud: mud.growing,
+      pace, slip, free, hugs, bud: mud.growing,
       on: {
         flowers(slow) {
           mud.bloomPair(slow);
-          if (!world.flowered) { world.flowered = true; talk.later(world.lines.flowers, () => world.mode === mode); }
+          // told once, and only while the flowers are still news
+          const at = kit.now();
+          if (!world.flowered) talk.later(world.lines.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
         },
         pwip() { pwip(); },
         back() {
@@ -62,7 +64,7 @@ export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first 
       mud.wink = [null, null];
       world.signs.shaking(null);
       mud.growing = p.bud;
-      guest.squash = 0;
+      guest.squash = guest.loose = 0;
       resolve(p);
     }
 
@@ -85,13 +87,13 @@ export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first 
       },
       move(pt, up) {
         if (mode.over) return;
-        if (Math.abs(pt.x - (leanAt ?? 1e9)) > 6 || up) { hopAt = kit.now() + ALONE; leanAt = pt.x; }
-        if (up) p.move(up);
+        if (up) { hopAt = kit.now() + ALONE; p.move(up); }
         leanTo = clamp((pt.x - leanFrom) * 0.45, -60, 60);
         const down = pt.y - hand.from.y;
         if (down > 30 && !hand.pulled && bob >= -2 && bobV <= 0) { bobV = 260; if (kit.now() - purr > 400) { purr = kit.now(); sounds.blup(0.7); } }
       },
       up() { p.drop(); leanTo = 0; },
+      turned(L) { draw(L, 0, kit.now()); },
       tap() { if (!mode.over) hop(); },
       tick(dt, now) { if (!mode.over) tick(dt, now); },
       next() {
@@ -101,7 +103,7 @@ export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first 
         return { path: Array.from({ length: STROKE / 5 + 1 }, (_, i) => ({ x, y: y - i * 5 })) };
       },
     };
-    let leanFrom = 0, leanAt = null;
+    let leanFrom = 0;
 
     function hop() {
       if (holding) { holding = false; mud.jolt(1.2); }
@@ -154,6 +156,7 @@ export function pullOut(world, guest, { pace, jerky, free = 0, hugs = [], first 
         guest.rot = lean * 0.12 + (p.shaking ? Math.sin(now / 1000 * 2 * Math.PI * 8.5 + 1) * 4 : 0);
       }
       guest.squash = squash;
+      guest.loose = p.loose;
       guest.kick = fling ? 1 : p.climbing ? 0.4 : 0;
 
       // faces: everything that matters can be seen at the head and at both ends of the Mud

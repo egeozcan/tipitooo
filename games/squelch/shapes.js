@@ -47,7 +47,7 @@ function curve(pts) {
 }
 
 // --- boots: the middle of the sole is at 0,0, the shaft opens at (0,-h), the toe points right (flip -1: left) ---
-export function boot(h, c, { w = h * 0.55, muddy = 0.12, flip = 1, kind = '' } = {}) {
+export function boot(h, c, { w = h * 0.55, muddy = 0.12, flip = 1, kind = '', soles = false } = {}) {
   const id = freshId();
   const d = `M${-w * 0.5} ${-h}H${w * 0.42}V${-h * 0.42}C${w * 0.95} ${-h * 0.42} ${w * 1.12} ${-h * 0.2} ${w * 1.08} ${-h * 0.06}Q${w * 1.06} 0 ${w * 0.95} 0H${-w * 0.42}Q${-w * 0.55} 0 ${-w * 0.52} ${-h * 0.1}Z`;
   const wave = `q${w * 0.2} ${h * 0.12} ${w * 0.4} 0${`t${w * 0.4} 0`.repeat(5)}`;
@@ -56,13 +56,15 @@ export function boot(h, c, { w = h * 0.55, muddy = 0.12, flip = 1, kind = '' } =
     `<rect x="${-w * 0.38}" y="${-h * 0.84}" width="${w * 0.15}" height="${h * 0.44}" rx="${w * 0.07}" fill="${c.light}"/>` +
     `<path d="M${w * 0.5} ${-h * 0.33}Q${w * 0.72} ${-h * 0.35} ${w * 0.84} ${-h * 0.24}" fill="none" stroke="${c.light}" stroke-width="${h * 0.045}" stroke-linecap="round"/>${kind === 'star' ? stars(h, w) : ''}` +
     `${muddy ? `<path d="M${-w} ${-h * muddy}${wave}V10H${-w}Z" fill="${MUD.base}"/>` : ''}</g>` +
-    `<rect x="${-w * 0.58}" y="${-h - 6}" width="${w * 1.1}" height="${h * 0.15}" rx="${h * 0.07}" fill="${c.light}"/>${kind === 'frog' ? frogEyes(h, w) : ''}</g>`;
+    `<rect x="${-w * 0.58}" y="${-h - 6}" width="${w * 1.1}" height="${h * 0.15}" rx="${h * 0.07}" fill="${c.light}"/>${kind === 'frog' ? frogEyes(h, w, soles) : ''}</g>`;
 }
 const star = (r, fill) => `<path d="${art.starPath(r)}" fill="${fill}" stroke="${fill}" stroke-width="${r * 0.2}" stroke-linejoin="round"/>`;
 const stars = (h, w) => at(-w * 0.04, -h * 0.55, star(w * 0.27, C.sun.base), 1, -8) + at(w * 0.62, -h * 0.19, star(w * 0.16, C.sun.base), 1, 12) + at(w * 0.18, -h * 0.2, star(w * 0.1, C.sun.light));
-const frogEyes = (h, w) => [0.52, 0.86].map(k => at(w * k, -h * (k > 0.6 ? 0.4 : 0.46),
-  `<circle r="${w * 0.2}" fill="${C.leaf.base}"/><circle r="${w * 0.14}" fill="#fff"/><circle cx="${w * 0.02}" cy="${w * 0.02}" r="${w * 0.08}" fill="${INK}"/>`)).join('') +
-  `<path d="M${w * 0.5} ${-h * 0.16}Q${w * 0.74} ${-h * 0.04} ${w * 0.98} ${-h * 0.17}" fill="none" stroke="${C.leaf.shade}" stroke-width="${h * 0.03}" stroke-linecap="round"/>`;
+// Soles up, a smile would hang over the eyes like cross brows, so there it is left out. The eyes can sleep.
+const frogEyes = (h, w, soles) => [0.52, 0.86].map(k => at(w * k, -h * (k > 0.6 ? 0.4 : 0.46),
+  `<circle r="${w * 0.2}" fill="${C.leaf.base}"/><g class="awake"><circle r="${w * 0.14}" fill="#fff"/><circle cx="${w * 0.02}" cy="${w * 0.02}" r="${w * 0.08}" fill="${INK}"/></g>` +
+  `<path class="asleep" display="none" d="M${-w * 0.11} ${w * 0.03}Q0 ${-w * 0.12} ${w * 0.11} ${w * 0.03}" stroke="${INK}" stroke-width="${w * 0.045}" fill="none" stroke-linecap="round"/>`)).join('') +
+  (soles ? '' : `<path d="M${w * 0.5} ${-h * 0.16}Q${w * 0.74} ${-h * 0.04} ${w * 0.98} ${-h * 0.17}" fill="none" stroke="${C.leaf.shade}" stroke-width="${h * 0.03}" stroke-linecap="round"/>`);
 
 export const BEAR_BOOTS = [
   { kind: 'plain', color: 'coral' },

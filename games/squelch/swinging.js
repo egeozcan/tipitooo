@@ -111,7 +111,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       if (mode.over) return;
 
       // the string
-      const from = { x: L.cx, y: L.S + 20 }, to = { x: guest.feet.x, y: guest.feet.y - 6 };
+      const from = { x: L.cx, y: L.S + 20 }, to = guest.feet;
       const span = Math.hypot(to.x - from.x, to.y - from.y);
       const goal = { x: (from.x + to.x) / 2 - vx * 0.05, y: (from.y + to.y) / 2 + 70 + Math.max(0, 120 - span * 0.3) };
       steps(dt, h => {
@@ -121,8 +121,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
         mid.y += mid.vy * h;
       });
       const left = clamp(life / LIFE);
-      if (inMud && from.y - to.y < 30) mud.noPillar();
-      else mud.string(from, mid, to, left, Math.min(34, guest.boots.w * k * 0.5));
+      mud.string(to, mid, left, Math.min(34, guest.boots.w * k * 0.5));
       const speed = Math.hypot(pos.x - last.x, pos.y - last.y) / Math.max(dt, 0.001);
       last = { x: pos.x, y: pos.y };
       if (hand.held && !inMud) sounds.sing(clamp(span / 600), speed, now);
@@ -182,7 +181,7 @@ export function swingOn(world, guest, { scripted = false } = {}) {
       mode.over = true;
       sounds.singOff();
       sounds.voice(guest.who);
-      const from = { x: pos.x, y: pos.y };
+      const from = { x: pos.x, y: pos.y }, tilt = guest.rot;
       const up = Math.max(room().y0 - 10, from.y - 90);
       let splashed = false;
       guest.straighten?.();
@@ -191,10 +190,10 @@ export function swingOn(world, guest, { scripted = false } = {}) {
         const rise = clamp(k / 0.4), fall = clamp((k - 0.4) / 0.6);
         guest.x = lerp(from.x, L2.cx, clamp(k / 0.7));
         guest.y = fall ? lerp(up, bottom, fall * fall) : lerp(from.y, up, 1 - (1 - rise) ** 2);
-        guest.rot = lerp(guest.rot, 0, 0.2);
+        guest.rot = tilt * (1 - clamp(k / 0.3));
         guest.feet = { x: guest.x, y: guest.y + guest.LEG * guest.k, rot: guest.rot };
         guest.mood = 'strain';
-        mud.string({ x: L2.cx, y: L2.S + 20 }, { x: guest.x, y: (L2.S + guest.feet.y) / 2 + 60 }, { x: guest.feet.x, y: guest.feet.y }, 0.4 * (1 - k), 20);
+        mud.string(guest.feet, { x: guest.x, y: (L2.S + guest.feet.y) / 2 + 60 }, 0.4 * (1 - k), 20);
         if (guest.feet.y > L2.S && !splashed && fall) { splashed = true; splashIn(); }
       }, 'linear');
       mud.noPillar();

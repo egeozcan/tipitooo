@@ -103,14 +103,20 @@ export function createWorld(kit) {
     if (before !== world.L.p) {
       world.hand.lose();
       for (const [guest] of world.resting) guest.live(world.L.p ? 'fore' : 'back');
+      world.mode.turned?.(world.L);
     }
-    world.mode.turned?.(world.L);
+    // everything has been drawn anew and must be in its place before the next frame
+    paint(0, kit.now());
   });
 
   kit.frame((ms, t) => {
     const dt = Math.min(ms, 100) / 1000;
     world.hand.tick();
     world.mode.tick?.(dt, t);
+    paint(dt, t);
+  });
+
+  function paint(dt, t) {
     for (const [guest, r] of world.resting) {
       const p = r.place(world.L);
       if (r.hop > 0) r.hop = Math.max(0, r.hop - dt * 2.4);
@@ -124,6 +130,6 @@ export function createWorld(kit) {
     world.scenery.tick(dt, t);
     world.giant?.tick(dt, t);
     world.drops.tick(dt);
-  });
+  }
   return world;
 }

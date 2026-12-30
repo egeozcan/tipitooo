@@ -11,11 +11,11 @@ export function createDrops(world, parent) {
   let next = 0, nextPrint = 0;
 
   return {
-    burst(x, y, { n = 10, speed = 420, up = 1, floor = world.L.S + 30, spread = 1 } = {}) {
+    burst(x, y, { n = 10, speed = 420, floor = world.L.S + 30, spread = 1 } = {}) {
       for (let i = 0; i < n; i++) {
         const d = pool[next++ % HOW_MANY];
         const a = kit.rand(-1, 1) * spread, v = speed * kit.rand(0.55, 1.15);
-        Object.assign(d, { x: x + a * 40, y, vx: Math.sin(a) * v, vy: -Math.cos(a * 0.8) * v * up, size: kit.rand(0.5, 1.25), life: 1.6, floor });
+        Object.assign(d, { x: x + a * 40, y, vx: Math.sin(a) * v, vy: -Math.cos(a * 0.8) * v, size: kit.rand(0.5, 1.25), life: 1.6, floor });
       }
     },
     print(pt) {

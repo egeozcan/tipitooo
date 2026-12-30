@@ -50,7 +50,9 @@ export function createRounds(world, cast) {
   async function rescue(guest, pull, { thing, twice, onUpdate } = {}) {
     for (let n = 0; ; n++) {
       const last = !twice || n > 0;
-      await pullOut(world, guest, { ...pull, first: pull.first && n === 0, onUpdate: n > 0 || !twice ? onUpdate : undefined });
+      // once out, the centipede is held by his huge boots only: nobody has to be pulled out twice from the bottom
+      const again = n > 0 && { first: false, free: 0, plops: false };
+      await pullOut(world, guest, { ...pull, ...again, onUpdate: n > 0 || !twice ? onUpdate : undefined });
       await release(guest, last && !guest.thing ? thing : null);
       const how = await swingOn(world, guest, { scripted: !last });
       if (how === 'snap') return;
@@ -237,9 +239,9 @@ export function createRounds(world, cast) {
     const bear = add('bear', new Guest(world, 'bear', { type: 'bear', kind: kind.kind, color: kind.color }));
     await arrive(bear, kit.chance(0.5) ? 1 : -1);
     mud.lookAt = null;
-    await climbOn(bear);
     talk.task(LINES.everybody);
-    await rescue(bear, { pace: BOOTS.huge.pace, hugs: [0.25, 0.6] });
+    await climbOn(bear);
+    await rescue(bear, { pace: BOOTS.huge.pace, hugs: [0.36, 0.66] });
     // down they all come, each to a place of their own
     bear.passengers = null;
     for (const who of ['stork', 'hare']) sail(guests[who], L => L.gift[who], { ms: 700 });
@@ -262,12 +264,12 @@ export function createRounds(world, cast) {
     };
     bear.wave = 0.3;
     // until everybody sits, the bear stands in the mud and waits
-    const stay = kit.frame(() => {
+    const stay = kit.frame(ms => {
       const { L } = world, k = (bear.k = bear.size(L));
       bear.feet = { x: L.cx, y: L.s0, rot: 0 };
       bear.x = L.cx;
       bear.y = L.s0 - bear.LEG * k;
-      bear.squash *= 0.85;
+      bear.squash *= Math.exp(-ms / 200);
     });
     world.setMode(null);
     await Promise.all(['hare', 'stork'].map(async (who, i) => {
@@ -316,5 +318,5 @@ export function createRounds(world, cast) {
     mud.mood = 'up';
   }
 
-  return { play: async () => { await one(); await two(); await three(); await four(); return guests; }, one, two, three, four };
+  return { play: async () => { await one(); await two(); await three(); await four(); return guests; } };
 }

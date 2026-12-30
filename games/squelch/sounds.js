@@ -63,7 +63,7 @@ export function createSounds(kit) {
   }
 
   const s = {
-    tone, hiss,
+    hiss,
 
     // The Mud's voice while it is being pulled: a purr on a short sock, an eee on a long one.
     hum({ r, long, shaking, lip = 0 }, t) {

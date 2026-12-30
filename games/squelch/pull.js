@@ -5,15 +5,13 @@ import { clamp } from './layout.js';
 const FINGER = 440;       // stage units of finger for one whole way
 const SOCK = 0.5;         // as long as the sock gets
 const SHORT = 0.35;       // up to here all is well
-const SLIP = 1.1;         // seconds of shaking until the feet come out
-const AGAIN = [0.4, 1.2]; // seconds between two jerks to the end of the sock that belong together
 const AWAY = 0.9;         // seconds barefoot in the air
 const HOP = 0.5;
 const SINK = 0.4;
 const BUD = 0.4;          // of a way on a short sock, for one pair of flowers
 const GENTLE = 0.5;       // of a bud under a slow hand, and its flowers come out double
 const FREE_PACE = 2.5;
-const SQUEEZE = 0.8, STEP = 0.25, STEPS = 3;
+const SQUEEZE = 1.1, STEP = 0.3, STEPS = 3;
 const MOVING = 6, REST = 0.15;     // units up that count as pulling, and how long until they are forgotten
 const LEAP = 0.15, LEAP_PACE = 0.75;
 const LETS_GO = 0.1;      // before the very top the lip gives the rest
@@ -21,17 +19,16 @@ const PORTION = 0.008;
 
 export class Puller {
   // free: how much of the way comes as fast as any hand; hugs: where the Mud holds on
-  // jerky: a second jerk right after the first pulls the feet out, once
-  constructor({ pace, jerky = false, free = 0, hugs = [], bud = 0, on = {} }) {
-    Object.assign(this, { pace, jerky, free, hugs, on, way: free + 1 });
+  // slip: seconds of shaking, added up, until the feet come out of the boots
+  constructor({ pace, slip = Infinity, free = 0, hugs = [], bud = 0, on = {} }) {
+    Object.assign(this, { pace, slip, free, hugs, on, way: free + 1 });
     this.r = 0;
     this.h = 0;
     this.bud = bud;
     this.gentle = 0;        // how much of this bud has swollen under a hand that was pulling slowly
-    this.sinceEnd = 9;      // seconds since the sock was last at its end
     this.held = false;
     this.away = 0;
-    this.trouble = 0;       // seconds of shaking so far
+    this.trouble = 0;       // seconds of shaking so far; a calm sock takes them back
     this.done = false;
     this.hugged = 0;        // hugs that are over
     this.squeeze = 0;
@@ -45,6 +42,7 @@ export class Puller {
   get d() { return Math.min(this.h, this.r + SOCK); }
   get x() { return this.d - this.r; }
   get long() { return clamp((this.x - SHORT) / (SOCK - SHORT)); }
+  get loose() { return clamp(this.trouble / this.slip); }      // how far the feet are out of the boots
   get inHug() { return this.hugged < this.hugs.length && this.r >= this.hugs[this.hugged]; }
   get tight() { return this.inHug && (this.squeeze < SQUEEZE || !this.resting); }
   get resting() { return !this.held || this.upwards < MOVING; }
@@ -94,13 +92,11 @@ export class Puller {
     this.r += up;
     this.climbing = up > 0;
     if (this.x < SHORT) this.#swell(up);
-    const atEnd = this.x >= SOCK - 1e-3;
-    const twice = atEnd && this.jerky && this.sinceEnd > AGAIN[0] && this.sinceEnd < AGAIN[1];
-    this.trouble = atEnd ? this.trouble + q : 0;
-    this.sinceEnd = atEnd && this.r >= this.free - 1e-9 ? 0 : this.sinceEnd + q;
-    if (this.trouble >= SLIP || twice) {
+    if (this.x < SHORT) this.trouble = Math.max(0, this.trouble - q);
+    else if (this.shaking && this.r >= this.free - 1e-9) this.trouble += q;
+    if (this.trouble >= this.slip) {
       this.trouble = 0;
-      this.jerky = false;
+      this.slip = Infinity;       // once in a pull is funny, twice is not
       this.away = AWAY;
       on.pwip?.();
     } else if (this.r >= this.way - LETS_GO) this.#out();

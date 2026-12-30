@@ -31,16 +31,16 @@ export function createHand(world) {
       if (stale) { stale = false; return; }
       hand.held = false;
       const last = hand.pt;
-      // A cancelled touch ends in the corner of the glass, or anywhere but where the finger was.
-      const cut = cancelled(pt, last);
       world.mode.up?.(last);
-      if (!hand.pulled && !cut) tapped = last;
+      if (!hand.pulled && !lost(pt, last)) tapped = last;
     },
   });
 
-  function cancelled(pt, last) {
+  // A finger that is taken away (a notification, another window) comes back as the very point it had last,
+  // a touch the system cancels ends in the corner of the glass. Neither is a tap.
+  function lost(pt, last) {
     const { view } = kit.stage;
-    return Math.hypot(pt.x - view.x, pt.y - view.y) < 3 && Math.hypot(pt.x - last.x, pt.y - last.y) > 60;
+    return pt === last || (Math.hypot(pt.x - view.x, pt.y - view.y) < 3 && Math.hypot(pt.x - last.x, pt.y - last.y) > 60);
   }
 
   hand.tick = () => {

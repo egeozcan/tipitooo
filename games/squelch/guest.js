@@ -30,6 +30,7 @@ export class Guest {
     this.mood = 'happy';
     this.barefoot = 0;                // 0 in his boots, 1 flying without them
     this.kick = 0;
+    this.loose = 0;                   // how far the feet have slid out of the boots
     this.squash = 0;
     this.bootless = false;            // the boots are gone for good
     const { hips, leg } = this.spec, { h } = this.boots;
@@ -42,12 +43,12 @@ export class Guest {
     const B = C[this.boots.color], sock = C[this.spec.sock];
     const sw = Math.max(leg.w * 1.45, 34);
     this.low.art([1, 0].map(() => `<g class="limb"><path class="legDark" fill="none" stroke="${leg.shade(C)}" stroke-width="${leg.w}" stroke-linecap="round"/><path class="legBase" fill="none" stroke="${leg.base(C)}" stroke-width="${leg.w * 0.7}" stroke-linecap="round"/>` +
-      `<path class="sockWhite" fill="none" stroke="#fff" stroke-width="${sw}"/><path class="sockStripes" fill="none" stroke="${sock.base}" stroke-width="${sw}" stroke-dasharray="15 15"/><path class="cuff" fill="none" stroke="${sock.shade}" stroke-width="${sw + 7}"/></g>`).join('') +
+      `<path class="sockWhite" fill="none" stroke="#fff" stroke-width="${sw}"/><path class="sockStripes" fill="none" stroke="${sock.base}" stroke-width="${sw}" stroke-dasharray="15 15"/><path class="cuff" fill="none" stroke="${sock.shade}" stroke-width="${sw + 7}"/><circle class="toe" r="${sw * 0.62}" fill="${sock.base}"/></g>`).join('') +
       [0, 1].map(i => `<g class="boot">${boot(h, B, { w: this.boots.w, flip: i ? 1 : -1, muddy: 0.1, kind: this.boots.kind })}</g>`).join('') + '<g class="rider"></g>');
     this.bootArt = flip => boot(h, B, { w: this.boots.w, flip, muddy: 0.1, kind: this.boots.kind });
     if (tucked) this.low.findAll('.boot')[0].innerHTML = this.bootArt(1);
     this.top.art(`<g class="bare"></g>${this.spec.art()}<g class="onHead"></g>`);
-    this.limbs = this.low.findAll('.limb').map(g => Object.fromEntries(['legDark', 'legBase', 'sockWhite', 'sockStripes', 'cuff'].map(c => [c, g.querySelector(`.${c}`)]).concat([['g', g]])));
+    this.limbs = this.low.findAll('.limb').map(g => Object.fromEntries(['legDark', 'legBase', 'sockWhite', 'sockStripes', 'cuff', 'toe'].map(c => [c, g.querySelector(`.${c}`)]).concat([['g', g]])));
     this.limbs.reverse();
     this.bootEls = this.low.findAll('.boot');
     this.moods = [...this.top.findAll('.mood')];
@@ -112,13 +113,14 @@ export class Guest {
         by = bx * Math.sin(r);
         bx *= Math.cos(r);
       }
-      move(el, bx, by, rot, size);
+      move(el, bx, by, rot + side * this.loose * 15 + Math.sin(now / 28 + i) * 5 * this.loose, size);
       show(el, !this.bootless);
       const flying = this.barefoot > 0;
       show(limb.g, !flying && !this.bootless);
       if (flying || this.bootless) return;
-      const r = (rot * Math.PI) / 180, up = (h - 8) * size;
+      const r = (rot * Math.PI) / 180, up = (h - 8 + 60 * this.loose) * size;
       const ankle = [bx + Math.sin(r) * up, by - Math.cos(r) * up];
+      move(limb.toe, ankle[0], ankle[1]);
       const hip = body(spec.hips[i]);
       const dx = hip[0] - ankle[0], dy = hip[1] - ankle[1], len = Math.hypot(dx, dy) || 1;
       const knee = i === 1 && this.tuck ? [(hip[0] + ankle[0]) / 2 + 26 * this.tuck, (hip[1] + ankle[1]) / 2 - 16 * this.tuck] : [(hip[0] + ankle[0]) / 2, (hip[1] + ankle[1]) / 2];

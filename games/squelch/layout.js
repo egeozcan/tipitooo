@@ -21,7 +21,7 @@ export function layoutFor(stage) {
   const q = clamp((f - 1020) / 320, 0.6, 1);      // the guests in front shrink on a stubby tablet
   const L = p
     ? { p, cx: 400, S: 920, rx: 372, ry: 84, bank: 860, front: 1004, D: 370, s0: 955, eye: 225, eyeR: 72, eyeUp: 46,
-      hugEye: 155, hugEyeUp: 76, hugEyeR: 84, lip: 150, f, view }
+      hugEye: 212, hugEyeUp: 66, hugEyeR: 80, lip: 150, f, view }
     : { p, cx: 600, S: 665, rx: 420, ry: 76, bank: 605, front: 740, D: 250, s0: 696, eye: 250, eyeR: 72, eyeUp: 46,
       hugEye: 180, hugEyeUp: 72, hugEyeR: 72, lip: 150, f: 612, view };
   L.size = Object.fromEntries(Object.entries(SIZE).map(([k, v]) => [k, v[p ? 1 : 0]]));
@@ -40,7 +40,7 @@ export function layoutFor(stage) {
   L.foot = p ? { x: 400, y: 900, k: 1.25 } : { x: 600, y: 645, k: 1 };
   L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
   L.arms = p ? { x: 158, up: 14, k: 0.66 } : { x: 160, up: 8, k: 0.52 };
-  L.hugArms = p ? { x: 205, up: 70, k: 0.8 } : { x: 168, up: 40, k: 0.6 };
+  L.hugArms = p ? { x: 160, up: 24, k: 0.8 } : { x: 160, up: 16, k: 0.6 };
   // the puddle on its feet
   L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02, wild: 340 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25, wild: 90 };
   L.dance = p

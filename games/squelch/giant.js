@@ -24,7 +24,6 @@ export class Giant {
     this.beltKick = 0;
     this.power = 0;                // how wild the party is, 0 to 1
     this.lookAt = null;
-    this.lids = 0;
     this.standing = false;
     this.alive = true;
     this.hasFrog = world.mud.frogHome;
@@ -138,8 +137,8 @@ export class Giant {
     if (t) { const d = Math.hypot(t.x - ex, t.y - ey) || 1, q = Math.min(1, d / 200); lx = ((t.x - ex) / d) * q; ly = ((t.y - ey) / d) * q; }
     this.look = [lerp(lx, this.look?.[0] ?? 0, Math.exp(-dt * 12)), lerp(ly, this.look?.[1] ?? 0, Math.exp(-dt * 12))];
     this.el.pupils.forEach(p => move(p, this.look[0] * 21 * k, this.look[1] * 21 * k));
-    const blink = this.lids || (now % 4300 < 130 ? 1 : 0);
-    this.el.blinks.forEach(b => show(b, !!blink));
+    const blink = now % 4300 < 130;
+    this.el.blinks.forEach(b => show(b, blink));
     this.el.pupils.forEach(p => show(p, !blink));
     const wide = 0.62 + 0.5 * Math.sin(Math.min(1, this.sing) * Math.PI * 0.6) + Math.sin(now / 400) * 0.03;
     put(this.jaw, 'transform', `translate(0 ${f1(this.mouthY * (1 - wide))}) scale(1 ${wide.toFixed(3)})`);

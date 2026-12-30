@@ -39,7 +39,7 @@ export function createMud(world) {
     shown: 1,                  // the whole puddle, 1 there to 0 gone
     trembling: false,
   };
-  const now = { huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, over: null, bud: 0, frogHop: 0 };
+  const now = { huddle: 0, reach: [0, 0], kiss: 0, kissV: 0, width: 1, look: [0, 0], jig: 0, jigV: 0, blink: 0, nextBlink: 2, lilyUp: 0, lilyV: 0, bud: 0, frogHop: 0 };
   let flowers = [], t = 0;
 
   const eyeSprites = [-1, 1].map(() => kit.stage.add('', { parent: layers.eyes }));
@@ -65,7 +65,6 @@ export function createMud(world) {
     layers.wreath.art(places.map((p, i) => `<g class="spot"><g class="bud">${bud()}</g><g class="bloom">${bloom(Math.min(i, 15 - i), mud.double[Math.min(i, 15 - i)])}</g></g>`).join(''));
     const spots = layers.wreath.findAll('.spot');
     flowers = places.map((p, i) => ({ ...p, pair: Math.min(i, 15 - i), el: spots[i], bud: spots[i].querySelector('.bud'), bloom: spots[i].querySelector('.bloom'), size: flowers[i]?.size || 0, v: 0, turn: flowers[i]?.turn ?? (i < 8 ? i * 17 : (i - 15) * 17), spin: 0 }));
-    now.over = null;
   };
 
   mud.jolt = (v = 1) => { now.jigV += 9 * v; };
@@ -157,7 +156,7 @@ export function createMud(world) {
       s.y = y;
       put(s.el, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size * sq).toFixed(3)} ${(size * (2 - sq)).toFixed(3)})`);
       const mood = mud.wink[i] || mud.mood;
-      const round = mood === 'rest' || mood === 'up' || mood === 'peek';
+      const round = mood === 'rest' || mood === 'up';
       show(e.ball, round);
       show(e.shut, mood === 'shut');
       show(e.squeeze, mood === 'squeeze');
@@ -183,12 +182,6 @@ export function createMud(world) {
     lilySprite.set({ x: lerp(right.x + 26, L.cx - 2, g), y: right.y + (-76 * size) + now.lilyUp + lerp(0, 8, g), rot: 14 * (1 - g) + now.lilyUp * 0.2 + Math.sin(t * 1.3) * 2, scale: lerp(1.05, 1.3 * L.giant.k, g) });
     show(els.frog, mud.frogHome);
     move(els.frog, -8, -18 - Math.sin(now.frogHop * Math.PI) * 46, 0, 0.62);
-    // in a hug the eyes lie over the arms, otherwise behind the lip
-    const over = h > 0.12;
-    if (over !== now.over) {
-      now.over = over;
-      (over ? layers.lip : layers.lipBack).el.before(layers.eyes.el);
-    }
   }
   mud.hopFrog = () => { now.frogHop = 1; world.sounds.quaak(kit.rand(0.9, 1.15)); };
 
@@ -228,19 +221,33 @@ export function createMud(world) {
       return { x: lerp(L.cx, x, k ** 1.4), y: S - h * k, w: w * lerp(waist, 1, clamp(k * 4 - 3)) + (foot - w) * (1 - k) ** 5 };
     }));
   };
-  // The string: a sagging line of mud. left is what is left of it, 1 to 0.
-  mud.string = (from, mid, to, left, w = 26) => {
-    draw(Array.from({ length: 11 }, (_, i) => {
-      const k = i / 10, a = (1 - k) ** 2, b = 2 * k * (1 - k), c = k * k;
+  // The string: a sagging line of mud from deep inside the lip straight up to the soles. left is what is left of
+  // it, 1 to 0. The nearer the soles are to the mud, the thinner it gets, and in the mud it is gone.
+  mud.string = (feet, mid, left, w = 26) => {
+    const { L } = world, base = { x: L.cx, y: L.S + 80 };
+    const near = clamp((L.S - feet.y - 6) / 80);
+    if (!near) { mud.noPillar(); return; }
+    const a = (feet.rot * Math.PI) / 180, ux = Math.sin(a), uy = -Math.cos(a);
+    const len = Math.hypot(feet.x - base.x, feet.y - base.y);
+    const c1 = { x: base.x + (mid.x - base.x) * 0.12, y: base.y - Math.max(110, len * 0.4) };
+    const c2 = { x: lerp(feet.x - ux * len * 0.3, mid.x, 0.4), y: Math.min(L.S - 20, lerp(feet.y - uy * len * 0.3, mid.y, 0.4)) };
+    const bez = (k, p) => (1 - k) ** 3 * base[p] + 3 * k * (1 - k) ** 2 * c1[p] + 3 * k * k * (1 - k) * c2[p] + k ** 3 * feet[p];
+    const thick = k => {
       const bead = 1 + 0.35 * Math.max(0, Math.sin(k * 9 + t * 5)) * (1 - Math.abs(k - 0.5));
-      return { x: from.x * a + mid.x * b + to.x * c, y: from.y * a + mid.y * b + to.y * c, w: (4 + 13 * left) * bead + 70 * (1 - k) ** 6 + w * k ** 5 };
-    }));
+      return near * ((4 + 13 * left) * bead + 60 * (1 - k) ** 7 + w * k ** 6);
+    };
+    const pts = Array.from({ length: 13 }, (_, i) => ({ x: bez(i / 12, 'x'), y: bez(i / 12, 'y'), w: thick(i / 12) }));
+    // a round end, up between the boots
+    const { w: end } = pts[12];
+    const cap = [0.5, 0.85, 1].map(q => ({ x: feet.x + ux * end * q * 0.7, y: feet.y + uy * end * q * 0.7, w: end * Math.sqrt(1 - q * q) }));
+    draw([...pts, ...cap], pts.slice(2, -1), near);
   };
-  const draw = pts => {
+  const draw = (pts, lit = pts.slice(1, -1), shine = 1) => {
     show(layers.pillar.el, true);
     put(els.mass, 'd', ribbon(pts));
     put(els.dark, 'd', ribbon(pts, 0.3, 1));
-    put(els.shine, 'd', line(pts.slice(1, -1), -0.5));
+    put(els.shine, 'd', line(lit, -0.5));
+    put(els.shine, 'opacity', f1(0.85 * shine));
   };
   mud.noPillar = () => show(layers.pillar.el, false);
 

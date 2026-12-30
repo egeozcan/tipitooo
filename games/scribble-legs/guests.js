@@ -86,7 +86,8 @@ function visit(w, target, more) {
 
 export async function sausageRound(w, { ends }) {
   const { kit, oskar, turn, his, lines } = w;
-  const S = () => w.L().sausage;
+  // With a welly at each end it is wider, and lies a little further in.
+  const S = () => { const s = w.L().sausage; return ends ? { ...s, x: s.x + s.wide } : s; };
   let guest = null, asking = false, colour = null, walk;
   const away = new Promise(done => { walk = done; });
   const feet = () => ({ x: S().x, y: S().y });
@@ -296,7 +297,7 @@ export async function baldyRound(w, { how }) {
     oskar.bounce(3);
     await w.gap.wait(300);
     if (guest.hairs.length) return;
-    oskar.set({ flip: 1 });
+    if (how !== 'tail') oskar.set({ flip: 1 }); // a tail is shown from behind
     oskar.pose(how === 'wig' ? 'bow' : 'proud', 170, vain);
     guest.mood = 'open';
     guest.bounce(4);

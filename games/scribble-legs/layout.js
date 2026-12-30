@@ -6,7 +6,7 @@ const LANDSCAPE = {
   oskar: { x: 600, y: 600 },
   squiggle: { x0: 560, x1: 750, y: 674 },
   field: [60, 1140, 330, 770],
-  sausage: { len: 492, x: 430, y: 560, leg: { x: 500, y0: 594, y1: 735 }, first: { x: 744, y: 739 }, second: { x: 1000, y: 739 } },
+  sausage: { len: 492, x: 430, wide: 0, y: 560, leg: { x: 500, y0: 594, y1: 735 }, first: { x: 744, y: 739 }, second: { x: 1000, y: 739 } },
   baldy: { x: 700, cy: 570, crown: 405, y: 745, plant: { x: 504, y: 508 }, first: { x: 350, y: 715 }, second: { x: 1010, y: 715 }, hairs: [[872, 747, 74], [1000, 749, 94], [1100, 740, 70]] },
   big: { scale: 1.5, x: 630, y: 590 },
   seat: { up: 105, back: 114 }, // small Oskar's seat: above the underside, and towards the tail
@@ -21,7 +21,7 @@ const PORTRAIT = {
   oskar: { x: 400, y: 800 },
   squiggle: { x0: 360, x1: 550, y: 874 },
   field: [40, 760, 760, 1165],
-  sausage: { len: 382, x: 262, y: 930, leg: { x: 300, y0: 964, y1: 1095 }, first: { x: 544, y: 1099 }, second: { x: 640, y: 800 } },
+  sausage: { len: 382, x: 262, wide: 64, y: 930, leg: { x: 300, y0: 964, y1: 1095 }, first: { x: 544, y: 1099 }, second: { x: 640, y: 800 } },
   baldy: { x: 500, cy: 900, crown: 735, y: 1080, plant: { x: 304, y: 838 }, first: { x: 184, y: 1050 }, second: { x: 170, y: 700 }, hairs: [[672, 1082, 74], [672, 1130, 94], [560, 1140, 70]] },
   big: { scale: 1.8, x: 470, y: 960 },
   seat: { up: 126, back: 137 },

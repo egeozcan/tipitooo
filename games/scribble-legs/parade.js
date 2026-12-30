@@ -101,15 +101,13 @@ export async function parade(w, big) {
   w.use({
     ...answer.ctx,
     top: () => P().free,
-    lifted(s) { if (closed) w.mine.stir(); else answer.ctx.lifted(s); },
     released() { if (marching) { kit.sfx('drum', { pitch: 0.55, vol: 0.9 }); kit.sfx('thud', { pitch: 0.8, vol: 0.6 }); big.squashV += 5; for (const r of row) r.a.bounce(-4); } },
     relay() { if (big.moving) Object.assign(big, { x: P().x, y: P().y }); riderSize = P().rider; answer.ctx.relay(); },
   });
   if (w.mine.strokes.some(s => !s.live)) answer.ctx.lifted();
 
   w.move = () => {
-    if (!finish) return w.mine.strokes.length ? null : { path: w.guide() }; // the march goes on, and still freezes
-    if (w.mine.strokes.length || w.drawing || w.turn.running || closing) return null;
+    if (w.mine.strokes.length || w.drawing || w.turn.running || (closing && !closed)) return null;
     const [x, y] = w.L().paths.march;
     return { path: plot(18, t => ({ x: x - 130 + 260 * t, y: y - 34 * Math.sin(t * 2 * TAU) })) };
   };

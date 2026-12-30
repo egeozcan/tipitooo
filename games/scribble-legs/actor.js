@@ -97,6 +97,7 @@ export class Actor {
 
   floor() { return this.seat().y + this.spec.water * this.swimSize(); }
   under(on) {
+    this.waterline = on ? this.seat().y : null;
     if (on) {
       this.cut.setAttribute('clip-path', `url(#${this.id})`);
       this.el.querySelector('clipPath rect').setAttribute('height', this.seat().y + 1500);
@@ -145,6 +146,7 @@ export class Actor {
     this.phase += (this.pace * dt) / 1000;
     let dy = -this.lift, rot = 0;
     if (this.mode === 'swim') {
+      if (this.waterline !== this.seat().y) this.under(true); // the screen was turned
       this.x = this.seat().x;
       this.scale = this.swimSize();
       const t = this.kit.now() / 1000 + this.x;

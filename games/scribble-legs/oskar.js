@@ -50,9 +50,9 @@ export function makeOskar(w) {
     },
     // Leaps there, and leaps again if a finger came in between.
     async getTo(place, o) {
-      for (;;) {
+      for (let n = 0; ; n++) {
         await w.gap.wait(1);
-        await oskar.leap(place(), o);
+        await oskar.leap(place(), n > 1 ? { ...o, ms: 90 } : o);
         const p = place();
         if (!w.drawing && Math.hypot(p.x - oskar.x, p.y - oskar.y) < 6) return;
       }
@@ -81,7 +81,7 @@ export function makeOskar(w) {
       const room = kit.stage.w;
       let flip = side || (target.x - dx > 70 ? 1 : -1);
       if (!side && target.x > room * 0.62 && target.x + dx < room - 70) flip = -1;
-      return { x: clamp(target.x - flip * dx, 40, room - 40), y, flip, bend: b, by };
+      return { x: clamp(target.x - flip * dx, 75, room - 75), y, flip, bend: b, by };
     },
     tip() {
       const p = tipOf(now);

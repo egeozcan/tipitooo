@@ -36,7 +36,7 @@ export async function parade(w, big) {
   });
   kit.instruction(lines.march, { queue: true });
   const steps = { n: -1 };
-  await w.gap.tween(1300, k => {
+  await w.gap.tween(1100, k => {
     const e = k * k * (3 - 2 * k);
     big.x = lerp(from.x, P().x, e);
     big.y = lerp(from.y, P().y, e) - Math.abs(Math.sin(k * Math.PI * 4)) * 14;

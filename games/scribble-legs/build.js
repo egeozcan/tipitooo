@@ -154,7 +154,7 @@ export function build(raw, field) {
   const top = Math.min(b.y0 - edge / 2, ...(spots.length ? spots.map(p => p[1] - EYE * 1.5) : [head[1] - 62 - EYE]));
   const side = Math.max(edge / 2, 46) + 10;
   const [fx0, fx1, fy0, fy1] = field;
-  const x = clamp(b.cx, fx0 + b.w / 2 + side, fx1 - b.w / 2 - side), y = clamp(ground, fy0 + ground - top, fy1);
+  const x = clamp(b.cx, fx0 + b.w / 2 + side, fx1 - b.w / 2 - side), y = Math.min(fy1, Math.max(ground, fy0 + ground - top)); // feet on the sand come first
   const put = p => [p[0] - b.cx, p[1] - ground];
   const data = {
     kind, wool, w, feet: FEET[kind], legs,

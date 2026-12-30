@@ -20,8 +20,9 @@ export async function finale(w) {
   const { kit, oskar, lines, sea } = w;
   const colours = chooseColours(w);
   const G = () => w.L().big;
-  w.move = () => (w.mine.strokes.length > 1 || w.drawing ? null : { path: w.guide() });
-  w.use({ lifted: () => w.mine.stir() });
+  w.move = () => ((w.mine.strokes.length && w.quiet < 3000) || w.drawing ? null : { path: w.guide() });
+  let place = () => {};
+  w.use({ lifted: () => w.mine.stir(), relay: () => place() });
 
   // --- one bird from everybody ---
 
@@ -40,7 +41,7 @@ export async function finale(w) {
     a.travel(spot(i), { ms: 520 + i * 50, bow: 20, ...a.gait(), stops: 0, pace: 4 });
   });
   const big = new BigBird(w, colours, colours.legs);
-  const place = () => { if (!big.moving) Object.assign(big, { x: G().x, y: G().y }); };
+  place = () => { if (!big.moving) Object.assign(big, { x: G().x, y: G().y }); };
   place();
   await w.gap.wait(500);
   const cloud = dust(w, () => ({ x: big.x, y: big.y - 110 }));
@@ -100,14 +101,13 @@ export async function finale(w) {
     big.stare = [-0.8, 0.4];
   };
 
-  w.ctx.relay = () => { place(); };
   // Oskar rides, so nobody has to jump aside; what is drawn is a leg.
   const take = s => {
     big.addLeg(s, colours.legs);
     fresh = true;
     wave.test();
   };
-  await wave.roll({ onPass: wetFeet });
+  await new Promise(done => { wave.roll({ onPass() { wetFeet(); w.gap.wait(450).then(done); } }); });
   kit.instruction(lines.wet, { queue: kit.talking });
   w.drawOver(true);
   asking = true;
@@ -140,7 +140,8 @@ export async function finale(w) {
   asking = false;
   w.ctx.lifted = () => w.mine.stir();
   w.drawOver(false);
-  w.move = () => (w.mine.strokes.length || w.drawing ? null : { path: w.guide() });
+  let joy = true;
+  w.move = () => (joy || w.mine.strokes.length || w.drawing ? null : { path: w.guide() });
   kit.say(lines.dry);
   kit.sfx('hum', { pitch: 1.2 });
   kit.sparkle(oskar.x, oskar.y - 300, { n: 14 });
@@ -148,7 +149,9 @@ export async function finale(w) {
   if (!w.drawing) oskar.pose('bliss', 260);
   oskar.bounce(5);
   big.stare = [-0.2, 0.6];
-  await w.gap.wait(1500);
+  await w.gap.wait(900);
+  joy = false;
+  await w.gap.wait(450);
   wave.remove();
   await parade(w, big);
 }

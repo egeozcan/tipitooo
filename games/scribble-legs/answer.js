@@ -4,7 +4,7 @@ import { build } from './build.js';
 import { EYE_KINDS, makeFace } from './face.js';
 import { footSvg } from './feet.js';
 import { bag } from './world.js';
-import { lerp, r1 } from './geometry.js';
+import { clamp, lerp, r1 } from './geometry.js';
 
 const SCALE = ['C4', 'E4', 'G4', 'A4', 'C5'];
 const child = (w) => () => ({ x: w.kit.stage.w / 2, y: w.kit.stage.h * 1.5 });
@@ -13,9 +13,8 @@ const child = (w) => () => ({ x: w.kit.stage.w / 2, y: w.kit.stage.h * 1.5 });
 function present(oskar, at, width, room, goes = oskar.x < at.x ? room : 0) {
   // Not in its way to the sea.
   const reach = width / 2 + 130, sides = goes < at.x ? [1, -1] : [-1, 1];
-  const side = sides.find(s => at.x + s * reach > 130 && at.x + s * reach < room - 130);
-  if (side) oskar.leap({ x: at.x + side * reach, y: at.y - 26 }, { ms: 240, h: 70, flip: -side });
-  else oskar.set({ flip: at.x < oskar.x ? -1 : 1 });
+  const side = sides.find(s => at.x + s * reach > 150 && at.x + s * reach < room - 150) || (at.x > room / 2 ? -1 : 1);
+  oskar.leap({ x: clamp(at.x + side * reach, 150, room - 150), y: at.y - 26 }, { ms: 240, h: 70, flip: -side });
 }
 
 // onUp(being): it has just got up. field(): where it may stand.

@@ -215,6 +215,9 @@ export function makeWorld(kit) {
     const from = field;
     field = w.L().field;
     if (!from || from === field) return;
+    // Oskar too stands in the same part of the beach.
+    const o = w.oskar, part = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
+    if (!o.ride) o.set({ x: field[0] + 90 + part(o.x, from[0] + 90, from[1] - 90) * (field[1] - field[0] - 180), y: field[2] + part(o.y, from[2], from[3]) * (field[3] - field[2]) });
     if (w.stroke) {
       waiting = w.mine.lift(w.stroke);
       w.stroke = null;

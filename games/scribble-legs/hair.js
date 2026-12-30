@@ -42,7 +42,7 @@ export function wearHair(kit, slots, hairs, how) {
   const all = box(hairs.flatMap(h => (h.r ? [[h.p[0][0] - h.r + 22, h.p[0][1] - h.r + 22], [h.p[0][0] + h.r - 22, h.p[0][1] + h.r - 22]] : h.p)));
   const w = all.w + HAIR, h = all.h + HAIR;
   // A thin line stays as fat as can be, but no hairdo is larger than `most`: he has to look out of it.
-  const fit = (mw, mh, least, most) => clamp(Math.max(Math.min(mw / w, mh / h), Math.min(least, most / Math.max(w, h))), 0.1, 1.1);
+  const fit = (mw, mh, least, most) => clamp(Math.max(Math.min(mw / w, mh / h), Math.min(least, most / w, (most * 0.8) / h)), 0.1, 1.1);
   const art = hairs.map(x => hairSvg(kit, x)).join('');
   const place = (k, x, y, ax, ay, rot = 0) => `<g class="worn"><g transform="translate(${r1(x)} ${r1(y)}) rotate(${rot}) scale(${k.toFixed(3)}) translate(${r1(-ax)} ${r1(-ay)})">${art}</g></g>`;
   Object.values(slots).forEach(s => { if (s !== slots.tuft) s.innerHTML = ''; });

@@ -1,0 +1,43 @@
+// Where everything is, in stage units: one table for each way of holding the screen.
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const smooth = k => { const q = clamp(k); return q * q * (3 - 2 * q); };
+
+// Guests: size on the way out, distance from the soles to the middle of the body, and the same when standing at ease.
+const SIZE = { stork: [0.66, 1], hare: [0.6, 0.85], ped: [0.66, 0.9], bear: [0.56, 0.78] };
+
+export function layoutFor(stage) {
+  const p = stage.portrait;
+  const { view } = stage;
+  const bottom = view.y + view.h;
+  const f = clamp(bottom - 60, 1190, 1340);
+  const q = clamp((f - 1020) / 320, 0.6, 1);      // the guests in front shrink on a stubby tablet
+  const L = p
+    ? { p, cx: 400, S: 920, rx: 372, ry: 84, bank: 860, front: 1004, D: 370, s0: 955, eye: 225, eyeR: 72, eyeUp: 46,
+      hugEye: 155, hugEyeUp: 76, hugEyeR: 84, lip: 150, f, view }
+    : { p, cx: 600, S: 665, rx: 420, ry: 76, bank: 605, front: 740, D: 250, s0: 696, eye: 250, eyeR: 72, eyeUp: 46,
+      hugEye: 180, hugEyeUp: 72, hugEyeR: 72, lip: 150, f: 612, view };
+  L.size = Object.fromEntries(Object.entries(SIZE).map(([k, v]) => [k, v[p ? 1 : 0]]));
+  L.room = p ? { x0: 205, x1: 595, y0: 280, y1: 690 } : { x0: 130, x1: 1070, y0: 230, y1: 510 };
+  L.bearRoom = p ? { x0: 290, x1: 510, y0: 255, y1: 630 } : { x0: 480, x1: 720, y0: 210, y1: 465 };
+  L.rim = p ? { x: 400, y: 846 } : { x: 600, y: 592 };
+  // feet and size on the grass
+  const at = (x, y, k) => ({ x, y, k });
+  L.grass = p
+    ? { stork: at(130, f, 0.72 * q), hare: at(660, f, 0.6 * q), ped: at(395, f, 0.54 * q), bear: at(150, f, 0.52 * q) }
+    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(222, 594, 0.4), bear: at(104, 648, 0.5) };
+  L.gift = p
+    ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
+    : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(232, 594, 0.37), bear: at(104, 648, 0.5) };
+  L.giftBoots = 140 / 210;                          // size of the bear's boots once they are off
+  L.foot = p ? { x: 400, y: 900, k: 1.25 } : { x: 600, y: 645, k: 1 };
+  L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
+  L.arms = p ? { x: 158, up: 14, k: 0.66 } : { x: 160, up: 8, k: 0.52 };
+  L.hugArms = p ? { x: 205, up: 70, k: 0.8 } : { x: 168, up: 40, k: 0.6 };
+  // the puddle on its feet
+  L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25 };
+  L.dance = p
+    ? { bear: at(660, Math.min(f + 40, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, 1370), 0.55 * q) }
+    : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };
+  return L;
+}

@@ -5,7 +5,7 @@ import { SIZE, drawingOf } from './cast.js';
 import { bowl, lining } from './art-parts.js';
 
 let serial = 0;
-const REST = { x: 0, y: 0, depth: 0, lift: 0, dx: 0, rot: 0, back: 0, tilt: 0, spin: 0, sx: 1, sy: 1, stick: 0, faceX: 0, faceY: 0, opacity: 1, waves: 0 };
+const REST = { x: 0, y: 0, depth: 0, lift: 0, dx: 0, rot: 0, back: 0, tilt: 0, spin: 0, sx: 1, sy: 1, stick: 0, faceX: 0, faceY: 0, opacity: 1 };
 const put = (el, name, value) => { if (el && el[`_${name}`] !== value) { el[`_${name}`] = value; el.setAttribute(name, value); } };
 const show = (el, on) => put(el, 'display', on ? 'inline' : 'none');
 const n2 = v => v.toFixed(2);
@@ -194,6 +194,4 @@ export class Doll {
     show(this.wavesEl, !!waves);
     if (waves) put(this.wavesEl, 'transform', `translate(0 ${n2(Math.sin(now / 160 + this.phase) * 6)})`);
   }
-
-  remove() { this.el.remove(); }
 }

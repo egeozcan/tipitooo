@@ -33,10 +33,16 @@ export function faceOf(kit, x, y, s, o = {}) {
   const cheek = s * (o.puff ? 0.32 : o.cold ? 0.17 : 0.24);
   return `<g transform="translate(${x} ${y})">${o.plate ?? `<ellipse rx="${s}" ry="${s * 0.86}" fill="${C.sand.light}"/>`}
     ${art.cheeks(0, s * 0.22, s * 1.25, cheek, C.coral.base)}${o.puff ? art.cheeks(0, s * 0.22, s * 1.25, cheek * 0.8, C.coral.base) : ''}
-    ${art.eyes(0, -s * 0.08, s * 0.86, s * (o.eye || 0.13), o.eyes || {})}
+    ${o.brow ? brows(kit, s, o) : ''}${art.eyes(0, -s * 0.08, s * 0.86, s * (o.eye || 0.13), o.eyes || {})}
     ${o.cold ? `<ellipse cy="${s * 0.18}" rx="${s * 0.15}" ry="${s * 0.12}" fill="${C.ocean.base}"/>` : `<ellipse cy="${s * 0.18}" rx="${s * 0.1}" ry="${s * 0.08}" fill="${C.coral.light}"/>`}
     ${mouth}</g>`;
 }
+
+// One brow up, one brow down: Auntie Pom knows best. When she is happy or amazed, both go up.
+const brows = ({ color: C }, s, o) => [-1, 1].map(k => {
+  const up = o.puff || o.mouth === 'open' || o.mouth === 'o' ? 0.12 : k > 0 ? 0.1 : -0.02, slant = up === -0.02 ? 0.07 : 0;
+  return line(`M${k * s * 0.43 - s * 0.17} ${-s * (0.34 + up)}Q${k * s * 0.43} ${-s * (0.46 + up - slant * 0.5)} ${k * s * 0.43 + s * 0.17} ${-s * (0.34 + up - slant)}`, C.cocoa.shade, s * 0.085);
+}).join('');
 
 export function zigzag(c, a, h, w) {
   let out = '';

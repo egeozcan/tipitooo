@@ -97,10 +97,10 @@ export function makeEnding(world) {
     let tries = 0, taken = false, pushing = false;
     const seat = S.host;
     // S stands in the seat of the open cake, as a figure of his own.
-    const sitDown = async () => {
+    const sitDown = async (height = 30) => {
       if (taken) return;
       const top = () => { const b = seat.base(); return { x: b.x, y: b.y + seat.jy + 36 }; };
-      if (await moves.fly(S, top, 320, { height: 30, land: false, face: { mouth: 'open' } }) && !taken) {
+      if (await moves.fly(S, top, 320 + height, { height, land: false, face: { mouth: 'open' } }) && !taken) {
         S.sitIn(seat).set({ depth: 36 });
         S.shaded = true;
         S.squashDown(0.12);
@@ -148,12 +148,11 @@ export function makeEnding(world) {
       tap(d) {
         if (taken || world.busy || d.flight) return d.wobble();
         if (d === S) {
-          if (!S.host) return sitDown();
-          tries++;
+          tries++; // also when the tap slid a little and lifted him out of the seat
           if (tries >= 3) return into(S);
+          if (!S.host) return sitDown(tries * 50);
           sound.fweee(180, 1 + tries * 0.2, 0.7);
           S.kick('leap', 520, k => ({ y: -4 * k * (1 - k) * (tries === 1 ? 60 : 105) }));
-          if (tries === 1) kit.after(700, () => { if (!world.held && !taken) kit.showHint(); });
           return;
         }
         this.jump(d);

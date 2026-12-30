@@ -138,7 +138,6 @@ export function makeMoves(world) {
     b.to({ lift: hat + 70, back: 0, rot: 0, dx: 0 }, 130, 'out');
     world.streetEl.append(a.el);
     await fly(a, top, 150, { height: 30, land: false, face: { mouth: 'o' } });
-    a.onRim = b;
     b.slotEl.append(a.el);
     a.host = b; // drawn in him for a moment; the laws know nothing of it
     const under = b.guest;
@@ -173,7 +172,7 @@ export function makeMoves(world) {
     if (answering) return;
     answering = true;
     kit.after(delay, () => {
-      street.tok(G().p.x);
+      street.tok(G().p.x, world.nest('G').length > 1 ? 26 : 0);
       world.lookUp(750);
       kit.after(300, () => { answering = false; world.hooks.answered?.(); });
     });
@@ -184,7 +183,6 @@ export function makeMoves(world) {
     g.squashDown(0.07, 300);
     if (world.pokeInstead) return world.pokeInstead();
     if (world.busy) { g.hopTop(16, 200); return; }
-    world.hooks.knock?.();
     world.enqueue(async () => {
       const nest = world.nest('G').map(doll);
       if (!nest.length) {
@@ -308,9 +306,10 @@ export function makeMoves(world) {
   function preview(a, over) {
     if (world.busy || !world.dolls.G || world.phase !== 'play') return;
     for (const h of world.roots()) {
-      if (h === a || h.leaving || h.flight) continue;
+      if (h.leaving) continue;
       const res = a && drop(world.inside, a.who, h.who);
-      const want = !a ? '' : h === over ? 'full' : res ? 'peep' : '';
+      // Whoever is in the air or in the hand is shut, whatever he was doing before.
+      const want = !a || h === a || h.flight ? '' : h === over ? 'full' : res ? 'peep' : '';
       const out = want === 'full' && res?.out ? doll(res.out) : null;
       if ((h.isOpen || '') === want && h.openFor === (want && a.who)) {
         if (out) pose.perchOn(h, out, sideOf(a, h, out));
@@ -327,5 +326,5 @@ export function makeMoves(world) {
   }
   world.refresh = () => { if (world.held) preview(world.held.doll, world.held.over); else if (world.phase === 'play') preview(null); };
 
-  return { fly, hopHome, comeDown, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut };
+  return { fly, hopHome, comeDown, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut, aaah };
 }

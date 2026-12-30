@@ -15,7 +15,7 @@ Everybody is a round wooden doll with a **join round the middle, and everybody o
 
 | who | body w x h | top to toe | looks like | voice |
 |---|---|---|---|---|
-| **Auntie Pom** | 318 x 445 | 506 | big head, swept brown fringe, crooked bun with a yellow knitting needle; coral coat with snow dots, fat white fleece collar | C4 organ |
+| **Auntie Pom** | 318 x 445 | 506 | big head, swept brown fringe, crooked bun with a yellow knitting needle; bossy brows, one up, one down; coral coat with snow dots, fat white fleece collar | C4 organ |
 | **big guest** | 246 to 250 x 244 to 256 | 289 to 296 | teapot, cactus or elephant | G4 brass |
 | **Bo** | 184 x 208 | 255 | barrel, floppy nightcap with a yellow pompom; leaf with lime zigzag | E5 marimba |
 | **Pip** | 131 x 168 | 206 | egg, two-leaf sprout; berry, one yellow star | G5 bell, the loudest |
@@ -47,7 +47,7 @@ Pip flies in somersaults, cheering. Bo flies giggling, holding on to his cap.
 
 **Seeing before letting go.** The moment somebody is picked up, every doll bigger than he lifts her top 40, and there are the eyes of those inside. When his body touches a doll, she opens fully and **is the one who takes him** when he is let go. The layers come up one after another, 110 ms apart, each with a note, each note higher. If the seat on top is taken, its owner stands up in it, leans towards the sky and beams: he is going to fly. **If the one in the hand is wider than he, he leans far out over the rim** (tilted 27°), towards the side he will fly to, or to the other side as long as the held one covers that; so his face is always seen beside the big body. An empty seat is an empty bowl. A smaller doll opens too: his rim is plainly too narrow for that body.
 
-**A tap on Auntie Pom is a knock:** *tok*, up hops her top, whoever sits in there says "cuckoo" with his own note, those deeper inside answer 110 ms apart, *clack* (600 ms). 500 ms after it **the sky answers**: its wooden rim hops 10 down and up, *tok*, soft and deep, a few flakes fall off it, and everybody looks up. Every knock, from the first second; nobody says a word about it. The rim does the same when a carried doll's head touches it.
+**A tap on Auntie Pom is a knock:** *tok*, up hops her top, whoever sits in there says "cuckoo" with his own note, those deeper inside answer 110 ms apart, *clack* (600 ms). 500 ms after it **the sky answers**: its wooden rim hops 10 down and up, *tok*, soft and deep, a few flakes fall off it, and everybody looks up. **With two or more in her, and at every *HIC!*, it lifts instead, and for half a second a line of light shows under it**: the first sign that something is up there. Every knock, from the first second; nobody says a word about it. The rim does the same when a carried doll's head touches it.
 **A tap on somebody outside makes him try it alone:** he runs to Auntie Pom, up goes her top, he jumps at the rim, slides down her tummy, *squeeeak*, and stays standing at her feet, looking up (900 ms). The next tap gets him a third higher, his nose over the rim; the third tips him in, the same as a drop. So a tap shows where he wants to go, and a child who cannot hold a drag yet can still play everything.
 
 **The big moment** (1.0 s; everybody else stays touchable):
@@ -85,7 +85,7 @@ Four rounds and an ending the child plays: five dots. Each round comes from who 
 
 ### The hiccup (7 s)
 Auntie Pom's tummy goes *hic*: three small clacks run through her from the inside to the outside. She claps her mouth shut and holds her breath, round as a ball. "Hic! Knock on Auntie Pom's tummy!" One knock: ***HIC!* POP-POP**, and Bo and Pip fly out (on every second play only Pip does, and Bo stays in). She: astonished, then dignified.
-Pip lands on the big guest's place, and the bang shakes the **big guest** off the roof, **right on top of him**. *Bonk*: he sits on Pip's rim and wears Pip as a hat (still 3a, 900 ms). "**ON top!** Too big for Pip!"
+Pip lands on the big guest's place, and the bang knocks the snow off a house, **its roof goes up like any top, out looks the big guest**, and he falls **right on top of him**. *Bonk*: he sits on Pip's rim and wears Pip as a hat (still 3a, 900 ms). "**ON top!** Too big for Pip!"
 Pip hops to his own place, bends his top forward and **looks down into his own little bowl** (still 3b, 900 ms). Nothing in it. "Pip's tummy stays empty." The child has now seen what "too big" looks like, just before needing it, and the pose that giant Pip takes in the ending.
 
 ### Round 3: who goes in first? (35 s) — the one to think about
@@ -95,11 +95,12 @@ Pip hops to his own place, bends his top forward and **looks down into his own l
 - **If Bo stayed in** (every second play), he looks out of Auntie Pom and is warm, and there stands the big guest, as big as her whole tummy. *Somebody has to come out before he can go in*: a different thought with the same law, again three drops.
 - **Building in the street is just as clever:** Pip into Bo, Bo into the teapot, and the whole tower into Auntie Pom with one drop: *clack-clack-clack-clack*, all three voices at once.
 - Any other order loses nothing: Pip in, teapot in, and there goes Pip. Dropping at random takes about four drops and hardly ever more than six.
-- Everybody in: **Auntie Pom dances**, two hops with all the tops clapping in time, last note, the tune is over (1.0 s; four hops in round 4). **If nobody had to come out again in this round, she turns a somersault** (0.7 s), handle, spout and all, and lands with a flump: the loud reward for biggest first. `cheer("Pip is in Bo, in the teapot, in Auntie Pom!")`. Dot 3.
+- Everybody in: **Auntie Pom dances**, two hops with all the tops clapping in time, last note, the tune is over (1.0 s). **If nobody had to come out again in this round, she turns a somersault** (0.7 s), handle, spout and all, and lands with a flump: the loud reward for biggest first. Just before it her top goes up and they stand in her like stairs, big, small, smallest, calling one after the other: that is the picture of why nobody had to fly. The first one in each round who does have to come out again looks at her from his place while her tummy bulges: "So big! No more room!" `cheer("Pip is in Bo, in the teapot, in Auntie Pom!")`. Dot 3.
 
 ### Round 4: Hic! Everybody OUT! (30 s) — the same thought from another start
 - The dance has shaken her. She puffs up as before: "Hic! Knock on Auntie Pom's tummy!" The child knows by now what a knock will do. ***HIC!*** "Everybody OUT!": a fountain, Pip, Bo, big guest, one after the other over the roofs.
-- **n even:** Pip turns three somersaults, the teapot opens under him, *plop*: "Pip is IN the teapot!" He is in the way now: the teapot takes him along into Auntie Pom, and Bo throws him out. Three drops. **n odd** (Bo was in the way in round 3): all of them land outside, and this time nobody needs to fly. So every play has one start with somebody in the way and one without.
+- **The big guest flies all the way home.** Up goes the roof of his house, and since a house has one seat too, **his housemate comes shooting out of it** (teapot, then cactus, then elephant, then teapot). The old one looks out once more, warm and happy, the roof claps shut, his windows light up. So the last round has a new big one with a new trick and a new shape, the law of the game is seen once more in something that is no doll, and at the very end it is the one at home who knocks on the ceiling.
+- **n even:** Pip turns three somersaults, the new one opens under him, *plop*: "Pip is IN the cactus!" He is in the way now: the cactus takes him along into Auntie Pom, and Bo throws him out. Three drops. **n odd** (Bo was in the way in round 3): all of them land outside, and this time nobody needs to fly. So every play has one start with somebody in the way and one without.
 - "Once more! Who goes first?" Tune, laws and help as in round 3. `cheer("Everybody in! Nobody is cold!")`, and round the corner comes somebody who is. Dot 4.
 
 ### The full doll, and a very slow snail (8 s, or as long as they like)
@@ -138,9 +139,9 @@ The bowl stands in one place from here to the end; only the top moves.
 |---|---|
 | 5 s | somebody outside lifts his top at a smaller neighbour (Bo at Pip, `draw/extra/x5`); if nobody can, Auntie Pom peeps under her own top |
 | 7 s | the kit's hint hand shows `nextMove` |
-| 10 s, then every 6 s | **the game makes one tap itself**, on the thing `nextMove` names: a jump, a knock, or a third of the lid |
+| 10 s, then every 3 s, not counting the time the hand is there | **the game makes one tap itself**, on the thing `nextMove` names: a jump, a knock, or a third of the lid |
 
-So the game always comes to its end. After the first 10 s of a quiet child only the "every 6 s" goes on, until somebody touches the glass; after a touch it starts at 0. With no touch at all about 40 such taps carry the story in about 5 min.
+So the game always comes to its end. After the first 10 s of a quiet child only the "every 3 s" goes on, until somebody touches the glass; after a touch it starts at 0. The invitation leaves `nextMove` alone, and the hand always finishes what it shows. With no touch at all about 30 such taps carry the story in 4 min.
 
 ## 7. Layout (stage units; each point is the middle of the base)
 Everybody has **one place, from start to end**; whoever is let go over snow or thrown out hops back to it. The small guest takes the big guest's place, who is stuck in Auntie Pom by then.
@@ -151,22 +152,22 @@ Everybody has **one place, from start to end**; whoever is let go over snow or t
 | big guest / small guest | (1015,760) | (585,790) |
 | Bo | (283,760) | (235,1110) |
 | Pip | (105,760) | (590,1110) |
-| rim in the sky: middle, lowest point | x 600, y 185; at x 0 and 1200: 77 | x 400, y 150; at x 0 and 800: 54 |
-| Pip's mark on the sky, middle of its base | (385,133) | (540,98) |
+| rim in the sky: middle, lowest point | x 600, y 210; at x 0 and 1200: 102 | x 400, y 200; at x 0 and 800: 104 |
+| Pip's mark on the sky, middle of its base | (385,160) | (618,128), right of the progress dots, also after the sky has lifted |
 | the small guest comes in from | (1240,760) | (840,790) |
-| crack | sky 40 up, 2°; lower rim 30 down | sky 55 up, 2°; lower rim 30 down |
+| crack | sky 30 up, 2°; lower rim 30 down | sky 45 up, 2°; lower rim 30 down |
 | horizon / fence, top edge | 560 / 905 (below most screens) | 700 / 1235 |
-| **giant Pip, all of the finale:** base, scale (1 = Pip) | (740,785), 3.7 | (400,1150), 4.2 |
-| his top, held picture: lift, drawn height, lining high : wide | 281, .6, .25 | 386, .72, .33 |
-| his top, looking down: dx, lift, tilt | -444, 96, 17° | 0, 386, -7° |
+| **giant Pip, all of the finale:** base, scale (1 = Pip) | (740,785), 3.7 | (400,1150), 3.9 |
+| his top, held picture: lift, drawn height, lining high : wide | 281, .6, .25 | 358, .72, .33 |
+| his top, looking down: dx, lift, tilt | -444, 96, 17° | 0, 305, -7° |
 
 - **Rim:** y = lowest point - k (x - middle)², k = .0003 landscape, .0006 portrait, drawn 1500 to both sides.
 - **The mark** (142 wide, 141 high, sprout 31 more) is clear of both buttons. On a phone held sideways the tip of the sprout is cut off; face and star stay. The same goes for giant Pip's sprout.
 - **The cake:** Auntie Pom's rim is 193 above her base, half width 148; the guest's rim 243 and 118; Bo's 293 and 92 (without a guest Bo's is at 243). On the full cake her bun ends at about y 115 in portrait and 85 in landscape.
-- **The sky is reached** when the body box of the carried one is less than 20 below the middle line of the (lower) rim at his x: above Auntie Pom y 205 in landscape and 148 in portrait; with the crack open, when it is the light, 235 and 178. The snail in the seat has to be lifted 101 or 188 for that; a Pip who is being put in the seat stays 64 or 151 below it.
+- **The sky is reached** when the body box of the carried one is less than 20 below the middle line of the (lower) rim at his x: above Auntie Pom y 230 in landscape and 198 in portrait. The snail in the seat has to be lifted about 76 or 138 for that; a Pip who is being put in the seat stays about 39 or 101 below it.
 - **Sticking out:** at most 210 from Auntie Pom's middle, so nobody outside is touched (still 4b).
 - **Street in the bowl**, from left to right: house, Bo, Pip in front, Auntie Pom, the one who flew on the rim, big guest, house (if Pip flew, he and the small guest change places); at half size times the scale of the giant times .225.
-- **The top on its way down:** `k` from 0 (looking down) to 1 (shut) = 1 - (finger's distance still to go / whole distance), never falling; a tap adds 1/3; from .8 on it shuts by itself (200 ms). Landscape: a curve over the houses, at half way 300 above shut, the tilt going to 0. Portrait: straight down. It is drawn in front of the street, which fits under it.
+- **The top on its way down:** `k` from 0 (looking down) to 1 (shut) = 1 - (finger's distance still to go / whole distance), never falling; a tap adds 1/3; from .8 on it shuts by itself (200 ms). Landscape: a curve over the houses, at half way 140 above shut, the tilt going to 0, so that he stays in the picture and clear of the progress row. Portrait: straight down. It is drawn in front of the street, which fits under it.
 - **At her feet** (after a tap): 90 to the side he came from, base 15 lower than hers, in front of her. One at a time: if another is tapped, the first hops home, and his jumps start again at the first.
 - **Hit areas for the finger:** the body box, at least 150 wide, grown by 15 %; the nearest relative to its size wins, front before back.
 - **Carrying:** the figure rises 30 and keeps the spot where it was touched under the finger. A finger lifted before it has moved 60 was a tap.
@@ -196,7 +197,7 @@ Lamp: on, off, *click*. Roof: a load of snow, *flump*. Window: light on, a note.
 - **Looking down** (Pip in 3b, giant Pip in 8): the top tilts towards the bowl, the face sits lower in it (giant 8 to 12, tiny 6 units of Pip's own size) and the pupils go hard towards the bowl. The sneeze leaves his mouth and runs over the roofs, growing.
 - Auntie Pom from the bottom up: coat, join, collar of six white puffs (on her top, just above the join), bare chin, face, hair in one swept shape with two short sides, bun with needle, tilted 14°. Her mouth stays above the lining when her top is tipped back.
 - Form: shade colour, the same outline moved up left in base colour, one light patch. No outlines. Pattern only on the coat, never round the face.
-- Icon: Auntie Pom's big fringed head with the needle bun, lifted off her white collar, astonished, Pip's face looking out under it, snowflake sky with its rim. Ids start with `in-you-go-`.
+- Icon: Auntie Pom's big fringed head with the needle bun, lifted off her white collar, one brow up, Pip's face looking out under it, snowflake sky with its rim. Ids start with `in-you-go-`.
 
 **Stills** in `stills/`, each `-phone` (390x844) and `-tablet` (1024x768): 1 first screen · 2 round 2, POP, Bo in and Pip out · 3a ON top, too big for Pip · 3b Pip looks into his empty tummy · 4a round 3, who goes in first · 4b the teapot is in, everybody rocks · 5 Pip's mark in the sky (also on the two short screens) · 6a the light, Pip gives the push · 6b or the snail is lifted up · 7 the held picture · 8a, 8b, 8c the three endings. In `draw/extra/`: x1 teapot on Bo, x2 the other guests, x3 lid on, x4 Pip tries alone, x5 Bo invites Pip, x6 Pip sticks to the sky, x8 Bo already in, and 6a, 7 and 8 on the two short screens.
 
@@ -204,8 +205,8 @@ Lamp: on, off, *click*. Roof: a load of snow, *flump*. Window: light on, a note.
 `kit.synth` one-shots, peak .35: **pop** (sine 220 to 700 in 60 ms + noise click; pitch Auntie Pom .7, big guest .85, Bo 1.0, Pip 1.3) · **plop** (sine 300 to 110, 90 ms) · **clack** (two wood clicks 25 ms apart, 900 and 500 Hz) · **squeak** (triangle 700-1100-800, 260 ms) · **tok** (bandpass 420 Hz, 40 ms) · **fweee** (sine 500 to 1400, 400 ms) · **hic** (triangle 330 to 760 in 90 ms, cut off short) · **bonk**. Sneezes: `kit.sfx`.
 Notes: `kit.note`, 400 ms, muffled inside by a lowpass at 600 Hz. **The tune:** one bar of four beats, 1.8 s, over and over, at .25: the big guest plays G4 on 1 and 3 with his trick, Bo adds E5 on 2 and 4, Pip G5 on the quavers after 2 and 4. Bar by bar with `kit.after`; each note is played only if its owner is in Auntie Pom at that moment. Sky and giant use the same pop, clack, tok and squeak at pitch .35 to .5, always with some click above 400 Hz, so that a phone can play it; the great cuckoo is Pip's own, one octave down with a choir under it. Tune and hums duck to 30 % while Tipi speaks.
 
-## 12. All spoken lines (26)
-`LINES`, all literal; the Turkish endings are written out. **Place words are spoken only in rounds 1 and 2, when the hiccup throws everybody out, in the cheers and at the end**; in round 3 a drop is answered by pop, plop, clack and music alone. "ON" is said twice, both times when everybody sees it. A line after a cheer is queued.
+## 12. All spoken lines (27)
+`LINES`, all literal; the Turkish endings are written out. **Place words are spoken only in rounds 1 and 2, when the hiccup throws everybody out, in the cheers and at the end**; in round 3 a drop is answered by pop, plop, clack and music, and only the first one thrown out gets a line. "ON" is said twice, both times when everybody sees it. A line after a cheer is queued.
 
 | when | English | Turkish |
 |---|---|---|
@@ -214,6 +215,7 @@ Notes: `kit.note`, 400 ms, muffled inside by a lowpass at 600 Hz. **The tune:** 
 | hiccup | Hic! Knock on Auntie Pom's tummy! | Hık! Pom Teyze'nin göbeğini tıklat! |
 | landing (2) | ON top! Too big for Pip! · Pip's tummy stays empty. | ÜSTÜNDE! Pip'e çok büyük! · Pip'in göbeği yine boş. |
 | R3 | Everybody into Auntie Pom! Who goes first? | Herkes Pom Teyze'nin içine! Önce kim? |
+| first one thrown out in R3, R4 | So big! No more room! | Kocaman! Hiç yer kalmadı! |
 | cheer R3 (3) | Pip is in Bo, in the teapot, in Auntie Pom! · Pip is in Bo, in the cactus, in Auntie Pom! · Pip is in Bo, in the elephant, in Auntie Pom! | Pip Bo'nun, Bo çaydanlığın, hepsi Pom Teyze'nin içinde! · Pip Bo'nun, Bo kaktüsün, hepsi Pom Teyze'nin içinde! · Pip Bo'nun, Bo filin, hepsi Pom Teyze'nin içinde! |
 | R4 (6) | Hic! Everybody OUT! · Pip is IN the teapot! · Pip is IN the cactus! · Pip is IN the elephant! · Once more! Who goes first? · cheer: Everybody in! Nobody is cold! | Hık! Herkes DIŞARI! · Pip çaydanlığın İÇİNDE! · Pip kaktüsün İÇİNDE! · Pip filin İÇİNDE! · Bir daha! Önce kim? · Herkes içeride! Kimse üşümüyor! |
 | small guest (2) | The snail is cold! In you go! · The mouse is cold! In you go! | Salyangoz üşüyor! Hop içeri! · Fare üşüyor! Hop içeri! |
@@ -249,10 +251,10 @@ Notes: `kit.note`, 400 ms, muffled inside by a lowpass at 600 Hz. **The tune:** 
 Every round has one ending, the full nest, so the ending always starts from the same one.
 
 ## 14. Technical notes
-- **All input through one `kit.pointer`** and an own hit test, because one figure takes both tap and drag. Down = squash and *tok* within 100 ms; the figure follows the finger from the first 15 units on. A transparent full-screen sprite with `kit.tap`, enabled only while a finger is down, answers second fingers with a *tok*.
+- **All input through one sheet of glass**, a transparent full-screen sprite with `kit.tap` and `kit.drag`, and an own hit test, because one figure takes both tap and drag. Down = squash and *tok* within 100 ms; the figure follows the finger from the first 15 units on, also when a flick has only one or two steps. As with any `kit.drag`, whoever is in the hand stays there when a palm or a second finger lands: that only makes a *tok*. And no doll is redrawn or moved while it is the browser's touch target.
 - **Logic first, picture after:** `drop` changes the state at once, each doll plays her pictures through a queue. If she is already open because he was held against her, the big moment starts from there, with the POP.
 - Those inside are part of the host's drawing and only drawn while she is open; thrown out, they get their sprite back. At most 4 figures stand in the street plus one on the wing; in the finale the five small ones are one `<g>` that hops as a whole.
-- **The big pull back:** sky and rim are their own `<g>` from the start. At POP light fills the screen for 200 ms; under it the giant scene starts at the scale at which its small street covers the real one, then tweens to the held picture. The day's trick moves only whole groups: the snow cover fades out under flying puffs, or the giant rocks round his base (±7°, everybody slides 26 to 92 to the lower side), or all faces change to a yawn.
+- **The big pull back:** sky and rim are their own `<g>` from the start. At POP light fills the screen for 200 ms; under it the giant scene starts at the scale at which its small street covers the real one, then tweens to the held picture. The day's trick moves only whole groups: the snow cover fades out under flying puffs, or the giant rocks round his base (±7°, everybody slides 26 to 92 to the lower side), or all faces change to a yawn; houses have fixed ids, so a lit window stays with its house when the screen turns.
 - Files: `index.js` (flow), `state.js` (laws and `nextMove`, without the kit), `figures.js` (animation), `input.js`, `quiet.js`, `tune.js`, `art.js`, `art-guests.js`, `scene.js`, `finale.js`, `lines.js`.
 
 ## 15. Edge cases

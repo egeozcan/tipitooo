@@ -25,7 +25,6 @@ export function makeFinale(world, flyer) {
   function build() {
     const at = spot();
     giant = new Doll(world, 'P', 'pip', { scale: at.scale, squash: at.squash, open: at.open, keep: stage.portrait ? 1 : -1, mark: `<g class="mark">${pipPrint(kit, world.sky)}</g>` });
-    giant.isGiant = true;
     scene = stage.add('');
     scene.artEl.append(giant.el);
     giant.slotEl.innerHTML = `<g class="small">${smallStreet(kit)}</g>`;
@@ -212,7 +211,7 @@ export function makeFinale(world, flyer) {
         drag = { from: lid, goal: { x: goal.x + p.x - now.x, y: goal.y + p.y - now.y } };
         drag.far = Math.hypot(drag.goal.x - p.x, drag.goal.y - p.y) || 1;
         eyesAt = p; lookUntil = kit.now() + 500;
-        return;
+        return true;
       }
       if (phase === 'watch') { cheerUp(p); rattleAt(p); }
     },
@@ -222,7 +221,7 @@ export function makeFinale(world, flyer) {
       const rest = Math.hypot(drag.goal.x - p.x, drag.goal.y - p.y);
       lower(drag.from + (1 - drag.from) * Math.min(1, 1 - rest / drag.far));
     },
-    up(p, moved) {
+    up(moved) {
       lastTouch = kit.now();
       if (phase === 'lid' && drag && moved < 60) push();
       drag = null;

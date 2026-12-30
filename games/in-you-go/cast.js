@@ -21,6 +21,9 @@ const DAYS = [
   { sky: 'stars', big: 'elephant', trick: 'yawn' },
 ];
 
+// Whoever lives in the house with today's big guest, and comes out when he goes home.
+export const housemate = kind => DAYS[(DAYS.findIndex(d => d.big === kind) + 1) % DAYS.length].big;
+
 // Three days times two small guests, so six plays differ before one comes back.
 export function castFor(plays) {
   const odd = plays % 2 === 1;

@@ -10,6 +10,7 @@ export const LINES = {
   onTop: 'ON top! Too big for Pip!',
   empty: "Pip's tummy stays empty.",
   whoFirst: 'Everybody into Auntie Pom! Who goes first?',
+  full: 'So big! No more room!',
   allOut: 'Hic! Everybody OUT!',
   landed: {
     teapot: 'Pip is IN the teapot!',

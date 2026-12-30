@@ -6,7 +6,7 @@ export function makeLayout(kit) {
     tall: { G: [210, 790], T: [585, 790], S: [585, 790], B: [235, 1110], P: [590, 1110] },
   };
   const pt = ([x, y]) => ({ x, y });
-  const rim = () => (stage.portrait ? { mid: 400, low: 150, bend: 0.0006 } : { mid: 600, low: 185, bend: 0.0003 });
+  const rim = () => (stage.portrait ? { mid: 400, low: 200, bend: 0.0006 } : { mid: 600, low: 210, bend: 0.0003 });
   return {
     home: who => pt(HOMES[stage.portrait ? 'tall' : 'wide'][who]),
     // Just off the right side, however wide the screen is.
@@ -18,13 +18,13 @@ export function makeLayout(kit) {
     },
     rim,
     rimY: x => { const r = rim(); return r.low - r.bend * (x - r.mid) ** 2; },
-    mark: () => kit.pos({ x: 385, y: 133 }, { x: 540, y: 98 }),
-    crack: () => kit.pos(40, 55),
+    mark: () => kit.pos({ x: 385, y: 160 }, { x: 618, y: 128 }),
+    crack: () => kit.pos(30, 45),
     horizon: () => kit.pos(560, 700),
     lamp: () => kit.pos({ x: 830, y: 620 }, { x: 775, y: 760 }),
     giant: () => kit.pos(
-      { x: 740, y: 785, scale: 3.7, held: 281, squash: 0.6, open: 0.25, down: { dx: -444, lift: 96, rot: 17 }, face: [8, 8], over: -560 },
-      { x: 400, y: 1150, scale: 4.2, held: 386, squash: 0.72, open: 0.33, down: { dx: 0, lift: 386, rot: -7 }, face: [3, 12], over: null },
+      { x: 740, y: 785, scale: 3.7, held: 281, squash: 0.6, open: 0.25, down: { dx: -444, lift: 96, rot: 17 }, face: [8, 8], over: -230 },
+      { x: 400, y: 1150, scale: 3.9, held: 358, squash: 0.72, open: 0.33, down: { dx: 0, lift: 305, rot: -7 }, face: [3, 12], over: null },
     ),
   };
 }

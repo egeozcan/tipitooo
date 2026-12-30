@@ -33,6 +33,5 @@ export function makeTune(world) {
     // From the clack on the big guest on.
     check() { if (!on && world.tuneAllowed && inside()[0] === 'T') { on = true; start = kit.now() + 60; bar = 0; } },
     stop() { on = false; world.tuneAllowed = false; },
-    get on() { return on; },
   };
 }

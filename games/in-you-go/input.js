@@ -1,5 +1,6 @@
 // One finger does everything: a doll can be tapped and carried, so both start here. The nearest body wins.
 const MOVED = 60; // a finger that moved less than this was a tap
+const GRIP = 15; // from here on he is in the hand
 const RISE = 30;
 
 export function makeInput(world) {
@@ -33,11 +34,7 @@ export function makeInput(world) {
   const carried = () => world.roots().filter(d => d.who !== 'G' && world.isLoose(d));
   function hostFor(a) { return touching(a, world.roots().filter(d => d !== a && world.isLoose(d) && !d.flight)); }
 
-  let action = null;
-  const palm = kit.stage.add('<rect x="-1500" y="-1500" width="4200" height="4200" fill="transparent"/>', { layer: 'front' });
-  const second = kit.tap(palm, () => { sound.tok(1.5, 0.6); });
-  const allowSecond = on => { second.enabled = on; palm.el.setAttribute('pointer-events', on ? 'auto' : 'none'); };
-  allowSecond(false);
+  let action = null; // what the finger is carrying: a doll or the lid
 
   function grab(d, p) {
     return { doll: d, start: p, from: null, rest: d.base(), air: !!d.flight, moved: 0, over: null, atRim: false };
@@ -45,7 +42,7 @@ export function makeInput(world) {
   function carry(p) {
     const { held } = action, d = held.doll;
     held.moved = Math.max(held.moved, Math.hypot(p.x - held.start.x, p.y - held.start.y));
-    if (held.moved < 15) return;
+    if (held.moved < GRIP) return;
     if (!held.up) {
       // Now he is really in the hand, also out of the middle of a jump.
       held.up = true;
@@ -58,7 +55,9 @@ export function makeInput(world) {
       world.rules?.lift?.(d);
       d.set({ spin: 0, tilt: 0 });
       held.from = { x: d.p.x, y: d.p.y };
-      held.grip = p;
+      // He follows the finger from its first few steps on, also when a quick flick has only one or two of them.
+      const q = GRIP / held.moved;
+      held.grip = { x: held.start.x + (p.x - held.start.x) * q, y: held.start.y + (p.y - held.start.y) * q };
     }
     d.set({ x: held.from.x + p.x - held.grip.x, y: held.from.y + p.y - held.grip.y - RISE });
     const m = d.mid(), rim = layout.rimY(m.x), hits = m.y - d.half[1] < rim + 20;
@@ -70,64 +69,70 @@ export function makeInput(world) {
     moves.preview(d, over);
   }
 
-  kit.pointer({
-    down(p) {
-      world.touched?.();
-      world.lastTouch = kit.now();
-      allowSecond(true);
-      action = { start: p };
-      if (world.custom) { action.custom = true; return world.custom.down(p); }
-      const free = world.phase === 'play' || world.phase === 'light';
-      const list = [...(world.rules?.extra?.() || []), ...carried(), world.dolls.G].filter(Boolean);
-      const d = under(p, [...list].reverse().sort((a, b) => (a.who === 'G') - (b.who === 'G')));
-      if (!d) return street.touch(p);
-      sound.tok(d.who === 'G' ? 1 : 1.3, 0.7);
-      if (d.who === 'G') {
-        if (world.phase === 'light') return world.rules.knock();
-        if (world.phase === 'scene') { moves.dust(d); d.hopTop(30); d.squashDown(0.08); return sound.sing('G', { ms: 200 }); }
-        return moves.knock();
+  // Touch down on anything. True when there is something to carry now.
+  function down(p) {
+    world.touched?.();
+    world.lastTouch = kit.now();
+    if (world.custom) return world.custom.down(p);
+    const free = world.phase === 'play' || world.phase === 'light';
+    const list = [...(world.rules?.extra?.() || []), ...carried(), world.dolls.G].filter(Boolean);
+    const d = under(p, [...list].reverse().sort((a, b) => (a.who === 'G') - (b.who === 'G')));
+    if (!d) return street.touch(p);
+    sound.tok(d.who === 'G' ? 1 : 1.3, 0.7);
+    if (d.who === 'G') {
+      if (world.phase === 'light') return world.rules.knock();
+      if (world.phase === 'scene') { moves.dust(d); d.hopTop(30); d.squashDown(0.08); return sound.sing('G', { ms: 200 }); }
+      return moves.knock();
+    }
+    d.squashDown(0.12, 300);
+    if (!free) { d.hopTop(30); return sound.sing(d.who, { ms: 200 }); }
+    action = { held: grab(d, p) };
+    return true;
+  }
+  function move(p) {
+    if (action?.lid) { action.moved = Math.max(action.moved, Math.hypot(p.x - action.start.x, p.y - action.start.y)); world.custom.move(p); }
+    if (action?.held) carry(p);
+  }
+  function up() {
+    const a = action;
+    action = null;
+    world.touched?.();
+    if (a?.lid) return world.custom.up(a.moved);
+    const held = a?.held;
+    if (!held) return;
+    const d = held.doll;
+    world.held = null;
+    if (held.moved < MOVED) {
+      // The finger slid a little, so he is in the hand already: he always comes down to the ground again.
+      if (world.rules) {
+        if (held.up && held.air) return world.rules.drop(d, null);
+        if (held.up) { d.set(held.rest); d.shaded = true; }
+        return world.rules.tap(d);
       }
-      d.squashDown(0.12, 300);
-      if (!free) { d.hopTop(30); return sound.sing(d.who, { ms: 200 }); }
-      action.held = grab(d, p);
-    },
-    move(p) {
-      if (action?.custom) return world.custom?.move(p);
-      if (action?.held) carry(p);
-    },
-    up(p) {
-      allowSecond(false);
-      const a = action;
-      action = null;
-      world.touched?.();
-      if (a?.custom) return world.custom?.up(p, Math.hypot(p.x - a.start.x, p.y - a.start.y));
-      const held = a?.held;
-      if (!held) return;
-      const d = held.doll;
-      world.held = null;
-      if (held.moved < MOVED) {
-        // The finger slid a little, so he is in the hand already: he always comes down to the ground again.
-        if (world.rules) {
-          if (held.up && held.air) return world.rules.drop(d, null);
-          if (held.up) { d.set(held.rest); d.shaded = true; }
-          return world.rules.tap(d);
-        }
-        if (held.up) moves.comeDown(d);
-        moves.preview(null);
-        return moves.tryAlone(d);
-      }
-      if (world.feet?.who === d.who) world.feet = null;
-      if (world.rules) return world.rules.drop(d, touching(d, [world.dolls.G]));
-      const over = world.phase === 'play' ? hostFor(d) : null;
-      if (over) return moves.commit(d, over);
+      if (held.up) moves.comeDown(d);
       moves.preview(null);
-      kit.sfx('boing', { vol: 0.3 });
-      moves.hopHome(d);
-    },
+      return moves.tryAlone(d);
+    }
+    if (world.feet?.who === d.who) world.feet = null;
+    if (world.rules) return world.rules.drop(d, touching(d, [world.dolls.G]));
+    const over = world.phase === 'play' ? hostFor(d) : null;
+    if (over) return moves.commit(d, over);
+    moves.preview(null);
+    kit.sfx('boing', { vol: 0.3 });
+    moves.hopHome(d);
+  }
+
+  // One sheet of glass over everything takes every touch, so no doll is ever redrawn or moved under the browser's finger.
+  // It is a kit.drag: whoever is in the hand stays there, also when a palm lands next to it.
+  const glass = kit.stage.add('<rect x="-4000" y="-4000" width="9000" height="9000" fill="transparent"/>', { layer: 'front' });
+  const hand = kit.drag(glass, { quiet: true, lift: 1, home: { x: 0, y: 0 }, onMove: move, onEnd: up });
+  kit.tap(glass, p => {
+    if (action) { sound.tok(1.5, 0.6); return; } // a second finger
+    hand.enabled = down(p) === true;
+    if (hand.enabled && world.custom) action = { lid: true, start: p, moved: 0 };
   });
 
   return {
-    under,
     get down() { return !!action; },
     // A cutscene begins: whatever is in the hand glides home.
     letGo() {

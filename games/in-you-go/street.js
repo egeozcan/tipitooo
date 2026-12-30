@@ -1,6 +1,6 @@
 // The street behind the dolls: sky and rim, houses, lamp, falling snow. All of it answers to a touch.
 import { SKIES, flake } from './art-parts.js';
-import { gapSvg, glowSvg, housePlan, noteSvg, paintChip, pipPrint, skyTop, streetBack, woodRim } from './art-street.js';
+import { gapSvg, glowSvg, housePlan, noteSvg, paintChip, pipPrint, skyTop, sliverSvg, streetBack, woodRim } from './art-street.js';
 
 const FLAKES = 24;
 const ASLEEP = 0.55; // sky and rim stay quiet until somebody bumps into them
@@ -14,7 +14,7 @@ export function makeStreet(world) {
   const snow = stage.add('', { layer: 'back' });
   const drops = Array.from({ length: FLAKES }, () => ({ u: kit.rand(), v: kit.rand(), r: kit.rand(5, 12), fall: kit.rand(0.045, 0.08), sway: kit.rand(0, 6) }));
   const lit = new Set(), bare = new Set();
-  let lampOff = false, marked = false, lift = 0, hop = 0, gone = false, back = null, prints = [];
+  let lampOff = false, marked = false, lift = 0, hop = 0, gone = false, awake = false, back = null, prints = [];
 
   function build() {
     if (gone) return;
@@ -29,7 +29,8 @@ export function makeStreet(world) {
     lit.forEach(i => window_(i)); bare.forEach(i => cap(i)?.setAttribute('opacity', 0));
     drawPrints();
   }
-  const houseAt = i => back.querySelectorAll('.house')[i];
+  const houseAt = id => back.querySelector(`.house[data-id="${id}"]`);
+  const planOf = id => housePlan(stage.portrait).find(h => h.id === id);
   const cap = i => houseAt(i)?.querySelector('.cap');
   const window_ = i => houseAt(i)?.querySelectorAll('.win').forEach(w => w.setAttribute('fill', lit.has(i) ? '#FFC83D' : '#FCE3A6'));
   const drawPrints = () => { back.querySelector('.prints').innerHTML = prints.map(p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)})"><ellipse cx="-9" rx="9" ry="6" fill="#CBD9EE"/><ellipse cx="11" cy="-12" rx="9" ry="6" fill="#CBD9EE"/></g>`).join(''); };
@@ -53,12 +54,19 @@ export function makeStreet(world) {
 
   const street = {
     // The rim hops down and up; *tok*. The sky answers every knock like this, from the first one on.
-    tok(x = layout.rim().mid) {
+    // The more there is inside Auntie Pom, the more it lifts: with two in her, a line of light shows under it.
+    tok(x = layout.rim().mid, light = 0) {
       sound.skyTok();
-      kit.tween(240, k => { hop = Math.sin(Math.PI * k) * 12; }, 'linear');
+      if (light && !lift) {
+        gap.art(sliverSvg(layout.rim()));
+        gap.to({ opacity: 1 }, 60);
+        kit.after(560, () => { if (!lift) gap.to({ opacity: 0 }, 60); });
+        sky.to({ opacity: 0.8 }, 120).then(() => { if (!awake) sky.to({ opacity: ASLEEP }, 600); });
+      }
+      kit.tween(light ? 620 : 240, k => { hop = Math.sin(Math.PI * k) * (light ? -light : 12); }, light ? 'out' : 'linear');
       loose(x, layout.rimY(x) + 34, 3, 130);
     },
-    wake: (ms = 200) => sky.to({ opacity: 1 }, ms),
+    wake(ms = 200) { awake = true; sky.to({ opacity: 1 }, ms); },
     mark() {
       marked = true;
       const m = layout.mark();
@@ -76,6 +84,15 @@ export function makeStreet(world) {
       await kit.tween(ms, k => { lift = Math.max(0.01, k); }, 'back');
     },
     loose,
+    // A house is a doll, too: somebody comes out from under its roof, and somebody can go in.
+    house: id => ({
+      ...planOf(id),
+      behind(el) { const h = houseAt(id); h.parentNode.insertBefore(el, h); },
+      roof(height, ms = 520) {
+        kit.tween(ms, k => houseAt(id)?.querySelector('.roof').setAttribute('transform', `translate(0 ${(-Math.sqrt(Math.sin(Math.PI * k)) * height).toFixed(1)}) rotate(${(Math.sin(Math.PI * k) * 5).toFixed(1)} 0 ${-planOf(id).h})`), 'linear');
+      },
+      light() { lit.add(id); window_(id); },
+    }),
     note(x, y, c, size = 1.4) {
       const s = stage.add(noteSvg(c), { x, y, scale: 0, rot: kit.rand(-14, 14) });
       s.el.setAttribute('pointer-events', 'none');
@@ -89,8 +106,8 @@ export function makeStreet(world) {
       if (p.y < layout.rimY(p.x) + 24) return street.tok(p.x);
       if (Math.hypot(p.x - lamp.x, p.y - lamp.y + 350) < 85) { kit.sfx('click'); return toggleLamp(); }
       const plan = housePlan(stage.portrait);
-      for (let i = plan.length - 1; i >= 0; i--) {
-        const h = plan[i], u = p.x - h.x, v = h.y - p.y;
+      for (const h of plan.reverse()) {
+        const i = h.id, u = p.x - h.x, v = h.y - p.y;
         if (Math.abs(u) > h.w * 0.6 || v < 40 || v > h.h + h.w * 0.5) continue;
         if (v > h.h - 12 && !bare.has(i)) return dump(i, h);
         lit.has(i) ? lit.delete(i) : lit.add(i);
@@ -110,10 +127,10 @@ export function makeStreet(world) {
     dump,
     close() { gone = true; [gap, sky, glow, snow].forEach(s => s.remove()); },
   };
-  function dump(i, h = housePlan(stage.portrait)[i]) {
+  function dump(i, h = planOf(i)) {
     sound.flump();
     const c = cap(i);
-    if (!c) return;
+    if (!c || bare.has(i)) return;
     bare.add(i);
     c.setAttribute('opacity', 0);
     for (let n = 0; n < 5; n++) {

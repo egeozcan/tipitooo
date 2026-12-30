@@ -34,23 +34,24 @@ export const WALLS = {
 // win: [across, up] as a part of the width and height. bare: without snow, for the end of the noon day.
 export function house({ mix }, w, h, c, { win = [], door, roof = '#9C8FC9', snow = true } = {}) {
   return `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="10" fill="${c}"/><rect x="${w * 0.28}" y="${-h}" width="${w * 0.22}" height="${h}" rx="10" fill="${mix(c, '#6D7FB8', 0.25)}"/>
-    <path d="M${-w * 0.6} ${-h + 8}L0 ${-h - w * 0.46}L${w * 0.6} ${-h + 8}Z" fill="${roof}" stroke="${roof}" stroke-width="16" stroke-linejoin="round"/>
-    ${snow ? snowCap(w, h) : ''}
+    <g class="roof"><path d="M${-w * 0.6} ${-h + 8}L0 ${-h - w * 0.46}L${w * 0.6} ${-h + 8}Z" fill="${roof}" stroke="${roof}" stroke-width="16" stroke-linejoin="round"/>
+    ${snow ? snowCap(w, h) : ''}</g>
     ${win.map(([a, b]) => `<rect class="win" x="${a * w - 26}" y="${-b * h - 32}" width="52" height="60" rx="10" fill="#FCE3A6"/><path d="M${a * w} ${-b * h - 32}v60M${a * w - 26} ${-b * h - 2}h52" stroke="${mix(c, '#6D7FB8', 0.4)}" stroke-width="6"/>`).join('')}
     ${door ? `<path d="M${door * w - 52} 0V-130Q${door * w - 52}-182 ${door * w}-182Q${door * w + 52}-182 ${door * w + 52}-130V0Z" fill="#7C8FC4"/><circle cx="${door * w + 30}" cy="-86" r="8" fill="#FCE3A6"/>` : ''}`;
 }
 export const snowCap = (w, h) => `<path class="cap" d="M${-w * 0.62} ${-h + 2}L0 ${-h - w * 0.5}L${w * 0.62} ${-h + 2}Q${w * 0.4} ${-h - 24} ${w * 0.24} ${-h - 30}Q0 ${-h - 16} ${-w * 0.22} ${-h - 40}Q${-w * 0.42} ${-h - 22} ${-w * 0.62} ${-h + 2}Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>`;
 
+// `id` stays the same when the screen turns; the order is the order of drawing.
 export function housePlan(portrait) {
   const H = portrait ? 700 : 560, X = portrait ? [90, 360, 640, 900, -190] : [150, 470, 790, 1070, 1350];
   const plan = [
-    { x: X[1], y: H + 10, w: 210, h: portrait ? 230 : 200, c: '#C3D0EC', win: [[-0.18, 0.6], [0.2, 0.6]] },
-    { x: X[3], y: H + 10, w: 240, h: portrait ? 260 : 230, c: '#BFCBE9', win: [[-0.2, 0.65], [0.15, 0.65]] },
-    { x: X[2], y: H + 20, w: 230, h: portrait ? 290 : 230, c: '#D5D3EE', win: [[-0.2, 0.72], [0.18, 0.72], [-0.2, 0.36]] },
-    { x: X[4], y: H + 20, w: 250, h: 240, c: '#C3D0EC', win: [[0, 0.6]] },
-    { x: X[0], y: H + 36, w: portrait ? 270 : 260, h: portrait ? 310 : 240, c: '#E2C9DC', win: [[0.24, 0.62]], door: -0.16, roof: '#A98FC0' },
+    { id: 1, x: X[1], y: H + 10, w: 210, h: portrait ? 230 : 200, c: '#C3D0EC', win: [[-0.18, 0.6], [0.2, 0.6]] },
+    { id: 3, x: X[3], y: H + 10, w: 240, h: portrait ? 260 : 200, c: '#BFCBE9', win: [[-0.2, 0.65], [0.15, 0.65]] },
+    { id: 2, x: X[2], y: H + 20, w: 230, h: portrait ? 290 : 230, c: '#D5D3EE', win: [[-0.2, 0.72], [0.18, 0.72], [-0.2, 0.36]] },
+    { id: 4, x: X[4], y: H + 20, w: 250, h: 240, c: '#C3D0EC', win: [[0, 0.6]] },
+    { id: 0, x: X[0], y: H + 36, w: portrait ? 270 : 260, h: portrait ? 310 : 240, c: '#E2C9DC', win: [[0.24, 0.62]], door: -0.16, roof: '#A98FC0' },
   ];
-  if (!portrait) plan.splice(0, 0, { x: -150, y: H + 14, w: 230, h: 210, c: '#CFCDEB', win: [[-0.15, 0.62], [0.2, 0.62]] });
+  if (!portrait) plan.unshift({ id: 5, x: -150, y: H + 14, w: 230, h: 210, c: '#CFCDEB', win: [[-0.15, 0.62], [0.2, 0.62]] });
   return plan;
 }
 
@@ -62,7 +63,7 @@ export function streetBack(kit, layout, day) {
   for (let x = -1480; x < 2700; x += 96) fence += `<rect x="${x}" y="${fenceY}" width="52" height="700" rx="22" fill="${wood}"/><path d="M${x - 5} ${fenceY + 22}Q${x + 26} ${fenceY - 30} ${x + 57} ${fenceY + 22}Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>`;
   return `<linearGradient id="in-you-go-wall" x2="0" y2="1"><stop stop-color="${wallTop}"/><stop offset="1" stop-color="${wallLow}"/></linearGradient>
     <rect x="-1500" y="-1500" width="4200" height="1501" fill="${wallTop}"/><rect x="-1500" y="0" width="4200" height="900" fill="url(#in-you-go-wall)"/>
-    ${housePlan(p).map(h => `<g class="house" transform="translate(${h.x} ${h.y})">${house(kit, h.w, h.h, h.c, h)}</g>`).join('')}
+    ${housePlan(p).map(h => `<g class="house" data-id="${h.id}" transform="translate(${h.x} ${h.y})">${house(kit, h.w, h.h, h.c, h)}</g>`).join('')}
     ${at(lamp.x, lamp.y, `<rect x="-8" y="-330" width="16" height="330" rx="8" fill="#7F8DB9"/><circle class="glow" cy="-356" r="70" fill="#FCE9B6" opacity=".45"/><path class="lamp" d="M-28-330L-36-384H36L28-330Z" fill="#FCE3A6"/><path d="M-44-384Q0-430 44-384Z" fill="#fff"/>`)}
     <path d="M-1500 ${H}Q-300 ${H - 34} 300 ${H + 12}T1300 ${H}T2700 ${H}V2700H-1500Z" fill="${far}"/>
     <path d="M-1500 ${H + 150}Q0 ${H + 90} 700 ${H + 140}T2700 ${H + 110}V2700H-1500Z" fill="${near}"/>
@@ -86,6 +87,8 @@ export const paintChip = sky => `<path d="M-11-5L3-11L12 2L-2 10Z" fill="${sky.b
 
 // The crack: a bright gap between two rims, and the light that falls out of it onto the whole street.
 export const gapSvg = (kit, rim) => `<path d="${rimPath(rim, -10)}" fill="none" stroke="#FFF6C9" stroke-width="150"/><path d="${rimPath(rim, 95)}" fill="none" stroke="#FFF6C9" stroke-width="80" opacity=".4"/>${woodRim(kit, rim, 30)}`;
+// A first line of light under the rim, long before anybody knows what it is.
+export const sliverSvg = rim => `<path d="${rimPath(rim, 6)}" fill="none" stroke="#FFF1A6" stroke-width="44"/>`;
 export const glowSvg = (rim, bottom) => `<linearGradient id="in-you-go-beam" x2="0" y2="1"><stop stop-color="#FFF1A6" stop-opacity=".85"/><stop offset="1" stop-color="#FFF1A6" stop-opacity="0"/></linearGradient><path d="${rimPath(rim, 50)}V${bottom}H${rim.mid - 1500}Z" fill="url(#in-you-go-beam)"/>`;
 export const noteSvg = c => `<path d="M0 0V-52Q22-46 24-26" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><ellipse cx="-11" cy="2" rx="16" ry="12" fill="${c}"/>`;
 export { at, line };

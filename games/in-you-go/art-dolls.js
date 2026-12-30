@@ -52,7 +52,7 @@ export const pom = (kit, id) => {
   return {
     c: C.coral, size: 0.87, w: 366, h: 512, j: -222, jw: 170,
     skin: skin(id, POM, C.coral, 366, 512, -2, dots(C)), under: bun(C), over: hair(C), scarf: collar(C),
-    face: o => faceOf(kit, -2, -366, 86, { plate: '', ...o }),
+    face: o => faceOf(kit, -2, -366, 86, { plate: '', brow: true, ...o }),
   };
 };
 export const bo = (kit, id) => {

@@ -1,0 +1,46 @@
+// His go: one clock for the whole game. It runs from the moment the finger lifts, and any touch starts it again.
+// A drawing with nine lines is full: then there is nothing left to ask, and every gap between two touches counts.
+const FULL = 9;
+const CLOCK = { sneak: 0, beak: 1500, ask: 1700, feet: 2700, done: 3300 };
+const SHORT = { sneak: 0, beak: 300, feet: 500, done: 1100 };
+
+export function makeTurn(w) {
+  let owner = null, t = 0, next = 0, full = false, marks = [];
+
+  const turn = {
+    CLOCK,
+    get running() { return !!owner; },
+    get owner() { return owner; },
+    get full() { return full; },
+    // The time a stage lasts, so that everything in it can fit.
+    span(name) {
+      const c = full ? SHORT : CLOCK, names = Object.keys(c), i = names.indexOf(name);
+      return (c[names[i + 1]] ?? c[name]) - c[name];
+    },
+    // who: { sneak(), beak(), ask(), feet(), done() }, with `lines` drawn so far.
+    start(who, lines) {
+      const nowFull = lines >= FULL;
+      if (owner !== who || !nowFull || !full) { t = 0; next = 0; }
+      else if (next) next--; // picks up again where he was
+      owner = who;
+      full = nowFull;
+      marks = Object.entries(full ? SHORT : CLOCK);
+    },
+    // A touch that drew nothing still made him a statue.
+    again() { if (owner) turn.start(owner, full ? FULL : 0); },
+    stop() { owner = null; },
+    tick(dt) {
+      if (!owner || w.drawing) return;
+      t += dt;
+      while (owner && next < marks.length && t >= marks[next][1]) {
+        const [name] = marks[next++];
+        if (name === 'done') {
+          const who = owner;
+          owner = null;
+          who.done();
+        } else owner[name]?.(turn.span(name));
+      }
+    },
+  };
+  return turn;
+}

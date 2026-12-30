@@ -1,0 +1,235 @@
+// Everybody and everything on the beach, the one finger, and the one flag that stops them all: `drawing`.
+import { box, clamp } from './geometry.js';
+import { layout } from './layout.js';
+import { makeBeach } from './beach.js';
+import { makeOskar } from './oskar.js';
+import { makeSand } from './groove.js';
+import { makeSea } from './sea.js';
+import { makeTurn } from './turn.js';
+import { makeNoises } from './noises.js';
+import { LINES } from './lines.js';
+
+const NEAR = 130; // so close to a finger Oskar jumps
+const SLOTS = { back: ['foam', 'ripple', 'sea', 'his', 'sand'], main: ['actors'], front: ['over', 'sandFace', 'air'] };
+
+export function makeWorld(kit) {
+  const { stage } = kit;
+  const slots = {};
+  for (const [layer, names] of Object.entries(SLOTS)) for (const name of names) slots[name] = stage.add('', { layer }).artEl;
+
+  const w = {
+    kit, slots, lines: LINES,
+    L: () => layout(kit),
+    drawing: false, finger: null, stroke: null,
+    actors: new Set(),
+    catches: 0, // how often he was caught in this drawing
+    quiet: 0, // how long nobody has touched the glass
+    ctx: null,
+    move: null,
+    floor: () => layout(kit).sand + 4, // nobody's feet go higher than this
+  };
+  w.noises = makeNoises(w);
+  w.beach = makeBeach(w);
+  w.sea = makeSea(w);
+  w.mine = makeSand(kit, slots.sand);
+  w.his = makeSand(kit, slots.his, { his: true });
+  w.oskar = makeOskar(w);
+  w.turn = makeTurn(w);
+  w.colours = bag(kit, ['berry', 'grape', 'lagoon', 'leaf']);
+
+  // --- time that only passes while no finger is on the glass ---
+
+  const jobs = new Set();
+  w.gap = {
+    frame(fn) { jobs.add(fn); return () => jobs.delete(fn); },
+    wait: ms => w.gap.tween(ms, () => {}),
+    tween: (ms, fn) => new Promise(done => {
+      let t = 0;
+      const stop = w.gap.frame(dt => {
+        t += dt;
+        const k = Math.min(1, t / ms);
+        fn(k);
+        if (k < 1) return;
+        stop();
+        done();
+      });
+    }),
+  };
+
+  // --- who draws where ---
+
+  w.use = ctx => {
+    w.ctx = ctx;
+    w.drawOver(false);
+  };
+  // Lines for a guest are drawn over the guest; others lie in the sand.
+  w.drawOver = on => (on ? slots.over : slots.sand).append(w.mine.el);
+  w.colourBut = name => { const c = w.colours(); return c === name ? w.colours() : c; };
+
+  // Where a caught Oskar lands: behind the drawing, or beside it where there is no sand behind.
+  function hideout(p) {
+    if (w.ctx.spots) {
+      const { first, second } = w.ctx.spots();
+      const close = q => Math.hypot(p.x - q.x, p.y - clamp(p.y, q.y - 330, q.y)) < NEAR;
+      return close(first) && !close(second) ? second : first;
+    }
+    const L = w.L(), W = stage.w;
+    const b = box([...w.mine.strokes.flatMap(s => s.p), [p.x, p.y]]);
+    const x = clamp(b.cx, 180, W - 180);
+    const behind = { x, y: Math.min(b.y0 - 34 - 20, p.y - 90) };
+    if (behind.y >= w.floor()) return behind;
+    const y = clamp(b.cy + 110, w.floor() + 150, L.field[3]);
+    const left = { x: b.x0 - 34 - 160, y }, right = { x: b.x1 + 34 + 160, y };
+    const side = b.x0 > W - b.x1 ? left : right;
+    if (side.x > 110 && side.x < W - 110) return side;
+    // The drawing is everywhere: as far from the finger as he can get.
+    return { x: p.x > W / 2 ? 150 : W - 150, y: p.y > (L.sand + stage.h) / 2 ? w.floor() + 60 : L.field[3] };
+  }
+  function jumpAside(p, force) {
+    const o = w.oskar;
+    if (o.ride) return;
+    if (!force && !o.under(p, 92)) return;
+    const to = hideout(p);
+    const flip = Math.abs(to.x - p.x) < 60 ? (to.x > stage.w / 2 ? -1 : 1) : to.x < p.x ? 1 : -1;
+    if (force) o.statue(w.catches, to, flip);
+    else if (Math.hypot(to.x - o.x, to.y - o.y) > 30) { o.leap(to, { flip, h: 70 }); w.noises.pip(1.2); }
+  }
+
+  function begin(p) {
+    w.stroke = w.mine.begin(p);
+    w.noises.groove(p);
+  }
+
+  // --- the finger ---
+
+  let waiting = null; // a line that was lifted but not handed over yet
+  function handOver() {
+    if (!waiting) return;
+    const s = waiting;
+    waiting = null;
+    w.ctx.lifted(s);
+  }
+  const top = () => w.ctx.top?.() ?? w.L().sand;
+
+  kit.pointer({
+    down(p) {
+      // A palm that lay still and gave way to a finger was not a drawing.
+      if (waiting?.ball && waiting.rest > 650 && waiting.at === kit.now()) { w.mine.drop(waiting); waiting = null; }
+      handOver();
+      w.drawing = true;
+      w.quiet = 0;
+      w.finger = p;
+      const wet = p.y >= top();
+      if (wet) begin(p);
+      w.ctx.touched?.(p);
+      jumpAside(p, true);
+      w.catches++;
+      w.noises.pip();
+      w.noises.freeze(true);
+      const whom = [...w.actors].find(a => a.mode !== 'swim' && !a.big && a.tickle && touches(a, p, 40));
+      if (whom) { whom.tickle(); whom.voice(0.6); }
+      if (!wet) {
+        const swimmer = w.sea.at(p);
+        if (swimmer) swimmer.duck();
+        else if (!whom) w.beach.splash(p);
+      }
+    },
+    move(p) {
+      w.finger = p;
+      w.quiet = 0;
+      if (!w.stroke) {
+        if (p.y < top()) return;
+        begin(p);
+      }
+      if (p.y < top() - 30) return;
+      const d = w.mine.extend(w.stroke, { x: p.x, y: Math.max(p.y, top()) });
+      if (d) w.noises.drag(p, d);
+      jumpAside(p, false);
+    },
+    up() {
+      w.drawing = false;
+      w.quiet = 0;
+      w.noises.freeze(false);
+      w.noises.lift();
+      w.oskar.freed();
+      const s = w.stroke;
+      w.stroke = null;
+      if (s) {
+        w.mine.lift(s);
+        s.at = kit.now();
+        waiting = s;
+      } else w.turn.again();
+      w.ctx.released?.(!!s);
+    },
+  });
+
+  function touches(a, p, r) {
+    const q = a.at(p.x, p.y);
+    return Math.abs(q.x) < a.spec.w / 2 + r && q.y < r && q.y > -a.spec.h - r;
+  }
+
+  // --- the frame ---
+
+  let field = null;
+  let order = '';
+  kit.frame(dt => {
+    handOver();
+    if (!w.drawing) {
+      w.quiet += dt;
+      w.turn.tick(dt);
+      for (const j of [...jobs]) j(dt);
+    }
+    w.mine.tick(dt);
+    w.his.tick(dt);
+    w.beach.tick(dt);
+    for (const a of [...w.actors]) a.tick(dt);
+    for (const a of [...w.things]) if (a !== w.oskar) a.tick?.(dt);
+    w.oskar.tick(dt);
+    w.ctx?.tick?.(dt);
+    w.noises.tick(dt);
+    sort();
+  });
+
+  // Whoever stands lower on the screen stands in front.
+  w.things = new Set([w.oskar]);
+  function sort() {
+    const all = [...w.actors, ...w.things].filter(a => a.mode !== 'swim' && a.el.parentNode === slots.actors).sort((a, b) => a.z - b.z);
+    const key = all.map(a => (a.key ||= `k${kit.now()}-${Math.floor(kit.rand(0, 1e9))}`)).join();
+    if (key === order) return;
+    order = key;
+    all.forEach(a => slots.actors.append(a.el));
+  }
+
+  kit.onLayout(() => {
+    w.beach.lay();
+    w.sea.relay();
+    turned();
+    w.ctx?.relay?.();
+  });
+
+  // The screen turned: the line under the finger ends there, and the drawing moves to the same part of the new beach.
+  function turned() {
+    const from = field;
+    field = w.L().field;
+    if (!from || from === field) return;
+    if (w.stroke) {
+      waiting = w.mine.lift(w.stroke);
+      w.stroke = null;
+    }
+    if (!w.mine.strokes.length) return;
+    const b = box(w.mine.strokes.flatMap(s => s.p)), k = Math.min(1, (field[1] - field[0] - 60) / (b.w || 1), (field[3] - field[2] - 60) / (b.h || 1));
+    const at = (v, a, z, c, d, half) => clamp(c + ((v - a) / (z - a)) * (d - c), c + half, Math.max(c + half, d - half));
+    const x = at(b.cx, from[0], from[1], field[0], field[1], (b.w * k) / 2 + 30), y = at(b.cy, from[2], from[3], field[2], field[3], (b.h * k) / 2 + 30);
+    w.mine.remap(p => [x + (p[0] - b.cx) * k, y + (p[1] - b.cy) * k]);
+  }
+  return w;
+}
+
+// Takes everything out in a random order before anything comes twice.
+export function bag(kit, items) {
+  let left = [];
+  return () => {
+    if (!left.length) left = kit.shuffle(items);
+    return left.pop();
+  };
+}

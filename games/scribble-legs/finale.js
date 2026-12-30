@@ -24,7 +24,7 @@ export async function finale(w, { flies }) {
 
   // --- one bird from everybody ---
 
-  kit.say(lines.together, { queue: true });
+  kit.instruction(lines.together, { queue: true });
   const spot = i => () => ({ x: G().x + (i % 2 ? 1 : -1) * (30 + 22 * i), y: G().y - 20 + (i % 3) * 22 });
   const crowd = [...sea.crowd];
   sea.moveAside();
@@ -119,7 +119,7 @@ export async function finale(w, { flies }) {
   asking = true;
   w.ctx.lifted = s => { const data = w.mine.plain(s); w.mine.drop(s); take(data); };
   [...w.mine.strokes].filter(s => !s.live).forEach(s => w.ctx.lifted(s));
-  const path = () => { const x = big.x + 10 * (big.scale / 1.5), y = big.y + 5; return { path: plot(8, t => ({ x: x + 5 * Math.sin(t * TAU), y: y + 175 * t })) }; };
+  const path = () => { const x = big.x + 10 * (big.scale / 1.5), y = big.y - 52; return { path: plot(8, t => ({ x: x + 5 * Math.sin(t * TAU), y: y + 148 * t })) }; };
   w.move = () => (!asking || fresh || wave.testing || w.drawing || w.mine.strokes.length ? null : path());
 
   while (!dry) {
@@ -145,7 +145,7 @@ export async function finale(w, { flies }) {
   w.drawOver(false);
   w.move = null;
   oskar.perch = 'bliss';
-  kit.say(lines.dry);
+  kit.instruction(lines.dry);
   kit.sfx('hum', { pitch: 1.2 });
   kit.sparkle(oskar.x, oskar.y - 300, { n: 14 });
   oskar.gaze(w.child);

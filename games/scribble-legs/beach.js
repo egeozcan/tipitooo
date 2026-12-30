@@ -3,7 +3,7 @@ import { lerp, r1 } from './geometry.js';
 import { layout } from './layout.js';
 import { line } from './noodle.js';
 
-const X = -1500, W = 4200;
+const X = -1500, W = 4200, SAIL = 1500, SHINE = 2400;
 const wavy = (y, a, p) => `M${X} ${r1(y)}${`q${p / 4} ${-a} ${p / 2} 0t${p / 2} 0`.repeat(Math.ceil(W / p) + 1)}`;
 
 export function makeBeach(w) {
@@ -18,16 +18,17 @@ export function makeBeach(w) {
   foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="url(#scribble-legs-mirror)"/><g/><g/>`;
   sheet.innerHTML = `<g display="none"><path fill="#fff"/><path fill="${mix(C.lagoon.light, '#ffffff', 0.56)}"/></g>`;
   const [far, near, edge, dry, wet, mirror, banks, dunes] = foam.children, [rim, water] = sheet.firstElementChild.children;
-  let L, ripple = null;
+  let L, ripple = null, boat, beam, lamp;
+  let sailing = 0, shining = 0; // ms left of what the boat and the lighthouse do when they are touched
 
   // Far away and pale: an island with two palms, and a sail.
   const haze = (c, k) => mix(c, mix(C.lagoon.light, '#ffffff', 0.45), k);
   const palm = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M0 0Q3-22 12-40" fill="none" stroke="${haze(C.cocoa.light, 0.55)}" stroke-width="6" stroke-linecap="round"/><path d="M12-42Q-6-56-20-38Q-4-46 12-38Q30-48 42-32Q34-56 14-44Q20-62 0-66Q6-56 10-42Z" fill="${haze(C.leaf.base, 0.55)}"/></g>`;
   const island = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${palm(-34, -36, 0.9)}${palm(6, -44, -0.7)}<path d="M-150 0Q-120-22-84-30Q-30-58 24-40Q60-26 92-22Q126-16 150 0Z" fill="${haze(C.leaf.light, 0.6)}"/><path d="M-20 0Q40-30 92-22Q126-16 150 0Z" fill="${haze(C.leaf.base, 0.66)}"/><path d="M-170 0Q0-14 170 0Q0 10-170 0Z" fill="${haze(C.sand.light, 0.3)}"/></g>`;
-  const sail = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M2-10V-66L40-14Z" fill="#fff"/><path d="M-4-12V-54L-26-14Z" fill="${haze(C.coral.light, 0.4)}"/><path d="M-32-8H44Q36 8 22 8H-16Q-28 6-32-8Z" fill="${haze(C.cocoa.light, 0.4)}"/></g>`;
+  const sail = (x, y, s) => `<g class="boat" transform="translate(${x} ${y}) scale(${s})"><path d="M2-10V-66L40-14Z" fill="#fff"/><path d="M-4-12V-54L-26-14Z" fill="${haze(C.coral.light, 0.4)}"/><path d="M-32-8H44Q36 8 22 8H-16Q-28 6-32-8Z" fill="${haze(C.cocoa.light, 0.4)}"/></g>`;
 
   // Another coast, with a small striped lighthouse.
-  const cape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46-34L-40-104H-16L-10-34Z" fill="#fff"/><path d="M-44-54L-42-74H-14L-12-54ZM-40-94L-39-104H-17L-16-94Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-37-104V-118H-19V-104Z" fill="${haze(C.sun.light, 0.2)}"/><path d="M-44-117L-28-134L-12-117Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-190 0Q-150-20-108-20Q-70-46-20-42Q40-66 110-62Q190-96 300-84L1900-150V0Z" fill="${haze(C.leaf.light, 0.62)}"/><path d="M-60 0Q0-26 80-24Q180-60 300-50L1900-100V0Z" fill="${haze(C.leaf.base, 0.7)}"/></g>`;
+  const cape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="beam" opacity="0"><path d="M-28-111L-330-176V-66Z" fill="${C.sun.light}" opacity=".75"/><path d="M-28-111L250-164V-74Z" fill="${C.sun.light}" opacity=".75"/></g><path d="M-46-34L-40-104H-16L-10-34Z" fill="#fff"/><path d="M-44-54L-42-74H-14L-12-54ZM-40-94L-39-104H-17L-16-94Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-37-104V-118H-19V-104Z" fill="${haze(C.sun.light, 0.2)}"/><rect class="lamp" x="-39" y="-119" width="22" height="16" rx="3" fill="${C.sun.base}" opacity="0"/><path d="M-44-117L-28-134L-12-117Z" fill="${haze(C.coral.light, 0.35)}"/><path d="M-190 0Q-150-20-108-20Q-70-46-20-42Q40-66 110-62Q190-96 300-84L1900-150V0Z" fill="${haze(C.leaf.light, 0.62)}"/><path d="M-60 0Q0-26 80-24Q180-60 300-50L1900-100V0Z" fill="${haze(C.leaf.base, 0.7)}"/></g>`;
   // The sun on the water, wider the nearer it comes.
   const glints = (x, { horizon, shore }) => [0.12, 0.24, 0.38, 0.55, 0.74].map((k, i) => `<rect x="${r1(x - 26 - 44 * k + (i % 2 ? 16 : -12))}" y="${r1(lerp(horizon, shore, k))}" width="${r1(52 + 88 * k)}" height="${r1(4 + 5 * k)}" rx="4" fill="${mix(C.sun.light, '#ffffff', 0.75)}" opacity=".6"/>`).join('');
 
@@ -40,10 +41,11 @@ export function makeBeach(w) {
     const { view } = stage, foot = view.y + view.h, [sx, sy, sr] = L.sun;
     dunes.innerHTML = tuft(view.x, foot, L.tuft, 1) + tuft(view.x + view.w, foot, L.tuft * 0.85, -1);
     const [cx, cy, cs] = L.cloud;
-    stage.background(`<rect x="${X}" y="-1500" width="${W}" height="${1500 + L.horizon}" fill="url(#scribble-legs-sky)"/>
+    const back = stage.background(`<rect x="${X}" y="-1500" width="${W}" height="${1500 + L.horizon}" fill="url(#scribble-legs-sky)"/>
       <circle cx="${sx}" cy="${sy}" r="${sr * 1.6}" fill="${C.sun.light}" opacity=".3"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="${mix(C.sun.light, '#ffffff', 0.35)}"/>
       <g transform="translate(${cx} ${cy}) scale(${cs})" opacity=".8">${art.cloud(190)}</g><g transform="translate(${cx - 640} ${cy - 60}) scale(${cs * 0.7})" opacity=".55">${art.cloud(190)}</g>
       <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${glints(sx, L)}${cape(...L.cape)}${island(...L.island)}${sail(...L.sail)}`);
+    [boat, beam, lamp] = ['.boat', '.beam', '.lamp'].map(c => back.querySelector(c));
     // Wet sand still holds a little of the sky, and lies in long soft banks.
     mirror.setAttribute('d', `${wavy(L.sand, 12, 700)}V${L.sand + 110}H${X}Z`);
     banks.innerHTML = L.banks.map(([y, deep], i) => `<path transform="translate(${-430 * i} 0)" d="${wavy(y, 30 - 6 * i, 1300 - 140 * i)}V${y + deep}H${X}Z" fill="url(#scribble-legs-bank)"/>`).join('');
@@ -53,6 +55,10 @@ export function makeBeach(w) {
 
   // Splashes for fingers in the sea and in the sky.
   function splash(p) {
+    const [bx, by, bs] = L.sail, [cx, cy, cs] = L.cape;
+    // The boat toots and hops over a wave, the lighthouse lights up.
+    if (Math.hypot(p.x - bx, p.y - by + 30 * bs) < 80) { sailing ||= SAIL; kit.sfx('toot', { pitch: 1.5, vol: 0.6 }); kit.puff(bx + 40, by - 10, { color: '#ffffff', n: 4 }); return; }
+    if (Math.abs(p.x - cx + 28 * cs) < 75 && Math.abs(p.y - cy + 75 * cs) < 90) { shining = SHINE; kit.note('G5', { type: 'bell', ms: 300, vol: 0.4 }); kit.note('C6', { type: 'bell', ms: 400, vol: 0.4, delay: 160 }); return; }
     if (p.y < L.horizon) { kit.puff(p.x, p.y, { color: '#ffffff', n: 4 }); kit.sfx('whoosh', { vol: 0.3, pitch: 1.4 }); return; }
     kit.ring(p.x, p.y, { color: '#ffffff' });
     kit.puff(p.x, p.y, { color: '#ffffff', n: 6 });
@@ -67,6 +73,19 @@ export function makeBeach(w) {
       const t = kit.now() / 1000, s = Math.sin(t * 0.9) * 6;
       far.setAttribute('transform', `translate(${r1((t * 9) % 300)} 0)`);
       near.setAttribute('transform', `translate(${r1(-((t * 6) % 420))} 0)`);
+      {
+        const [x, y, z] = L.sail, k = sailing / SAIL;
+        sailing = Math.max(0, sailing - dt);
+        boat.setAttribute('transform', `translate(${r1(x + 34 * Math.sin(k * Math.PI))} ${r1(y + Math.sin(t * 1.3) * 1.5 - 26 * Math.abs(Math.sin(k * Math.PI * 3)))}) scale(${z}) rotate(${r1(Math.sin(t * 1.1) * 2.5 + 12 * Math.sin(k * Math.PI * 6))})`);
+      }
+      if (shining > 0) {
+        shining = Math.max(0, shining - dt);
+        // The two beams sweep round, now one side wide, now the other.
+        const on = Math.min(1, shining / 300, (SHINE - shining) / 120 + 0.2);
+        beam.setAttribute('opacity', r1(on * 10) / 10);
+        lamp.setAttribute('opacity', on > 0 ? 1 : 0);
+        beam.setAttribute('transform', `translate(-28 0) scale(${Math.cos(shining / 190).toFixed(3)} 1) translate(28 0)`);
+      }
       if (far.laid !== L) {
         far.laid = L;
         far.setAttribute('d', wavy(L.horizon + 40, 7, 300));

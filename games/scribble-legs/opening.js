@@ -100,6 +100,8 @@ export async function opening(w, { friend }) {
       first: up ? -2300 : 0,
       answered: () => pending,
       reset: () => s.sink(260),
+      // Behind the place where the hand draws.
+      aside: () => { const [x, y] = w.L().paths.free; oskar.leap({ x, y: y - 72 }, { ms: 260, h: 50, flip: 1 }); },
       steps: [[0, () => s.start()], [900, () => s.proud()], [1700, () => s.sink(), true], [2700, () => s.crouch()], [4000, () => oskar.blink(400)]],
       // Nobody draws: his own line gets up. That is no catch.
       async hold() {

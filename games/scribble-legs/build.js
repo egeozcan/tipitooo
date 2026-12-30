@@ -128,7 +128,7 @@ export function build(raw, field) {
   const b0 = box(points()), m = Math.max(b0.w, b0.h);
   let k = 1;
   if (!beads && m < 130) k = 130 / Math.max(m, 24);
-  k = Math.min(k, (600 - edge) / (b0.w || 1), (300 - edge) / (b0.h || 1));
+  k = Math.min(k, (600 - edge) / (b0.w || 1), (330 - edge) / (b0.h || 1));
   const centre = [b0.cx, b0.cy];
   pieces = pieces.map(s => map(s, p => [centre[0] + (p[0] - centre[0]) * k, centre[1] + (p[1] - centre[1]) * k], isBall(s) && !s.inner && beads ? 1 : k));
 
@@ -141,6 +141,8 @@ export function build(raw, field) {
   const wool = over > 2.1 && !tiny;
   let w = bodyOf().length > 2 && !beads ? 44 : FAT;
   if (!wool && over > 1.2) w = clamp((w * 1.2) / over, Math.min(w, 37), w);
+  // A figure made smaller gets thinner lines too, or its face fills up.
+  if (!beads && !wool && (bodyOf().length > 2 || pieces.some(s => s.inner))) w = Math.min(w, Math.max(24, 56 * k));
   if (beads) w = 2 * Math.min(...bodyOf().map(s => s.r));
 
   const legs = clamp(112 - b.w * 0.05 - b.h * 0.08, 62, 100);
@@ -152,7 +154,10 @@ export function build(raw, field) {
   // The face: on the eyes she drew inside a ring if there are any, else up where a frog has its eyes.
   // A circle becomes an eye of its own size.
   const marks = pieces.filter(s => s.inner && !s.eye && !s.pupil);
-  const spots = pieces.filter(s => s.eye).map(s => { const e = box(s.p); return [e.cx, e.cy, isBall(s) ? EYE : clamp(Math.max(e.w, e.h) / 2, 26, 48)]; }).sort((p, q) => p[0] - q[0]);
+  const eyed = pieces.filter(s => s.eye), rings = raw.filter((s, i) => eyes.includes(s)).map(s => home[raw.indexOf(s)]);
+  const hole = Math.min(...rings.map(s => box(s.p).w * k - w)); // the room inside the head
+  const dot = eyed.length ? clamp(hole * 0.29, 19, EYE) : EYE;
+  const spots = eyed.map(s => { const e = box(s.p); return [e.cx, e.cy, isBall(s) ? dot : clamp(Math.max(e.w, e.h) / 2, Math.min(26, dot), 48)]; }).sort((p, q) => p[0] - q[0]);
   for (let i = 1; i < spots.length; i++) {
     const g = spots[i][2] + spots[i - 1][2] + 2 - (spots[i][0] - spots[i - 1][0]);
     if (g > 0 && Math.abs(spots[i][1] - spots[i - 1][1]) < 60) { spots[i - 1][0] -= g / 2; spots[i][0] += g / 2; }
@@ -175,7 +180,7 @@ export function build(raw, field) {
   const x = clamp(b.cx, fx0 + b.w / 2 + side, fx1 - b.w / 2 - side), y = Math.min(fy1, Math.max(ground, fy0 + ground - top)); // feet on the sand come first
   const put = p => [p[0] - b.cx, p[1] - ground];
   const data = {
-    kind, wool, w, feet: FEET[kind], legs,
+    kind, wool, w, thin: Math.min(28, w * 0.5), feet: FEET[kind], legs,
     body: bodyOf().map(s => ({ p: s.p.map(put), ...(s.r ? { r: s.r } : {}) })),
     marks: marks.map(s => ({ p: s.p.map(put), ...(s.r ? { r: 14 } : {}) })),
     dots: spots.map(p => [...put(p), p[2]]), // x, y and size of the eyes she drew

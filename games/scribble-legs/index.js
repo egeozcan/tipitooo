@@ -14,7 +14,7 @@ export default async function start(kit) {
   // What the hint hand draws on empty sand: three loops.
   w.guide = () => {
     const [x, y] = w.L().paths.free;
-    return plot(44, t => ({ x: x - 150 + 300 * t - 52 * Math.sin(t * 3 * TAU), y: y - 58 * Math.cos(t * 3 * TAU) }));
+    return plot(44, t => ({ x: x - 150 + 300 * t - 52 * Math.sin(t * 3 * TAU), y: y - 48 * Math.cos(t * 3 * TAU) }));
   };
   let last = { path: w.guide() };
   kit.nextMove(() => {

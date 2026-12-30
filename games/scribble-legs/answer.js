@@ -56,11 +56,12 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
     return best;
   }
   const behind = i => { const o = plan.offsets[i] || [0, 0]; return [o[0] * (slid - 1), o[1] * (slid - 1)]; };
+  // Where the eyes belong once the pieces have slid together. Until then they are exactly as far behind as their piece.
   function faceSpot() {
-    const { data, toSand } = plan, [dx, dy] = behind(plan.face);
-    const [x, y] = data.dots.length ? toSand(data.dots[0]) : toSand([data.head[0], data.head[1] - data.w * 0.3]);
-    return [x + dx, y + dy];
+    const { data, toSand } = plan;
+    return data.dots.length ? toSand(data.dots[0]) : toSand([data.head[0], data.head[1] - data.w * 0.3]);
   }
+  const eyesAt = () => { const [dx, dy] = face && plan ? behind(plan.face) : [0, 0]; return { x: (face?.x ?? spot.x) + dx, y: (face?.y ?? spot.y) + dy }; };
   function putFace() {
     const key = plan.data.dots.length ? plan.data.dots.flat().map(v => Math.round(v / 8)).join() : eyes;
     const at = plan.data.dots.length ? [0, 0] : faceSpot();
@@ -69,13 +70,23 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
       w.slots.sandFace.insertAdjacentHTML('beforeend', '<g></g>');
       const holder = w.slots.sandFace.lastElementChild;
       const dots = plan.data.dots.map(d => [...plan.toSand(d), d[2] / plan.k]);
-      face = { key, holder, x: at[0], y: at[1], to: at, size: 0, dots };
+      const first = plan.data.dots.length ? plan.toSand(plan.data.dots[0]) : at; // where he and the others look
+      face = { key, holder, x: first[0], y: first[1], to: first, size: 0, dots };
       face.f = makeFace(kit, holder, dots.length ? { spots: dots, mouth: 'none' } : { kind: eyes, r: 28, mouth: 'none' });
       kit.sfx('bubble', { pitch: 1.2, vol: 0.6 });
       kit.after(110, () => kit.sfx('bubble', { pitch: 1.5, vol: 0.6 }));
     }
-    face.to = at;
+    face.to = plan.data.dots.length ? plan.toSand(plan.data.dots[0]) : at;
     face.dots = plan.data.dots.map(plan.toSand);
+  }
+
+  // Feet need room: a drawing at the very edge of the beach comes up a little while the pieces slide.
+  function raise() {
+    const { data, toSand, offsets } = plan, ys = w.mine.strokes.flatMap((s, i) => s.p.map(p => p[1] + offsets[i][1]));
+    const low = Math.max(...data.hips.map(h => toSand(h)[1])) + 90;
+    const up = (plan.up = Math.min(Math.max(0, low - field()[3]), Math.max(0, Math.min(...ys) - w.floor() - 40)));
+    plan.offsets = offsets.map(([x, y]) => [x, y - up]);
+    plan.toSand = p => { const [x, y] = toSand(p); return [x, y - up]; };
   }
 
   let planned = 0; // for how many lines
@@ -84,11 +95,15 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
     colour ??= w.colours();
     eyes ??= eyeBag();
     planned = w.mine.strokes.length;
+    const was = face && behind(plan.face);
     w.mine.settle(); // pieces that have slid already stay where they are
     slid = 0;
     plan = build(w.mine.raw(), field());
+    raise();
     plan.face = carrier(plan.data.dots[0] || plan.data.head);
-    const [x, y] = faceSpot();
+    const now = behind(plan.face);
+    if (face) { face.x += was[0] - now[0]; face.y += was[1] - now[1]; }
+    const [x, y] = faceSpot().map((v, i) => v + now[i]);
     spot = oskar.reach({ x, y: y - 16 });
   }
 
@@ -105,11 +120,12 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
       if (planned !== w.mine.strokes.length) replan();
       oskar.set(spot);
       oskar.pose('draw', 60, { bend: spot.bend, by: spot.by });
-      oskar.gaze(() => ({ x: face?.x ?? spot.x, y: face?.y ?? spot.y }));
+      oskar.gaze(eyesAt);
       oskar.trembling(0);
       putFace();
       const tip = oskar.tip();
-      face.f.look((tip.x - face.x) / 90, (tip.y - face.y) / 90);
+      const e = eyesAt();
+      face.f.look((tip.x - e.x) / 90, (tip.y - e.y) / 90);
       if (!w.toldTurn && !kit.talking) { w.toldTurn = true; kit.say(w.lines.hisTurn); }
     },
     ask() {
@@ -126,7 +142,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
       oskar.set(spot);
       oskar.pose('draw', 90, { bend: spot.bend, by: spot.by });
       oskar.trembling(2);
-      oskar.gaze(() => ({ x: face?.x ?? spot.x, y: (face?.y ?? spot.y) + 60 }));
+      oskar.gaze(() => { const e = eyesAt(); return { x: e.x, y: e.y + 60 }; });
       w.noises.tik(span * 0.8);
       const c = kit.color[colour], hips = plan.data.hips, on = hips.map(carrier);
       const under = i => { const [x, y] = plan.toSand(hips[i]), [dx, dy] = behind(on[i]); return `translate(${r1(x + dx)} ${r1(y + dy + 62)})`; };
@@ -141,6 +157,7 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
         w.mine.tint(c, k);
         slid = k * k * (3 - 2 * k);
         w.mine.slide(plan.offsets, slid);
+        if (plan.up) oskar.set({ y: Math.max(w.floor(), spot.y - plan.up * slid) });
         pops.forEach((p, i) => {
           const q = Math.min(1, Math.max(0, (k * (hips.length + 1) - i) * 1.4));
           p.parentNode.setAttribute('transform', under(i));
@@ -216,14 +233,13 @@ export function makeAnswer(w, { onUp, field = () => w.L().field, show }) {
         if (!face) return;
         const k = 1 - Math.exp(-dt / 55);
         const [mx, my] = behind(plan.face);
-        if (!face.dots.length) face.to = faceSpot();
         face.x += (face.to[0] - face.x) * k;
         face.y += (face.to[1] - face.y) * k;
         face.size += (1 - face.size) * (1 - Math.exp(-dt / 45));
         const live = w.drawing && w.finger;
-        if (live) face.f.look((w.finger.x - face.x) / 120, (w.finger.y - face.y) / 120);
+        if (live) face.f.look((w.finger.x - face.x - mx) / 120, (w.finger.y - face.y - my) / 120);
         const c = face.dots.length ? face.dots.reduce((a, p) => [a[0] + p[0] / face.dots.length, a[1] + p[1] / face.dots.length], [0, 0]) : [0, 0];
-        face.holder.setAttribute('transform', face.dots.length ? `translate(${r1(mx + c[0] * (1 - face.size))} ${r1(my + c[1] * (1 - face.size))}) scale(${face.size.toFixed(3)})` : `translate(${r1(face.x)} ${r1(face.y)}) scale(${face.size.toFixed(3)})`);
+        face.holder.setAttribute('transform', face.dots.length ? `translate(${r1(mx + c[0] * (1 - face.size))} ${r1(my + c[1] * (1 - face.size))}) scale(${face.size.toFixed(3)})` : `translate(${r1(face.x + mx)} ${r1(face.y + my)}) scale(${face.size.toFixed(3)})`);
         face.f.tick(dt);
       },
       relay() {

@@ -23,6 +23,8 @@ export class Actor {
     this.phase = 0;
     this.pace = 0; // steps per second just now
     this.mode = 'stand';
+    this.roll = 0; // head over heels, in degrees
+    this.turn = 1; // width of a paper figure that turns round: 1, 0, -1
     this.fright = 0; // 1: frozen in the air, long and thin
     this.squeeze = 0; // squash of the whole body, springs back
     this.squeezeV = 0;
@@ -170,7 +172,7 @@ export class Actor {
     }
     const s = clamp(this.squeeze, -0.3, 0.3) + (this.giggling ? Math.sin(this.giggling / 28) * 0.035 : 0);
     const sx = this.scale * (1 - s) * (1 - 0.1 * this.fright), sy = this.scale * (1 + s) * (1 + 0.22 * this.fright);
-    this.g.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y + dy)}) rotate(${r1(rot)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
+    this.g.setAttribute('transform', `translate(${r1(this.x)} ${r1(this.y + dy)}) rotate(${r1(rot)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})${this.tricks()}`);
     const f = this.face;
     if (f) {
       this.shut = Math.max(0, (this.shut || 0) - dt);
@@ -181,6 +183,16 @@ export class Actor {
       f.tick(dt);
     }
     this.draw(dt);
+  }
+
+  // Rolling and turning, round its middle. The shadow stays on the ground.
+  tricks() {
+    const m = r1(-this.spec.h * 0.5), roll = r1(this.roll), rolling = roll % 360 !== 0;
+    if (rolling || this.rolled) this.shade.setAttribute('transform', rolling ? `rotate(${-roll} 0 ${m})` : '');
+    this.rolled = rolling;
+    if (!rolling && this.turn === 1) return '';
+    const wide = Math.max(0.14, Math.abs(this.turn)) * (this.turn < 0 ? -1 : 1);
+    return ` scale(${wide.toFixed(3)} 1) rotate(${roll} 0 ${m})`;
   }
 
   draw() {}

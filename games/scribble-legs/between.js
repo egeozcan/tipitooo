@@ -3,6 +3,8 @@
 export async function between(w, line) {
   const { kit, oskar } = w;
   kit.cheer(line);
+  // The last wish has come true; the voice button must not go on asking for it.
+  kit.instruction(w.lines.start, { silent: true });
   const step = (at, fn) => w.gap.wait(at).then(() => { if (!w.drawing && !w.turn.running) fn(); });
   step(60, () => { oskar.trembling(0); oskar.gaze(w.child); oskar.pose('stand', 160); });
   step(300, () => { oskar.gaze(() => ({ x: oskar.x + 20, y: oskar.y + 60 })); oskar.pose('oneFoot', 110); kit.sfx('squeak', { pitch: 1.3, vol: 0.4 }); });

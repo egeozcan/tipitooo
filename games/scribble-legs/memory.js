@@ -19,8 +19,8 @@ const point = v => Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every(numb
 const line = s => s && Array.isArray(s.p) && s.p.length > 0 && s.p.every(point) && (s.r === undefined || number(s.r));
 
 export function sound(d) {
-  return !!d && COLOURS.includes(d.colour) && (EYES.includes(d.eyes) || d.dots?.length > 0) && FEET.includes(d.feet) && [d.w, d.legs].every(number) &&
-    ['body', 'marks'].every(k => Array.isArray(d[k]) && d[k].every(line)) && d.body.length > 0 && Array.isArray(d.dots) && d.dots.every(point) && point(d.head) &&
+  return !!d && COLOURS.includes(d.colour) && (EYES.includes(d.eyes) || d.dots?.length > 0) && FEET.includes(d.feet) && [d.w, d.legs, d.thin ?? 28].every(number) &&
+    ['body', 'marks'].every(k => Array.isArray(d[k]) && d[k].every(line)) && d.body.length > 0 && Array.isArray(d.dots) && d.dots.every(p => point(p) && number(p[2]) && p[2] > 0) && point(d.head) &&
     Array.isArray(d.hips) && d.hips.length > 0 && d.hips.every(point) && !!d.box && ['w', 'h'].every(k => number(d.box[k]));
 }
 

@@ -156,7 +156,7 @@ export async function sausageRound(w, { ends }) {
   w.move = () => {
     if (!asking || guest.legs.length || w.drawing) return null;
     const [x, y] = w.L().paths.sausage;
-    return { path: plot(8, t => ({ x: x + 10 * t + 9 * Math.sin(t * TAU), y: y + 135 * t })) };
+    return { path: plot(8, t => ({ x: x + 10 * t + 9 * Math.sin(t * TAU), y: y + 116 * t })) };
   };
   asking = true;
   kit.instruction(lines.legs, { queue: kit.talking });
@@ -373,6 +373,8 @@ export async function baldyRound(w, { how }) {
   };
   w.use({
     spots: () => ({ first: B().first, second: B().second }),
+    // Hair is drawn above his head, so while he asks, lines begin and go on up there too, over the sea.
+    top: p => (asking && (w.stroke || Math.abs(p.x - B().x) < 280) ? Math.min(w.dry(), B().crown - 290) : w.dry()),
     lifted(s) { if (asking) { const data = w.mine.plain(s); w.mine.drop(s); take(data); } else w.mine.stir(); },
     relay() {
       if (guest && !guest.trip && guest.mode === 'stand') Object.assign(guest, feet());

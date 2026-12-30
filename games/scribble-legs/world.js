@@ -32,6 +32,7 @@ export function makeWorld(kit) {
     ctx: null,
     move: null,
     child: () => ({ x: stage.w / 2, y: stage.h * 1.5 }), // where the child sits
+    dry: () => layout(kit).shore + 24, // lines hold from here on, a little above the wet sand
     floor: () => layout(kit).sand + 4, // nobody's feet go higher than this
   };
   w.noises = makeNoises(w);
@@ -78,8 +79,8 @@ export function makeWorld(kit) {
     const lying = caught >= 2, half = lying ? 230 : 190, W = stage.w;
     if (w.ctx.spots) {
       const { first, second } = w.ctx.spots();
-      const close = q => Math.hypot(p.x - q.x, p.y - clamp(p.y, q.y - 330, q.y)) < NEAR;
-      const to = close(first) && !close(second) ? second : first;
+      const far = q => Math.hypot(p.x - q.x, p.y - clamp(p.y, q.y - 330, q.y));
+      const to = far(first) >= NEAR || far(first) >= far(second) ? first : second;
       return { x: clamp(to.x, lying ? half : 0, W - (lying ? half : 0)), y: to.y };
     }
     const L = w.L();
@@ -121,7 +122,7 @@ export function makeWorld(kit) {
     while (w.mine.strokes.length > MOST) w.mine.drop(w.mine.strokes[0]);
     w.ctx.lifted(s);
   }
-  const top = () => w.ctx.top?.() ?? w.L().sand;
+  const top = p => w.ctx.top?.(p) ?? w.dry();
 
   const pointer = kit.pointer({
     down(p) {
@@ -130,7 +131,8 @@ export function makeWorld(kit) {
       handOver();
       w.drawing = true;
       w.finger = p;
-      const wet = p.y >= top();
+      const swimmer = w.sea.at(p);
+      const wet = !swimmer && p.y >= top(p);
       if (wet) begin(p);
       w.ctx.touched?.(p);
       jumpAside(p, true);
@@ -140,7 +142,6 @@ export function makeWorld(kit) {
       const whom = [...w.actors].find(a => a.mode !== 'swim' && !a.big && a.tickle && touches(a, p, 40));
       if (whom) { whom.tickle(); whom.voice(0.6); }
       if (!wet) {
-        const swimmer = w.sea.at(p);
         if (swimmer) swimmer.duck();
         else if (!whom) w.beach.splash(p);
       }
@@ -148,11 +149,11 @@ export function makeWorld(kit) {
     move(p) {
       w.finger = p;
       if (!w.stroke) {
-        if (p.y < top()) return;
+        if (p.y < top(p)) return;
         begin(p);
       }
-      if (p.y < top() - 30) return;
-      const d = w.mine.extend(w.stroke, { x: p.x, y: Math.max(p.y, top()) });
+      if (p.y < top(p) - 30) return;
+      const d = w.mine.extend(w.stroke, { x: p.x, y: Math.max(p.y, top(p)) });
       if (d) w.noises.drag(p, d);
       jumpAside(p, false);
     },

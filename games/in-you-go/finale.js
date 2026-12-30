@@ -172,7 +172,8 @@ export function makeFinale(world, flyer) {
   // A knock on full Pip: up hops his top with today's noise, light shines out, and everybody sings.
   let ringing = 0;
   function knock() {
-    if (kit.now() < ringing) return sound.tok(0.8);
+    // The third knock is the last: after it the joke comes, even while the child keeps on tapping.
+    if (kit.now() < ringing || knocks >= 3) return sound.tok(0.8);
     ringing = kit.now() + 620;
     knocks++;
     sound.tok(0.5, 1.2);

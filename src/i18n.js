@@ -6,7 +6,7 @@ export const LANGS = ['tr', 'en'];
 
 export const UI = {
   en: {
-    pageDesc: 'Twenty gentle minigames for children aged four and up. No reading, no losing, no ads.',
+    pageDesc: 'Twenty-four gentle minigames for children aged four and up. No reading, no losing, no ads.',
     lands: {
       sky: { name: 'The sky', say: 'Up in the sky!' },
       forest: { name: 'The forest', say: 'Into the forest!' },
@@ -41,7 +41,7 @@ export const UI = {
     praise: ['You did it!', 'Hooray!', 'That was fun!', 'Look at that!', 'Wonderful!', 'Yes! You helped!', 'Tipi-too! Great work!'],
   },
   tr: {
-    pageDesc: 'Dört yaş ve üzeri çocuklar için yirmi sevimli mini oyun. Okuma yok, kaybetmek yok, reklam yok.',
+    pageDesc: 'Dört yaş ve üzeri çocuklar için yirmi dört sevimli mini oyun. Okuma yok, kaybetmek yok, reklam yok.',
     lands: {
       sky: { name: 'Gökyüzü', say: 'Yukarı, gökyüzüne!' },
       forest: { name: 'Orman', say: 'Ormanın derinliklerine!' },
@@ -99,6 +99,9 @@ export const GAMES_TR = {
   'puffer-seesaw': { title: 'Şişen Tahterevalli', say: 'Şişen Tahterevalli!', skill: 'Büyük, küçük, aynı: boyutları karşılaştırma ve sıralama' },
   'bathtub-moose': { title: 'Küvetteki Geyik', say: 'Küvetteki Geyik!', skill: 'Yüzme, batma, yüksek ve alçak' },
   'jammy-kisses': { title: 'Reçelli Öpücük', say: 'Reçelli Öpücük!', skill: 'Adil paylaşma: herkese eşit verme ve kimde hiç olmadığını fark etme' },
+  'in-you-go': { title: 'Hop İçeri!', say: 'Hop içeri!', skill: 'Nerede: içinde, üstünde, dışarıda; önce büyük, sonra küçük' },
+  'squelch': { title: 'Vıcık Vıcık!', say: 'Vıcık vıcık!', skill: 'Yavaş ve hızlı: nazikçe çekmek, zamanında durmak ve sonunda coşmak' },
+  'scribble-legs': { title: 'Bacaklı Karalama', say: 'Bacaklı Karalama! Sen çizerken Oskar donar!', skill: 'Aynı resimde sırayla: başkasının başladığını tamamlama, sonra sırayı ona bırakma' },
 };
 
 export function gameInfo(game, lang) {
@@ -106,7 +109,7 @@ export function gameInfo(game, lang) {
   return { ...game, ...GAMES_TR[game.id] };
 }
 
-// Exact static English -> Turkish spoken line dictionary (all 20 games + shell + kit).
+// Exact static English -> Turkish spoken line dictionary (all 24 games + shell + kit).
 export const STATIC_TR = {
   // Menu, shell, kit
   'Tipi-tooo!': 'Tipi-tooo!',
@@ -834,6 +837,80 @@ export const STATIC_TR = {
   'All the bunnies have two! Good night!': 'Tavşanların hepsinde iki tane var! İyi geceler!',
   'Everybody has two! Good night!': 'Herkeste iki tane var! İyi geceler!',
   'Nobody forgotten! Good night!': 'Kimse unutulmadı! İyi geceler!',
+
+  // in-you-go
+  'Pip is cold. In you go!': 'Pip üşüyor. Hop içeri!',
+  'Pip is IN Auntie Pom!': "Pip, Pom Teyze'nin İÇİNDE!",
+  'Knock knock! Where is Pip?': 'Tık tık! Pip nerede?',
+  'Bo is cold too!': 'Bo da üşüyor!',
+  'Pip is OUT!': 'Pip DIŞARIDA!',
+  'Pip is in Bo, in Auntie Pom!': "Pip Bo'nun, Bo Pom Teyze'nin içinde!",
+  "Hic! Knock on Auntie Pom's tummy!": "Hık! Pom Teyze'nin göbeğini tıklat!",
+  'ON top! Too big for Pip!': "ÜSTÜNDE! Pip'e çok büyük!",
+  'ON top! Too big for Bo!': "ÜSTÜNDE! Bo'ya çok büyük!",
+  "Pip's tummy stays empty.": "Pip'in göbeği yine boş.",
+  'Everybody into Auntie Pom! Who goes first?': "Herkes Pom Teyze'nin içine! Önce kim?",
+  'So big! No more room!': 'Kocaman! Hiç yer kalmadı!',
+  'Hic! Everybody OUT!': 'Hık! Herkes DIŞARI!',
+  'The teapot has room! In you go!': 'Çaydanlıkta yer var! Hop içeri!',
+  'The cactus has room! In you go!': 'Kaktüste yer var! Hop içeri!',
+  'The elephant has room! In you go!': 'Filin içinde yer var! Hop içeri!',
+  'Pip is in Bo, in the teapot, in Auntie Pom!': "Pip Bo'nun, Bo çaydanlığın, hepsi Pom Teyze'nin içinde!",
+  'Pip is in Bo, in the cactus, in Auntie Pom!': "Pip Bo'nun, Bo kaktüsün, hepsi Pom Teyze'nin içinde!",
+  'Pip is in Bo, in the elephant, in Auntie Pom!': "Pip Bo'nun, Bo filin, hepsi Pom Teyze'nin içinde!",
+  'Everybody in! Nobody is cold!': 'Herkes içeride! Kimse üşümüyor!',
+  'The snail is cold! In you go!': 'Salyangoz üşüyor! Hop içeri!',
+  'The mouse is cold! In you go!': 'Fare üşüyor! Hop içeri!',
+  'Pip gives the push! In you go!': 'Pip itiyor! Hop içeri!',
+  "Pip's tummy isn't empty! We're all IN it!": "Pip'in göbeği boş değilmiş! Hepimiz İÇİNDEYMİŞİZ!",
+  'Put the lid ON!': 'Kapağı ÜSTÜNE koy!',
+  'Now everybody is IN!': 'Şimdi herkes İÇERİDE!',
+  'Tok tok? Not again!': 'Tık tık? Yine mi!',
+
+  // squelch
+  'Stork is stuck! Pull slowly!': 'Leylek sıkıştı! Yavaş yavaş çek!',
+  'Hare is stuck! Pull slowly!': 'Tavşan sıkıştı! Yavaş yavaş çek!',
+  'Mud likes that! Flowers!': 'Çamur bunu sevdi! Çiçekler!',
+  'Again! Pull slowly!': 'Bir daha! Yavaş yavaş çek!',
+  'Look who came up too!': 'Aa, bak başka kim çıktı!',
+  'Mud wants a boot too!': 'Çamur da çizme istiyor!',
+  'A cup is not a boot!': 'Fincan çizme değil ki!',
+  'A bucket is not a boot!': 'Kova çizme değil ki!',
+  'An umbrella is not a boot!': 'Şemsiye çizme değil ki!',
+  'A bell is not a boot!': 'Çan çizme değil ki!',
+  'Huge boots! Pull slowly!': 'Kocaman çizmeler! Yavaş yavaş çek!',
+  'Pull the hat! Who is it?': 'Şapkayı çek! Kim var orada?',
+  'Everybody is stuck! Pull slowly!': 'Herkes sıkıştı! Yavaş yavaş çek!',
+  'A hug! Stop a moment!': 'Sarıldı! Biraz dur!',
+  'Bare feet! Pull slowly, the boots come too!': 'Yalın ayak! Yavaş çekince çizmeler de gelir!',
+  'Boots for Mud! Bring them!': "Çamur'a çizme! Hadi götür!",
+  'Those are boots! They fit!': 'İşte bunlar çizme! Tam oldu!',
+  'Something is coming! Pull the lily!': 'Bir şey geliyor! Nilüferi çek!',
+  'The puddle got UP!': 'Çamur ayağa KALKTI!',
+  'Now stamp! As fast as you like!': 'Şimdi tepin! İstediğin kadar hızlı!',
+  'Good night, Mud!': 'İyi geceler, Çamur!',
+  'Squelch! The boot is out!': 'Vıcık! Çizme çıktı!',
+  'Two huge boots, both out!': 'İki koca çizme, ikisi de çıktı!',
+  'So many boots, all out!': 'Bir sürü çizme, hepsi çıktı!',
+  'Whoosh, and everybody is out!': 'Hop, herkes dışarıda!',
+
+  // scribble-legs
+  'Draw something for Oskar!': "Oskar'a bir şey çiz!",
+  "Look who's still here! Draw a friend!": 'Bak kim hâlâ burada! Bir arkadaş çiz!',
+  'Ha! You caught him!': 'Ha! Yakaladın onu!',
+  "Oskar's turn!": "Sıra Oskar'da!",
+  "It's walking! Draw another one!": 'Yürüyor! Bir tane daha çiz!',
+  'Your scribbles can swim!': 'Karalamaların yüzüyor!',
+  'Silly legs! Draw him new ones!': 'Ne komik bacaklar! Ona yenilerini çiz!',
+  'Now he can walk!': 'Artık yürüyebiliyor!',
+  'His hair fell out! Draw him some more!': 'Saçı döküldü! Ona yeni saç çiz!',
+  'Oskar loves that hair! Draw some more!': 'Oskar bu saça bayıldı! Biraz daha çiz!',
+  'What fine hair!': 'Ne güzel saç!',
+  "Look! They're all drawing!": 'Bak! Hepsi birden çiziyor!',
+  'Wet feet! Draw the big bird some legs!': 'Ayakları ıslandı! Büyük kuşa bacak çiz!',
+  'Still wet! Make them longer!': 'Hâlâ ıslak! Daha uzun çiz!',
+  "Oskar's feet are dry!": "Oskar'ın ayakları kuru!",
+  'Everybody march! Draw some more!': 'Hadi, herkes yürüsün! Biraz daha çiz!',
 };
 
 // --- Dynamic line translation helpers (used both at runtime and by the audio pregenerator) ---

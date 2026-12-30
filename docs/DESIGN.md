@@ -1,6 +1,6 @@
 # Tipitooo design guide
 
-Tipitooo is a web app of 20 minigames for children aged 4 and up. They play it on a
+Tipitooo is a web app of 24 minigames for children aged 4 and up. They play it on a
 parent's tablet or phone, often alone, and they cannot read.
 Every game, plan and review is held to this document.
 

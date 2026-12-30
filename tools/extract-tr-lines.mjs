@@ -1,4 +1,4 @@
-// Enumerates every spoken line across the menu, shell, kit, and all 20 games,
+// Enumerates every spoken line across the menu, shell, kit, and all 24 games,
 // verifies 100% Turkish translation coverage, and prints all unique Turkish clips.
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -36,7 +36,7 @@ UI.tr.praise.forEach(s => turkishDirect.add(s));
 Object.values(GAMES_TR).forEach(g => turkishDirect.add(g.say));
 turkishDirect.add(BBS_AGAIN_TAIL);
 
-// 2. All 20 games
+// 2. All 24 games
 // baby-house
 { const { LINES } = await load('games/baby-house/lines.js'); addEn(LINES); }
 
@@ -256,6 +256,15 @@ turkishDirect.add(BBS_AGAIN_TAIL);
 
 // jammy-kisses
 { const { allLines } = await load('games/jammy-kisses/lines.js'); addEn(allLines()); }
+
+// in-you-go
+{ const { allLines } = await load('games/in-you-go/lines.js'); addEn(allLines()); }
+
+// squelch
+{ const { allLines } = await load('games/squelch/lines.js'); addEn(allLines()); }
+
+// scribble-legs
+{ const { allLines } = await load('games/scribble-legs/lines.js'); addEn(allLines()); }
 
 // yarn-yak
 {

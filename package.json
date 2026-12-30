@@ -2,7 +2,7 @@
   "name": "tipitooo",
   "private": true,
   "type": "module",
-  "description": "Twenty minigames for children aged four and up",
+  "description": "Twenty-four minigames for children aged four and up",
   "scripts": {
     "start": "node tools/serve.mjs",
     "registry": "node tools/registry.mjs",

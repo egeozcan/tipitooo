@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const LANDS = ['sky', 'forest', 'farm', 'town', 'sea'];
-const LANES = ['connect', 'catch', 'build', 'music', 'find', 'shadow', 'memory', 'maze', 'count', 'sort', 'listen', 'grow', 'recipe', 'dressup', 'pattern', 'feelings', 'trace', 'paint', 'size', 'physics'];
+const LANES = ['connect', 'catch', 'build', 'music', 'find', 'shadow', 'memory', 'maze', 'count', 'sort', 'listen', 'grow', 'recipe', 'dressup', 'pattern', 'feelings', 'trace', 'paint', 'size', 'physics', 'share', 'tempo', 'place', 'turns'];
 const dir = new URL('../games/', import.meta.url);
 
 const games = readdirSync(dir)

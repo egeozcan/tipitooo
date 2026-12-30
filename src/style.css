@@ -72,9 +72,12 @@ svg { display: block; }
 
 .menu .tiles {
   position: relative; display: grid; gap: clamp(16px, 3.2vmin, 40px) clamp(14px, 3vmin, 40px);
-  grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1180px; margin: 0 auto;
+  grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 1180px; margin: 0 auto;
 }
-.menu .tile { position: relative; display: block; text-align: center; transition: transform .2s var(--pop); }
+/* Columns are half a tile wide, so that five tiles can stand as three above two. */
+.menu .n5 .tile:nth-child(1) { grid-column-start: 2; }
+.menu .n5 .tile:nth-child(4) { grid-column-start: 3; }
+.menu .tile { grid-column-end: span 2; position: relative; display: block; text-align: center; transition: transform .2s var(--pop); }
 .menu .tile:nth-child(odd) { transform: rotate(-1.6deg); }
 .menu .tile:nth-child(even) { transform: rotate(1.4deg) translateY(8px); }
 .menu .tile:active { transform: scale(.93); }
@@ -147,7 +150,9 @@ svg { display: block; }
   .menu .corner { right: calc(84px + max(12px, env(safe-area-inset-right))); }
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  .menu .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .menu .n5 .tile:nth-child(n) { grid-column-start: auto; }
+  .menu .n5 .tile:nth-child(5) { grid-column-start: 2; }
   .menu .ground { padding-left: 16px; padding-right: 16px; }
   .menu .sea .ground { padding-bottom: 290px; }
   .menu .dock { flex-direction: row; top: auto; right: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(50%); gap: 5px; padding: 7px; }

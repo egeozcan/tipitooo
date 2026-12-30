@@ -15,7 +15,7 @@ if git diff --cached --quiet -- "games/$id"; then echo "nothing to commit for $i
 git commit -q -m "$msg
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013m9ft6JCzxiNsoJ9nHUwPZ" -- "games/$id"
+Claude-Session: https://claude.ai/code/session_013m9ft6Hzrj8PToBVr92Evt" -- "games/$id"
 for wait in 0 2 4 8; do
   sleep $wait
   git push -q -u origin HEAD && { echo "pushed $(git log -1 --format='%h %s')"; exit 0; }

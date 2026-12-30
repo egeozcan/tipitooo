@@ -116,7 +116,7 @@ export function renderMenu(host, games, { open, setMuted, setLang }) {
               <button class="logo-tipi" aria-label="Tipi the toucan"><svg viewBox="-130 -160 300 290">${art.tipi({ pose: 'toot' })}</svg></button>
               <h1 aria-label="Tipitooo"><span aria-hidden="true">Tipit<b>o</b><b>o</b><b>o</b></span></h1>
             </header>` : ''}
-            <div class="tiles">
+            <div class="tiles n${games.filter(g => g.land === land.id).length}">
               ${games.filter(g => g.land === land.id).map(g => `
                 <button class="tile" data-id="${g.id}">
                   <span class="pic"><img src="${g.icon}" alt="" width="240" height="240" draggable="false"></span>

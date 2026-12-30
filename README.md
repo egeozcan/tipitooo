@@ -1,6 +1,6 @@
 # Tipitooo
 
-Twenty minigames for children aged four and up, hosted by Tipi the toucan. No reading, no losing, no ads.
+Twenty-four minigames for children aged four and up, hosted by Tipi the toucan. No reading, no losing, no ads.
 
 Play: https://egeozcan.github.io/tipitooo/
 

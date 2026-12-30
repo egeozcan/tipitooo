@@ -288,7 +288,7 @@ export function makeFinale(world, flyer) {
     const thing = stage.add(enormous(kit, day.big), { layer: 'back', y: -700 });
     const lidSprite = stage.add('', { layer: 'back', y: -420 });
     let open = 0;
-    const thingAt = () => kit.pos({ x: 285, y: 300, scale: 0.9 }, { x: 250, y: 330, scale: 0.95 });
+    const thingAt = () => kit.pos({ x: 270, y: 380, scale: 0.9 }, { x: { teapot: 170, cactus: 130, elephant: 300 }[day.big], y: day.big === 'elephant' ? 330 : 390, scale: day.big === 'elephant' ? 0.72 : 0.9 });
     kit.onLayout(() => {
       lidSprite.art(ceiling(kit, high(), world.sky, stage.portrait));
       gap.art(gapSvg(kit, high()));

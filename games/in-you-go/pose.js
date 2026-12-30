@@ -46,7 +46,7 @@ export function makePose(world) {
     if (g) {
       if (g.p.depth > full(g)) g.set({ depth: full(g) });
       g.standing = true;
-      g.to({ depth: SIZE[g.who].eyes + dip - height * 0.55 }, 150);
+      g.to({ depth: (g.art.eyes || SIZE[g.who].eyes) + dip - height * 0.55 }, 150);
     }
     host.to({ lift: height, back: 0, rot: 0, dx: 0, stick: 0 }, 160, 'back');
   }

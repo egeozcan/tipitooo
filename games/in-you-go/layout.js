@@ -9,7 +9,8 @@ export function makeLayout(kit) {
   const rim = () => (stage.portrait ? { mid: 400, low: 150, bend: 0.0006 } : { mid: 600, low: 185, bend: 0.0003 });
   return {
     home: who => pt(HOMES[stage.portrait ? 'tall' : 'wide'][who]),
-    enter: () => kit.pos({ x: 1300, y: 760 }, { x: 900, y: 790 }),
+    // Just off the right side, however wide the screen is.
+    enter: () => ({ x: stage.view.x + stage.view.w + 100, y: kit.pos(760, 790) }),
     // At Auntie Pom's feet, on the side he came from.
     feet(fromX) {
       const g = pt(HOMES[stage.portrait ? 'tall' : 'wide'].G);

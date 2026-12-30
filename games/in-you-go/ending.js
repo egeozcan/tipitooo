@@ -2,7 +2,7 @@
 import { LINES } from './lines.js';
 import { drop } from './state.js';
 
-const CREEP = 8000;
+const HURRY = 1200, CREEP = 5000; // quickly round the corner, then slowly up to her
 
 export function makeEnding(world) {
   const { kit, layout, sound, street, moves, pose, input, day } = world, { dolls } = world;
@@ -10,27 +10,26 @@ export function makeEnding(world) {
   // Nobody asks for anything: the child can knock on the full doll while the small guest comes creeping round the corner.
   async function smallGuest() {
     const s = world.add('S', day.small, layout.enter());
-    const from = { x: layout.enter().x };
     let gone = 0, there = false;
     s.creeping = true;
     world.phase = 'play';
     kit.instruction(LINES.small[day.small], { silent: true });
-    world.ready = () => there || gone > 2600;
+    world.ready = () => there || gone > HURRY;
     const walk = kit.frame(dt => {
       if (there) { s.creeping = false; return walk(); }
       if (s === world.held?.doll || s.host || s.flight || world.feet?.who === 'S' || !world.outside().includes('S')) { there = true; return; }
       gone += dt;
-      const k = Math.min(1, gone / CREEP), to = layout.home('S');
-      from.x = layout.enter().x;
+      const from = layout.enter(), to = layout.home('S'), corner = to.x + 115, wave = Math.sin(gone / 240);
+      const k = Math.min(1, Math.max(0, gone - HURRY) / CREEP), snail = day.small === 'snail';
       // The snail stretches and pulls; the mouse runs, stops and listens.
-      const step = day.small === 'snail' ? k + Math.sin(gone / 240) * 0.006 : Math.min(1, (Math.floor(k * 6) + Math.min(1, (k * 6 % 1) * 2.4)) / 6);
-      const wave = Math.sin(gone / 240);
-      s.set({ x: from.x + (to.x - from.x) * step, y: to.y, ...(day.small === 'snail' ? { sx: 1 + wave * 0.06, sy: 1 - wave * 0.05 } : { sx: 1, sy: 1 }) });
+      const step = snail ? k + wave * 0.01 * (1 - k) : Math.min(1, (Math.floor(k * 4) + Math.min(1, (k * 4 % 1) * 2.4)) / 4);
+      const x = k ? corner + (to.x - corner) * step : from.x + (corner - from.x) * (1 - (1 - gone / HURRY) ** 2);
+      s.set({ x, y: to.y, ...(snail ? { sx: 1 + wave * 0.06, sy: 1 - wave * 0.05 } : {}) });
       if (k === 1) { there = true; s.set({ sx: 1, sy: 1 }); }
     });
     kit.every(day.small === 'snail' ? 700 : 1330, () => { if (!there) (day.small === 'snail' ? sound.squeak(0.6, 0.35) : kit.sfx('squeak', { vol: 0.35 })); });
     let told = false;
-    kit.frame(() => { if (there && !told && world.outside().includes('S') && !world.busy) { told = true; kit.instruction(LINES.small[day.small]); } });
+    kit.frame(() => { if (there && !told && world.outside().includes('S') && !world.busy) { told = true; kit.instruction(LINES.small[day.small], { queue: true }); } });
 
     // The big flight happens with the drop itself, so the moves get their own version of it.
     let up;

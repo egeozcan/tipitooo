@@ -52,7 +52,6 @@ export function makeStreet(world) {
   }
 
   const street = {
-    get lift() { return lift; },
     // The rim hops down and up; *tok*. The sky answers every knock like this, from the first one on.
     tok(x = layout.rim().mid) {
       sound.skyTok();
@@ -77,7 +76,6 @@ export function makeStreet(world) {
       await kit.tween(ms, k => { lift = Math.max(0.01, k); }, 'back');
     },
     loose,
-    snowfall: on => snow.to({ opacity: on ? 1 : 0 }, 300),
     note(x, y, c, size = 1.4) {
       const s = stage.add(noteSvg(c), { x, y, scale: 0, rot: kit.rand(-14, 14) });
       s.el.setAttribute('pointer-events', 'none');
@@ -110,7 +108,6 @@ export function makeStreet(world) {
     },
     // Snow off a roof; it is back after a while. Used by touches and by whoever falls off a roof.
     dump,
-    roof(i) { const h = housePlan(stage.portrait)[i]; return { x: h.x, y: h.y - h.h - h.w * 0.3 }; },
     close() { gone = true; [gap, sky, glow, snow].forEach(s => s.remove()); },
   };
   function dump(i, h = housePlan(stage.portrait)[i]) {

@@ -8,11 +8,11 @@ export const drawingOf = (kit, kind, id) => DRAW[kind](kit, id);
 // half: half the body box. eyes: height of the eyes. stand: how deep somebody stands in the seat he looks out of.
 // hat: where somebody's top lands on his head. sway: how much of him shows above the join when a doll in him opens.
 export const SIZE = {
-  G: { half: [159, 223], stand: 0, voice: 'C4' },
-  T: { half: [125, 122], eyes: 146, stand: 104, hat: 250, voice: 'G4' },
-  B: { half: [92, 104], eyes: 142, stand: 84, hat: 226, voice: 'E5' },
-  P: { half: [66, 84], eyes: 102, stand: 36, hat: 160, voice: 'G5' },
-  S: { half: [66, 84], eyes: 150, stand: 36, hat: 160, voice: 'C5' },
+  G: { half: [159, 223], stand: 0 },
+  T: { half: [125, 122], eyes: 146, stand: 104, hat: 250 },
+  B: { half: [92, 104], eyes: 142, stand: 84, hat: 226 },
+  P: { half: [66, 84], eyes: 102, stand: 36, hat: 160 },
+  S: { half: [66, 84], eyes: 150, stand: 36, hat: 160 },
 };
 
 const DAYS = [

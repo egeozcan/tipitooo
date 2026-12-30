@@ -1,7 +1,7 @@
 // What can happen between two dolls: in, out, on top, a knock, a jump. State changes at once; pictures queue up behind.
 import { SIZE } from './cast.js';
 import { PITCH } from './sounds.js';
-import { drop, RANK } from './state.js';
+import { drop } from './state.js';
 
 export function makeMoves(world) {
   const { kit, layout, sound, street, pose } = world;
@@ -106,7 +106,7 @@ export function makeMoves(world) {
   }
   function dust(host) {
     const b = host.base();
-    for (const s of [-1, 1]) kit.puff(b.x + s * host.half[0] * 0.9, b.y + host.jy, { color: kit.color.sand.base, n: 4 });
+    for (const s of [-1, 1]) kit.puff(b.x + s * host.half[0] * 0.9, b.y + host.jy, { color: kit.color.sand.light, n: 4 });
   }
   function aaah(host) {
     world.face(host, { mouth: 'smile', puff: true, eyes: { happy: true } }, 700);
@@ -146,8 +146,8 @@ export function makeMoves(world) {
     a.squashDown(0.16, 460);
     a.wobble(6, 900);
     b.kick('wobble', 900, k => ({ tilt: Math.sin(k * Math.PI * 5) * 3 * (1 - k) }));
-    world.face(a, { mouth: 'o', eyes: { look: [0, -1] } }, 900);
-    world.face(b, { mouth: 'o', eyes: { look: [0, 1] } }, 900);
+    world.face(a, { mouth: 'o', eyes: { look: [0, -1] } }, 1450);
+    world.face(b, { mouth: 'o', eyes: { look: [0, 1] } }, 1200);
     world.hooks.onTop?.(a, b);
     await kit.wait(900);
     sound.pop(0.6, 0.7);
@@ -315,5 +315,5 @@ export function makeMoves(world) {
   }
   world.refresh = () => { if (world.held) preview(world.held.doll, world.held.over); else if (world.phase === 'play') preview(null); };
 
-  return { fly, hopHome, flyHome, goIn, onTop, knock, trick, steam, tryAlone, commit, preview, straighten, skyAnswers, dust, aaah, flakesOut, goHomeFromFeet, RANK };
+  return { fly, hopHome, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut };
 }

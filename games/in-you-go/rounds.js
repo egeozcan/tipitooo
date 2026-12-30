@@ -29,7 +29,7 @@ export function makeRounds(world) {
     street.dump(kit.pos(5, 2));
     p.calm = true;
     world.phase = 'play'; // a touch ends the arrival
-    await moves.fly(p, home, 700, { height: 60, turns: 0, sway: 12, ease: 'in', face: { mouth: 'o' } });
+    await moves.fly(p, home, 560, { height: 60, turns: 0, sway: 12, ease: 'in', face: { mouth: 'o' } });
     p.calm = false;
     if (!world.held) { sound.flump(); kit.puff(home().x, home().y, { n: 8 }); }
     // She pats her tummy: tok, tok. Here!
@@ -131,7 +131,7 @@ export function makeRounds(world) {
     }
     if (stays) { b.setLayer(false); b.set({ depth: 110 }).to({ depth: 330 }, 200, 'in'); }
     const t = world.add('T', day.big, kit.pos({ x: 1070, y: 330 }, { x: 640, y: 390 }));
-    const roof = kit.pos(1, 2);
+    const roof = 2;
     t.calm = true;
     t.set({ opacity: 0 }).to({ opacity: 1 }, 120);
     await kit.wait(300);
@@ -147,6 +147,7 @@ export function makeRounds(world) {
     p.leaving = t.leaving = true;
     await moves.onTop(t, p);
     world.hooks = {};
+    t.leaving = false;
     // He bends his top forward and looks into his own little bowl. Nothing in it.
     await moves.hopHome(p, 420);
     t.calm = false;
@@ -164,7 +165,7 @@ export function makeRounds(world) {
     p.setTopInFront(false);
     p.isOpen = null;
     sound.clack(1.3, 0.6);
-    p.calm = p.leaving = t.leaving = false;
+    p.calm = p.leaving = false;
   }
 
   async function whoGoesFirst() {
@@ -189,7 +190,8 @@ export function makeRounds(world) {
     tune.stop();
     sound.chord(nest, { muffled: false, vol: 1 });
     await kit.wait(250);
-    await kit.cheer(LINES.nest[day.big]);
+    kit.cheer(LINES.nest[day.big]); // meanwhile somebody small comes round the corner
+    await kit.wait(200);
   }
 
   return {

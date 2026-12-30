@@ -41,10 +41,10 @@ function skin(id, d, c, w, h, fx, pattern) {
     <ellipse cx="${-w * 0.3 + fx * 0.3}" cy="${-h * 0.2}" rx="${w * 0.06}" ry="${h * 0.13}" fill="${c.light}" opacity=".7"/></g>`;
 }
 
+// No dot is cut by the edge of the coat: white bites would spoil her outline on the snow.
 function dots(C) {
-  let out = '';
-  for (let y = 0, k = 0; y < 212; y += 62, k++) for (let x = -260; x <= 260; x += 82) out += `<circle cx="${x + (k % 2 ? 41 : 0)}" cy="${-y - 31}" r="17"/>`;
-  return `<g fill="${C.snow.base}">${out}</g>`;
+  const rows = [[31, [-123, -41, 41, 123]], [93, [-156, -82, 0, 82, 156]], [155, [-123, -41, 41, 123]], [213, [-82, 0, 82]]];
+  return `<g fill="${C.snow.base}">${rows.map(([y, xs]) => xs.map(x => `<circle cx="${x}" cy="${-y}" r="17"/>`).join('')).join('')}</g>`;
 }
 
 export const pom = (kit, id) => {

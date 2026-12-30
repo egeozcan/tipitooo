@@ -55,14 +55,14 @@ const elephant = (kit, id) => {
   const { color: C } = kit;
   const ears = (x, y, rx, ry, ix, irx, iry) => [-1, 1].map(k => `<g class="trick-${k < 0 ? 'l' : 'r'}"><ellipse cx="${k * x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${C.stone.shade}"/><ellipse cx="${k * ix}" cy="${y - 1}" rx="${irx}" ry="${iry}" fill="${C.coral.light}"/></g>`).join('');
   return {
-    c: C.stone, size: 1, w: 248, h: 292, j: -78, jw: 117,
+    c: C.stone, size: 1, w: 248, h: 292, j: -78, jw: 117, eyes: 172,
     limbs: ears(112, -176, 40, 72, 116, 24, 52),
     sprung: ears(146, -104, 48, 62, 150, 31, 44),
     stick: ears(176, -250, 60, 80, 180, 40, 58),
     skin: `${shell(id, 'M-66 0C-110-8-124-58-124-112C-124-212-82-256 0-256C82-256 124-212 124-112C124-58 110-8 66 0Z', C.stone)}
       ${line('M-10-256q-14-24-28-24M4-256q2-28 18-32', C.stone.shade, 9)}`,
     // His mouth is behind the trunk; it shows only when it is wide open.
-    face: o => features(kit, 0, -172, 112, 14, o) + (o.mouth === 'o' || o.mouth === 'open' ? `<ellipse cx="-14" cy="-92" rx="21" ry="${o.mouth === 'o' ? 19 : 15}" fill="${C.ink.shade}"/>` : '')
+    face: o => features(kit, 0, -172, 112, 14, o) + (o.mouth === 'o' ? `<ellipse cx="-22" cy="-94" rx="17" ry="20" fill="${C.ink.shade}"/>` : o.mouth === 'open' ? kit.art.smile(-18, -112, 58, { open: true }) : '')
       + line('M0-150C0-98 0-88 32-88Q54-90 52-110', C.stone.shade, 36) + line('M-3-152C-3-100 0-92 32-92Q50-94 49-110', C.stone.light, 24),
   };
 };

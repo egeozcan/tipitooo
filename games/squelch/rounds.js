@@ -10,6 +10,7 @@ import { BEAR_BOOTS } from './shapes.js';
 import { swingOn } from './swinging.js';
 
 const RIM_WAIT = 1500;
+const DUNKS = 4;           // so often a guest gets stuck again; the next time he bounces off to the grass
 const SIZE_OF_NOISE = { stork: 1, hare: 1.15, ped: 1.3, bear: 1.8 };
 
 export function createRounds(world, cast) {
@@ -52,9 +53,11 @@ export function createRounds(world, cast) {
       const last = !twice || n > 0;
       // once out, the centipede is held by his huge boots only: nobody has to be pulled out twice from the bottom
       const again = n > 0 && { first: false, free: 0, plops: false };
-      await pullOut(world, guest, { ...pull, ...again, onUpdate: n > 0 || !twice ? onUpdate : undefined });
+      // whoever has no flowers with a face yet gets them now: the Mud itself leads the boots up slowly
+      const led = twice && n === 1 && !mud.singers.some(Boolean);
+      await pullOut(world, guest, { ...pull, ...again, led, onUpdate: n > 0 || !twice ? onUpdate : undefined });
       await release(guest, last && !guest.thing ? thing : null);
-      const how = await swingOn(world, guest, { scripted: !last, invite });
+      const how = await swingOn(world, guest, { scripted: !last, invite, tired: n >= DUNKS });
       if (how === 'snap') return;
       if (n === 0 && twice) talk.task(LINES.againPull);
       else { talk.now(LINES.again); }

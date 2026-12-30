@@ -10,12 +10,12 @@ import { Puller } from './pull.js';
 import { BEAR_BOOTS, show } from './shapes.js';
 import { createTraces } from './traces.js';
 
-const PARTY = 30000, ENOUGH = 20000;     // it ends then, or already with the end of the song once everybody has had enough
+const PARTY = 24000, ENOUGH = 18000;     // it ends then, or already with the end of the song once everybody has had enough
 const OWN_STAMP = 1500, OWN_STAMPS = 4;
 const LILY_PACE = 2.5;
 const SWEEP = 160;
-const GROWS = 24;          // stamps until the party is as wild as it gets
-const FIGURE = 6;          // stamps from one figure of the dance to the next
+const GROWS = 20;          // stamps until the party is as wild as it gets
+const FIGURE = 5;          // stamps from one figure of the dance to the next
 const SONGS = {
   plain: 'C4 D4 E4 C4 E4 G4 G4 E4 F4 E4 D4 B3 C4 E4 C4 C4',
   frog: 'C4 D4 E4 G4 E4 G4 A4 G4 E4 D4 C4 A3 C4 D4 C4 C4',
@@ -160,7 +160,6 @@ export async function playFinale(world, cast, guests) {
       mud.worn = clamp((k - 0.05) / 0.8);
       giant.arms = smooth(clamp((k - 0.35) / 0.55));
       world.scenery.zoom = lerp(1, 0.55, smooth(k));
-      for (const who of ['bear', 'ped']) dance[who].place = P => mixPlace(from[who](P), P.dance[who], smooth(k));
     }, 'linear');
     giant.sunk = 0;
     giant.standing = true;
@@ -168,13 +167,14 @@ export async function playFinale(world, cast, guests) {
     mud.shown = 0;
     mud.worn = 1;
     giant.waterline = 5000;
-    for (const who of ['bear', 'ped']) dance[who].place = P => P.dance[who];
     guests.ped.dance = 1;
     if (world.L.p) guests.bear.live('fore');
     giant.squash = 0.12;
     kit.sfx('thud');
     world.scenery.leap(1);
     jumpOnMitts();
+    // only now that stork and hare are out of the way do the others walk past
+    kit.tween(900, k => { for (const who of ['bear', 'ped']) dance[who].place = P => mixPlace(from[who](P), P.dance[who], smooth(k)); }, 'linear');
     frogHop = travellingFrog();
     talk.task(LINES.stamp, { stillTrue: () => !over });
     kit.after(PARTY, () => { if (!over) { over = true; done(); } });
@@ -292,6 +292,7 @@ export async function playFinale(world, cast, guests) {
     frogHop.remove();
     giant.remove();
     world.giant = null;
+    mud.worn = 0;                  // the garland has nobody to hang on any more
     mud.lookAt = null;
     // silence, and a shadow that grows
     await kit.tween(620, k => {
@@ -300,7 +301,6 @@ export async function playFinale(world, cast, guests) {
     }, 'linear');
     shadow.remove();
     mud.gather = 0;
-    mud.worn = 0;
     mud.faceless = false;
     mud.frogHome = false;
     mud.mood = 'shut';

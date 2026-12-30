@@ -17,8 +17,9 @@ const STYLE = {
 };
 
 // Resolves with 'again' or 'snap'. scripted: at the end of the string he drops back in by himself.
+// tired: being let go in the mud doesn't make him stuck again, he bounces off instead.
 // invite: a child who has never dunked anybody is shown how, by a guest who bounces in the mud and by the hint hand.
-export function swingOn(world, guest, { scripted = false, invite = false } = {}) {
+export function swingOn(world, guest, { scripted = false, invite = false, tired = false } = {}) {
   const { kit, mud, sounds, hand, drops } = world;
   const inviting = () => invite && !world.dunked;
   const style = STYLE[inviting() ? 'hare' : guest.who];
@@ -101,7 +102,13 @@ export function swingOn(world, guest, { scripted = false, invite = false } = {})
         pos.y = lerp(L.s0 - guest.LEG * k, pos.y, Math.exp(-dt * 9));
         vx = vy = 0;
         lying += dt;
-        if (lying >= LYING) { end('again'); return; }
+        if (lying >= LYING) {
+          if (!tired) { end('again'); return; }
+          sinking = false;
+          vy = -1100;
+          life = Math.min(life, 0.3);
+          sounds.shlup();
+        }
       } else {
         const [sx, sy] = style.swing(t), n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
         const gx = L.cx + sx * (r.x1 - r.x0) * 0.5, gy = lerp(r.y0, r.y1, 0.4 + sy);

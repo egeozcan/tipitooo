@@ -6,7 +6,8 @@ import { MUD, at } from './shapes.js';
 export function createTraces(world, kind) {
   const { kit, sounds } = world;
   const all = [];
-  const most = { plain: 8, frog: 5, star: 16 }[kind];
+  const most = { plain: 8, frog: 3, star: 16 }[kind];
+  let seat = 0;
 
   const splat = () => {
     const c = kit.pick([MUD.base, MUD.light, '#9B5C86']);
@@ -33,8 +34,9 @@ export function createTraces(world, kind) {
         kit.sparkle(foot.x, foot.y - 20, { color: C.sun.base, n: 8 });
       } else if (kind === 'frog') {
         const s = kit.stage.add(frog(), { parent: world.layers.fore, x: foot.x, y: foot.y, scale: 0.2 });
-        // in front, between the two dancers
-        const x = L.cx + kit.rand(-1, 1) * (L.p ? 150 : 330), y = L.giant.G + (L.p ? kit.rand(70, 200) : kit.rand(28, 58));
+        // three seats in front, between the two dancers and clear of the boots; a new frog takes the seat of the oldest
+        const [dx, low] = (L.p ? [[-105, 120], [105, 120], [0, 205]] : [[-300, 48], [300, 48], [0, 56]])[seat++ % 3];
+        const x = L.cx + dx, y = Math.min(L.giant.G + low, L.view.y + L.view.h - 34);
         s.to({ scale: 0.85 }, 200, 'back');
         s.hop(x, y, 420, 170);
         sounds.quaak(kit.rand(0.8, 1.3));

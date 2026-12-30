@@ -35,10 +35,10 @@ export function layoutFor(stage) {
   const at = (x, y, k) => ({ x, y, k });
   L.grass = p
     ? { stork: at(150, f, 0.6 * q), hare: at(655, f, 0.6 * q), ped: at(395, Math.min(f + 40, bottom - 22), 0.5 * q), bear: at(150, f, 0.52 * q) }
-    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(232, 594, 0.4), bear: at(148, 660, 0.5) };
+    : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(232, 594, 0.4), bear: at(122, 684, 0.5) };
   L.gift = p
     ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
-    : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(322, 580, 0.33), bear: at(148, 660, 0.5) };
+    : { stork: at(1030, 612, 0.36), hare: at(1130, 668, 0.35), ped: at(322, 580, 0.33), bear: at(122, 684, 0.5) };
   L.giftBoots = 140 / 210;                          // size of the bear's boots once they are off
   L.foot = p ? { x: 400, y: 900, k: 1.25 } : { x: 600, y: 645, k: 1 };
   L.feet = p ? { dx: 98, y: 896, k: 1.2 } : { dx: 78, y: 641, k: 0.95 };
@@ -49,6 +49,6 @@ export function layoutFor(stage) {
   L.giant = p ? { G: 1080, h: 850, w: 235, k: 1.1, reach: 62, mitt: 1.02, up: 0.32, wild: 340 } : { G: 720, h: tall, w: 225 * part, k: 0.95 * part, reach: 160, mitt: 1.25, up: 0.37, wild: lerp(20, 90, clamp(-view.y / 65)) };
   L.dance = p
     ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
-    : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };
+    : { bear: at(1090, 768, 0.46), ped: at(120, 770, 0.45) };
   return L;
 }

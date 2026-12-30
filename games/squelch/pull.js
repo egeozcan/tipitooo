@@ -5,6 +5,7 @@ import { clamp } from './layout.js';
 const FINGER = 440;       // stage units of finger for one whole way
 const SOCK = 0.5;         // as long as the sock gets
 const SHORT = 0.35;       // up to here all is well
+const LED = 0.3;          // no longer than this while the Mud leads the boots up
 const AWAY = 0.9;         // seconds barefoot in the air
 const HOP = 0.5;
 const SINK = 0.4;
@@ -22,8 +23,9 @@ const PORTION = 0.008;
 export class Puller {
   // free: how much of the way comes as fast as any hand; hugs: where the Mud holds on
   // slip: seconds of shaking, added up, until the feet come out of the boots
-  constructor({ pace, slip = Infinity, free = 0, hugs = [], bud = 0, on = {} }) {
-    Object.assign(this, { pace, slip, free, hugs, on, way: free + 1 });
+  // led: until the first flowers with a face the sock stays short, however quick the hand is
+  constructor({ pace, slip = Infinity, free = 0, hugs = [], bud = 0, led = false, on = {} }) {
+    Object.assign(this, { pace, slip, free, hugs, led, on, way: free + 1 });
     this.r = 0;
     this.h = 0;
     this.bud = bud;
@@ -42,7 +44,7 @@ export class Puller {
     this.climbing = false;
   }
 
-  get d() { return Math.min(this.h, this.r + SOCK); }
+  get d() { return Math.min(this.h, this.r + (this.led ? LED : SOCK)); }
   get x() { return this.d - this.r; }
   get long() { return clamp((this.x - SHORT) / (SOCK - SHORT)); }
   get loose() { return clamp(this.trouble / this.slip); }      // how far the feet are out of the boots
@@ -114,7 +116,8 @@ export class Puller {
     this.bud += up / BUD;
     if (!this.resting) this.gentle += up / BUD;
     if (this.bud < 1) return;
-    const slow = this.gentle >= GENTLE;
+    const slow = this.led || this.gentle >= GENTLE;
+    if (this.led) { this.h = this.d; this.led = false; }      // from here on the hand is free, from where the animal is
     this.bud -= 1;
     this.gentle = 0;
     this.on.flowers?.(slow);

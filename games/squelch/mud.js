@@ -52,6 +52,7 @@ export function createMud(world) {
 
   mud.build = () => {
     const { L } = world;
+    hidden = false;            // what is new must be put in its place, or out of sight, once
     layers.puddle.art(puddle(L.rx, L.ry));
     eyeSprites.forEach((s, i) => s.art(mudEye(L.eyeR, i ? 1 : -1)));
     lilySprite.art(`${lily()}<g class="frog">${frog()}</g>`);

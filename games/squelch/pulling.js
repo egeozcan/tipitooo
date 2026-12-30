@@ -1,5 +1,6 @@
 // The mode in which somebody is stuck: the hand feeds the puller, and everything on the stage shows what it does.
 import { clamp, lerp, smooth, steps } from './layout.js';
+import { LINES } from './lines.js';
 import { Puller } from './pull.js';
 
 export const BOOTS = { tall: { pace: 0.5 }, huge: { pace: 0.35, slip: 0.6 } };
@@ -10,23 +11,23 @@ const PEEK = { every: 2600, from: 1000, to: 1900, eyes: 52, more: 34 };   // the
 const CALM = 450;                          // ms without a finger until the Mud shows how it likes to be pulled
 
 // Resolves when the boots are out.
-export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first = false, onUpdate, plops = false } = {}) {
+export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first = false, led = false, onUpdate, plops = false } = {}) {
   const { kit, mud, sounds, talk, hand, drops } = world;
   return new Promise(resolve => {
     const since = kit.now();
     let hopAt = since + ALONE, lean = 0, leanTo = 0, bob = 0, bobV = 0, plopped = 0, purr = 0, fling = null, holding = first, tugAt = since + 1200, humming = false, squash = 0;
     let trembled = 0, peek = 0, risen = 0, stretched = false;
-    let coax = null, restedAt = since;         // coax: true once the hand has been too quick, false when that is dealt with
+    let coax = led || null, restedAt = since;         // coax: true once the hand has been too quick, false when that is dealt with
 
     const p = new Puller({
-      pace, slip, free, hugs, bud: mud.growing,
+      pace, slip, free, hugs, led, bud: mud.growing,
       on: {
         flowers(slow) {
           mud.bloomPair(slow);
           if (slow) coax = false;
           // told once, about the first flowers with a face: only a slow hand gets those
           const at = kit.now();
-          if (slow && !world.flowered) talk.later(world.lines.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
+          if (slow && !world.flowered) talk.later(LINES.flowers, () => !world.flowered && kit.now() - at < 5000, () => { world.flowered = true; });
         },
         pwip() { pwip(); },
         back() {
@@ -43,7 +44,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
           sounds.hush();
           sounds.squeeze();
           mud.jolt(1);
-          if (!n && !world.hugged) { world.hugged = true; talk.now(world.lines.hugging); }
+          if (!n && !world.hugged) { world.hugged = true; talk.now(LINES.hugging); }
         },
         step(n) { sounds.step(n); kit.ring(guest.x, guest.feet.y - guest.boots.h * guest.k * 0.5, { color: '#FBD8E6' }); },
         leap() { sounds.wheee(); sounds.aah(); squash = -0.15; },
@@ -55,9 +56,9 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       sounds.hush();
       sounds.pwip();
       const side = kit.chance(0.5) ? 1 : -1;
-      fling = { t: 0, side, x: guest.x, y: guest.y };
+      fling = { t: 0, side };
       drops.burst(guest.feet.x, guest.feet.y - guest.boots.h * guest.k, { n: 6, speed: 380 });
-      if (!world.slipped) { world.slipped = true; talk.now(world.lines.bareFeet); }
+      if (!world.slipped) { world.slipped = true; talk.now(LINES.bareFeet); }
     }
 
     function out() {
@@ -158,7 +159,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
     // and the hint hand goes up slowly. A slow hand has understood.
     function coaxing(now) {
       if (p.shaking && !p.inHug) coax ??= true;
-      mud.coaxing = !hand.held && !p.away && !p.inHug && (coax || kit.hinting) && now - restedAt > 150;
+      mud.coaxing = p.led || (!hand.held && !p.away && !p.inHug && (coax || kit.hinting) && now - restedAt > 150);
       if (!coax || hand.held || p.away || p.x > 0.004 || now - restedAt < CALM) return;
       coax = false;
       kit.showHint();
@@ -202,7 +203,7 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
 
       mud.lookAt = { x: guest.x, y: guest.y - 100 * k };
       mud.trembling = p.tight;
-      mud.singing = p.held && !p.resting && p.climbing && short && p.r > free;
+      mud.singing = p.climbing && (p.led || (p.held && !p.resting && short && p.r > free));
       mud.kiss = last * (L.p ? 105 : 80);
       if (holding) {
         mud.mood = 'squeeze';
@@ -215,7 +216,9 @@ export function pullOut(world, guest, { pace, slip, free = 0, hugs = [], first =
       } else if (hugs.length) hugging(L, so, k);
       else {
         mud.mood = pulling ? (short ? 'shut' : 'up') : p.r > 0.02 ? 'up' : 'rest';
-        mud.reach = [0, 0];
+        // while the Mud leads, its mitts stay on the boots and come along
+        mud.reach = p.led ? [1, 1] : [0, 0];
+        if (p.led) mud.grip = { from: 'arms', dx: guest.boots.w * k * 0.75, y: Math.min(so - guest.boots.h * k * 0.35, L.S - (L.p ? 34 : 20)), k: L.arms.k, shift: guest.feet.x - L.cx };
       }
       mud.width = guest.boots.w * k > 85 ? (L.p ? 1.14 : 1.08) : 1;
       if (free && p.r < free) { mud.width = 0.8; mud.noPillar(); } else mud.pillar(guest.feet.x, guest.feet.y - 4, FOOT[guest.who] * k * (guest.boots.type === 'huge' && guest.who === 'stork' ? 2.6 : guest.tuck && guest.who === 'hare' ? 0.42 : 1), { thin: last, foot: L.lip * mud.width * 0.9 });

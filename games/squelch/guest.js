@@ -74,7 +74,7 @@ export class Guest {
     if (this.tuck) { this.bootEls[0].innerHTML = this.bootArt(-1); this.tuck = 0; }
     this.feet = { x, y: y - lift, rot: 0 };
     this.x = x;
-    this.y = y - lift - (this.bootless ? this.spec.hips[0][1] + 62 : this.SIT) * k;
+    this.y = y - lift - (this.bootless ? this.spec.hips[0][1] + 125 : this.SIT) * k;
   }
 
   wear(thing) {

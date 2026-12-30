@@ -8,8 +8,9 @@ import { move, put, show } from './shapes.js';
 
 const WAITS = 3500;            // ms without a finger, and the guest throws it himself
 const STAYS = 3000;            // and as long after the last throw
-const PLAYS = [7000, 7000, 5000];      // after that it ends with the next landing
-const RESTS = 1000;            // the thing sits still for this long before the foot throws it on by itself
+const PLAYS = { 0: 7000, 2: 5000 };    // after that a game of catch ends with the next landing
+const RESTS = 1000;            // the thing sits still for this long before a foot throws it by itself
+const KICKS = 3;               // round 2: the foot juggles, and with the last kick somebody gets it
 const HIDDEN = 250;            // how far below the lip a foot waits
 
 // One bare foot (or a pair of them) that can come up out of the lip.
@@ -34,11 +35,11 @@ export class BareFoot {
 }
 
 // The bare foot comes up and wants something. The guest holds up what was lying in the mud, the child brings it.
-// round 0: it tries the thing on. 1: then it throws it to somebody by itself. 2: two feet come up, already shoving
+// round 0: it tries the thing on. 1: it juggles with it. 2: two feet come up, already shoving
 // each other; whichever is nearer gets it, the other one grabs it, they tug at it, and then they share it.
 export async function tryOn(world, thing, guest, round) {
   const { kit, mud, sounds, talk, drops } = world;
-  const two = round === 2;
+  const two = round === 2, juggles = round === 1;
   const feet = two ? [new BareFoot(world, -1), new BareFoot(world, 1)] : [new BareFoot(world)];
   let foot = feet[0];            // the one that gets it
   const isFoot = who => feet.includes(who);
@@ -108,7 +109,8 @@ export async function tryOn(world, thing, guest, round) {
 
   // Now it is a game of catch. Every touch throws the thing to whoever is nearest to the finger, a guest or the
   // foot; and whoever is touched while he has it throws it on. On the foot it does its trick each time.
-  // The feet show how it goes: in round 1 the foot throws first, in round 2 the other foot snatches it.
+  // In round 3 the feet show how it goes: the other one snatches it.
+  // In round 2 the foot juggles instead: every touch is a kick, each one higher, the last one on to the guest's head.
   const everybody = [...feet, ...world.resting.keys()], friends = everybody.length - feet.length;
   const spot = who => {
     if (isFoot(who)) { const p = who.place(world.L); return { x: p.x + X(who) * p.k, y: p.y + on.y * p.k, k: size * p.k, rot: turned(who) }; }
@@ -116,7 +118,7 @@ export async function tryOn(world, thing, guest, round) {
     return { x: h.x, y: h.y + (30 + ON_HEAD[thing]) * who.k, k: who.k, rot: 0 };
   };
   const middle = who => (isFoot(who) ? { x: spot(who).x, y: who.place(world.L).y - 90 } : { x: who.x, y: Math.min(who.y, kit.stage.h - 20) });
-  let shared = null, at = foot, turn = 0, landed = kit.now(), flight = null, falling = false, own = round ? 1 : 0;
+  let shared = null, at = foot, turn = 0, landed = kit.now(), flight = null, falling = false, own = two ? 1 : 0, kicks = 0;
   const began = landed;
   let playedAt = landed;
 
@@ -138,24 +140,34 @@ export async function tryOn(world, thing, guest, round) {
       sounds.giggle(0.8);
     }
   };
-  const toss = to => {
-    flight = { from: spot(at), to, t: 0 };
+  const toss = (to, { high = 190, ms = 480 } = {}) => {
+    flight = { from: spot(at), to, t: 0, high, ms };
     if (isFoot(at)) { show(at.wear, false); at.stretch = 0.14; } else { at.wear(null); world.hopOnGrass(at); }
     feet.forEach(f => { f.wiggle = 1.5; });
     kit.sfx('whoosh', { vol: 0.5 });
+  };
+  const kick = () => {
+    kicks++;
+    kit.sfx('boing', { pitch: 0.9 + kicks * 0.2, vol: 0.4 });
+    mud.jolt(0.6);
+    if (kicks === KICKS) sounds.wheee();
+    toss(kicks < KICKS ? foot : guest, { high: 170 + 50 * kicks, ms: 500 + 60 * kicks });
   };
   const stopPlay = world.paint((ms, now) => {
     feet.forEach(f => { f.stretch *= Math.exp(-ms / 120); });
     if (flight) {
       const f = flight, g = spot(f.to);
-      f.t = clamp(f.t + ms / 480);
-      const x = lerp(f.from.x, g.x, f.t), y = lerp(f.from.y, g.y, f.t) - Math.sin(Math.PI * f.t) * 190;
+      f.t = clamp(f.t + ms / f.ms);
+      const x = lerp(f.from.x, g.x, f.t), y = lerp(f.from.y, g.y, f.t) - Math.sin(Math.PI * f.t) * f.high;
       item.set({ x, y, scale: lerp(f.from.k, g.k, f.t), rot: lerp(f.from.rot, g.rot + 360 * (g.x < f.from.x ? -1 : 1), f.t) });
       mud.lookAt = { x, y };
       if (f.t === 1) land(f.to);
     } else if (isFoot(at) && !falling) {
       TRICK[thing](at.wear.querySelector('.trick'), at.wear.querySelector('.thing'), at, (now - landed) / 1000);
-      if (own && now - landed > RESTS) { own--; toss(two ? (at === foot ? other : foot) : everybody.at(-1)); }
+      if (now - landed > RESTS) {
+        if (juggles) kick();
+        else if (own) { own--; toss(at === foot ? other : foot); }
+      }
     }
     if (!shared) show(item.el, !!flight);
   });
@@ -164,17 +176,18 @@ export async function tryOn(world, thing, guest, round) {
       own = 0;
       playedAt = kit.now();
       if (flight) { foot.wiggle = 1.5; sounds.blup(1.3); return true; }
+      if (juggles) { if (at === foot) kick(); return true; }
       const far = who => { const m = middle(who); return Math.hypot(m.x - pt.x, m.y - pt.y); };
       const nearest = everybody.reduce((a, b) => (far(b) < far(a) ? b : a));
       if (nearest !== at) toss(nearest);
       else toss(isFoot(at) ? everybody[feet.length + (turn++ % friends)] : foot);
       return true;
     },
-    next: () => (flight || falling ? null : { tap: middle(isFoot(at) ? everybody.at(-1) : foot) }),
+    next: () => (flight || falling ? null : { tap: middle(isFoot(at) && !juggles ? everybody.at(-1) : foot) }),
   });
   await new Promise(done => {
     const stopWait = kit.frame((dt, now) => {
-      if (flight || own || (now - Math.max(playedAt, landed - (STAYS - RESTS)) < STAYS && now - began < PLAYS[round])) return;
+      if (flight || own || (juggles ? at === foot : now - Math.max(playedAt, landed - (STAYS - RESTS)) < STAYS && now - began < PLAYS[round])) return;
       stopWait();
       done();
     });

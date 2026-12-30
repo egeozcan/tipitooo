@@ -5,13 +5,20 @@ import { SIZE } from './cast.js';
 const STEP = 50; // each layer is this much higher than the one round it
 const full = d => d.art.h * d.scale + 46;
 
+// How far somebody leans out over the rim, towards `dir`, so that his face shows beside the one who is held over it.
+function ledge(host, owner, dir, view) {
+  const at = host.base().x, room = (dir < 0 ? at - view.x : view.x + view.w - at) - owner.half[0] - 60;
+  return { x: dir * Math.max(0, Math.min(host.half[0] * 0.95, room)), depth: -18, tilt: dir * 27 };
+}
+
 export function makePose(world) {
   const { kit, sound } = world;
   const inner = host => { const out = []; for (let d = host.guest; d; d = d.guest) out.push(d); return out; };
   const fresh = host => (host.pose = {});
 
   // path: the dolls that are open, from the outside in. owner: who stands in the seat, ready to fly or to say cuckoo.
-  function open(path, owner, { ms = 230, side = -1, notes = true, stagger = 110 } = {}) {
+  // perch: -1 or 1 when he has to lean out to that side, because a bigger one is held in front of him.
+  function open(path, owner, { ms = 230, side = -1, notes = true, stagger = 110, perch = 0 } = {}) {
     const [host, ...layers] = path, n = layers.length;
     fresh(host);
     host.isOpen = 'full';
@@ -30,10 +37,17 @@ export function makePose(world) {
     });
     if (owner) {
       if (owner.p.depth > full(owner)) owner.set({ depth: full(owner) });
-      if (!owner.standing) owner.to({ depth: SIZE[owner.who].stand }, 190, 'back', n * stagger);
+      if (!owner.standing || owner.peeping || perch) perchOn(host, owner, perch, n * stagger);
       owner.standing = true;
+      owner.peeping = false;
     }
     return n * stagger;
+  }
+
+  function perchOn(host, owner, perch, delay = 0) {
+    if (owner.perch === perch && perch) return;
+    owner.perch = perch;
+    owner.to(perch ? ledge(host, owner, perch, kit.stage.view) : { x: 0, depth: SIZE[owner.who].stand, tilt: 0 }, 190, 'back', delay);
   }
 
   // Her top goes up a little, and there are the eyes of the one inside.
@@ -45,8 +59,9 @@ export function makePose(world) {
     const g = host.guest, dip = host.art.jw * host.scale * 0.2;
     if (g) {
       if (g.p.depth > full(g)) g.set({ depth: full(g) });
-      g.standing = true;
-      g.to({ depth: (g.art.eyes || SIZE[g.who].eyes) + dip - height * 0.55 }, 150);
+      g.standing = g.peeping = true;
+      g.perch = 0;
+      g.to({ x: 0, tilt: 0, depth: (g.art.eyes || SIZE[g.who].eyes) + dip - height * 0.55 }, 150);
     }
     host.to({ lift: height, back: 0, rot: 0, dx: 0, stick: 0 }, 160, 'back');
   }
@@ -58,7 +73,7 @@ export function makePose(world) {
       if (d.layer) { d.setLayer(false); d.set({ depth: full(d) }); }
       if (d !== host.guest) d.standing = false;
       d.setTopInFront(false);
-      d.set({ lift: 0, back: 0, rot: 0, dx: 0 });
+      d.set({ x: 0, tilt: 0, lift: 0, back: 0, rot: 0, dx: 0 });
     }
   }
 
@@ -68,7 +83,8 @@ export function makePose(world) {
     host.isOpen = null;
     for (const d of inner(host)) {
       d.standing = false;
-      d.to({ depth: d.layer ? -d.jy + 40 : full(d) }, ms * 0.7, 'in');
+      d.perch = 0;
+      d.to({ x: 0, tilt: 0, depth: d.layer ? -d.jy + 40 : full(d) }, ms * 0.7, 'in');
     }
     host.to({ lift: 0, back: 0, dx: 0, rot: crooked ? 5 : 0 }, ms, 'in');
     kit.after(ms, () => {
@@ -82,5 +98,5 @@ export function makePose(world) {
     });
   }
 
-  return { open, peep, shut, settle, inner, STEP };
+  return { open, perchOn, peep, shut, settle, inner, STEP };
 }

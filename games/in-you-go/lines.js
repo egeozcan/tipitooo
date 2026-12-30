@@ -10,11 +10,19 @@ export const LINES = {
   onTop: 'ON top! Too big for Pip!',
   empty: "Pip's tummy stays empty.",
   whoFirst: 'Everybody into Auntie Pom! Who goes first?',
+  allOut: 'Hic! Everybody OUT!',
+  landed: {
+    teapot: 'Pip is IN the teapot!',
+    cactus: 'Pip is IN the cactus!',
+    elephant: 'Pip is IN the elephant!',
+  },
+  onceMore: 'Once more! Who goes first?',
   nest: {
     teapot: 'Pip is in Bo, in the teapot, in Auntie Pom!',
     cactus: 'Pip is in Bo, in the cactus, in Auntie Pom!',
     elephant: 'Pip is in Bo, in the elephant, in Auntie Pom!',
   },
+  nobodyCold: 'Everybody in! Nobody is cold!',
   small: {
     snail: 'The snail is cold! In you go!',
     mouse: 'The mouse is cold! In you go!',

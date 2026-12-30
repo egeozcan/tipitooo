@@ -1,7 +1,8 @@
 // Three rounds: Pip is cold, Bo is cold too, and then the big one: who goes in first?
 import { LINES } from './lines.js';
+import { drop } from './state.js';
 
-export const DOTS = 4;
+export const DOTS = 5;
 
 export function makeRounds(world) {
   const { kit, layout, sound, street, moves, pose, tune, input, day } = world, { dolls } = world;
@@ -38,7 +39,7 @@ export function makeRounds(world) {
     await world.until(allIn);
     begin('scene');
     say(LINES.pipIn);
-    await kit.wait(1500);
+    await world.pause(1000);
     // A flake went in with him.
     kit.sfx('sneeze', { pitch: 1.5, vol: 0.55 });
     await kit.wait(430);
@@ -55,8 +56,9 @@ export function makeRounds(world) {
     let heard = false;
     world.hooks.answered = () => { heard = true; };
     begin('knock');
-    await world.until(() => heard && !world.busy);
+    await world.until(() => heard);
     begin('scene');
+    await world.until(() => !world.busy);
     world.hooks = {};
     await kit.wait(250);
     await kit.cheer();
@@ -74,9 +76,9 @@ export function makeRounds(world) {
     await kit.cheer(LINES.pipInBo);
   }
 
-  async function hiccup() {
+  async function hiccup(dot, burst) {
     const g = dolls.G;
-    kit.progress(2, DOTS);
+    kit.progress(dot, DOTS);
     kit.instruction(LINES.hic, { queue: true });
     begin('knock');
     let popped = false;
@@ -96,17 +98,17 @@ export function makeRounds(world) {
     popped = true;
     calm();
     begin('scene');
-    await burst();
-  }
-
-  // HIC! Bo and Pip fly out, or only Pip. The bang shakes the big guest off the roof, right on top of Pip.
-  async function burst() {
-    const g = dolls.G, b = dolls.B, p = dolls.P;
     world.face(g, { mouth: 'o', eyes: { look: [0, -0.5] } }, 1500);
     sound.hic();
     kit.after(90, sound.hic);
     g.set({ sx: 1, sy: 1 });
     g.squashDown(0.3, 600);
+    await burst(g);
+  }
+
+  // HIC! Bo and Pip fly out, or only Pip. The bang shakes the big guest off the roof, right on top of Pip.
+  async function guestFalls(g) {
+    const b = dolls.B, p = dolls.P;
     const path = [g, b];
     sound.pop(0.7, 1, 60);
     sound.pop(1, 1, 150);
@@ -159,7 +161,7 @@ export function makeRounds(world) {
     p.to({ lift: 58, rot: tall ? -10 : 14, dx: tall ? -6 : 6, back: 0, faceX: 4, faceY: 6 }, 220, 'back');
     world.face(p, { mouth: 'o', eyes: { look: [0, 1] } }, 1350);
     say(LINES.empty, { queue: true });
-    await kit.wait(1250);
+    await world.pause(1100, 700);
     p.to({ lift: 0, rot: 0, dx: 0, faceX: 0, faceY: 0 }, 160, 'in');
     await kit.wait(160);
     p.setTopInFront(false);
@@ -168,8 +170,51 @@ export function makeRounds(world) {
     p.calm = p.leaving = false;
   }
 
-  async function whoGoesFirst() {
-    kit.instruction(LINES.whoFirst, { queue: true });
+  // The second hiccup throws out everybody: a fountain of dolls. When Bo had stayed in the first time, nobody is in the way
+  // now; otherwise Pip lands in the big guest, and somebody has to come out before they all fit.
+  async function fountain(g) {
+    const { T: t, B: b, P: p } = dolls;
+    const all = [p, b, t];
+    say(LINES.allOut);
+    [0.7, 0.85, 1].forEach((f, i) => sound.pop(f, 1, 60 + i * 90));
+    pose.open([g, t, b], p, { ms: 120, stagger: 0, notes: false, side: 1 });
+    g.kick('top', 700, k => ({ lift: Math.sin(Math.PI * k) * 60 }));
+    moves.flakesOut(g);
+    await kit.wait(200);
+    world.inside = {};
+    all.forEach(d => { d.leaving = true; });
+    const high = !day.boStays && (() => ({ x: layout.home('T').x, y: layout.home('T').y - 400 }));
+    const up = async (d, rest, goal) => {
+      d.setLayer(false);
+      d.leave();
+      pose.open([g, ...rest], null, { ms: 100, stagger: 0, notes: false, side: 1 });
+      if (!goal) return moves.flyHome(d);
+      sound.fweee(900, 1.1);
+      sound.cuckoo('P', { octave: 1.12, vol: 0.7 });
+      return moves.fly(d, goal, 1250, { turns: 3, height: 90, face: { mouth: 'open' }, land: false });
+    };
+    const landed = [up(p, [t, b], high)];
+    await kit.wait(170);
+    landed.push(up(b, [t]));
+    await kit.wait(170);
+    landed.push(up(t, []));
+    await kit.wait(260);
+    pose.shut(g, { clack: 0.9, crooked: true });
+    kit.after(500, moves.straighten);
+    if (high) {
+      kit.after(440, () => pose.open([t], null, { notes: false }));
+      await landed[0];
+      const res = drop({}, 'P', 'T');
+      world.inside = res.inside;
+      await moves.goIn(p, res);
+      say(LINES.landed[day.big], { queue: true });
+    } else await Promise.all(landed);
+    all.forEach(d => { d.leaving = false; });
+  }
+
+  async function whoGoesFirst(line, hops) {
+    kit.instruction(line, { queue: true });
+    world.flew = 0;
     world.tuneAllowed = true;
     world.hooks.in = () => tune.check();
     world.phase = 'play';
@@ -179,7 +224,7 @@ export function makeRounds(world) {
     // The whole nest hops round once, all the tops clapping in time.
     const g = dolls.G;
     const nest = ['G', ...world.nest('G')];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < hops; i++) {
       g.jump(46, 400);
       kit.after(200, () => { g.hopTop(44, 210); sound.pop(0.8 + i * 0.12, 0.6); });
       kit.after(400, () => { sound.clack(0.9 + i * 0.06, 0.9); g.squashDown(0.1, 200); });
@@ -188,10 +233,26 @@ export function makeRounds(world) {
       await kit.wait(450);
     }
     tune.stop();
+    if (!world.flew) await somersault(g);
     sound.chord(nest, { muffled: false, vol: 1 });
     await kit.wait(250);
-    kit.cheer(LINES.nest[day.big]); // meanwhile somebody small comes round the corner
-    await kit.wait(200);
+  }
+  // Biggest first, and nobody had to come out again: Auntie Pom, who never leaves her place, turns a somersault.
+  async function somersault(g) {
+    world.face(g, { mouth: 'open', eyes: { happy: true } }, 1500);
+    sound.fweee(600, 0.7, 1);
+    g.jump(120, 700);
+    g.shaded = false;
+    g.set({ spin: 0 }).to({ spin: 360 }, 700, 'inOut');
+    await kit.wait(700);
+    g.set({ spin: 0 });
+    g.shaded = true;
+    g.squashDown(0.22, 600);
+    sound.flump();
+    sound.clack(0.8, 1);
+    const at = layout.home('G');
+    for (const s of [-1, 1]) kit.puff(at.x + s * 150, at.y, { n: 8 });
+    kit.sparkle(at.x, at.y - 300, { color: kit.color.sun.light, n: 18 });
   }
 
   return {
@@ -199,9 +260,15 @@ export function makeRounds(world) {
       kit.progress(0, DOTS);
       await pipIsCold();
       await boIsCold();
-      await hiccup();
-      await whoGoesFirst();
-      kit.progress(3, DOTS);
+      await hiccup(2, guestFalls);
+      await whoGoesFirst(LINES.whoFirst, 2);
+      kit.cheer(LINES.nest[day.big]);
+      await kit.wait(700);
+      await hiccup(3, fountain);
+      await whoGoesFirst(LINES.onceMore, 4);
+      kit.cheer(LINES.nobodyCold); // meanwhile somebody small comes round the corner
+      await kit.wait(200);
+      kit.progress(4, DOTS);
     },
   };
 }

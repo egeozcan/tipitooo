@@ -43,7 +43,7 @@ export function enormous({ color: C, mix, art }, kind) {
   if (kind === 'teapot') return `<path d="M-250-900V-420C-240-250-60-290-62-30L74-10C80-190 170-220 180-420V-900Z" fill="${C.lagoon.shade}"/><path d="M-250-900V-430C-236-262-52-300-48-34L34-22C36-210 116-250 112-430V-900Z" fill="${C.lagoon.base}"/>
     <path d="M-196-470C-180-340-70-310-34-190" fill="none" stroke="${C.lagoon.light}" stroke-width="20" stroke-linecap="round" opacity=".8"/>
     <g transform="translate(8 -16) rotate(8)"><ellipse rx="88" ry="32" fill="${C.lagoon.light}"/><ellipse cy="5" rx="60" ry="18" fill="${mix(C.lagoon.shade, C.ink.base, 0.45)}"/></g>`;
-  if (kind === 'cactus') return `${line('M-60-900V-120Q-60-60 0-60H60Q116-60 116-120V-140', C.leaf.shade, 128)}${line('M-68-900V-126Q-68-68-4-68H56Q108-68 108-124V-144', C.leaf.base, 94)}${line('M-92-900V-150M-40-900V-150', C.leaf.shade, 9)}
+  if (kind === 'cactus') return `${line('M-60-900V-120Q-60-60 0-60H60Q116-60 116-120V-140', C.lime.shade, 128)}${line('M-68-900V-126Q-68-68-4-68H56Q108-68 108-124V-144', C.lime.base, 94)}${line('M-92-900V-150M-40-900V-150', C.lime.shade, 9)}
     ${line('M-80-230l12-20l12 20M-10-46l12-20l12 20M60-52l12-20l12 20', C.lime.light, 9)}<path transform="translate(110 -192)" d="${star(64)}" fill="${C.berry.base}"/><circle cx="110" cy="-192" r="22" fill="${C.sun.base}"/>`;
   // A trunk, and next to it an ear that fans.
   return `<g class="ear"><path d="M-330-900V-420C-390-250-370-50-226-20C-70 4 4-130-12-420V-900Z" fill="${C.stone.shade}"/><path d="M-340-900V-420C-386-250-360-70-232-38C-100-20-26-140-44-420V-900Z" fill="${C.stone.base}"/><path d="M-290-900V-420C-326-262-306-118-222-92C-130-74-84-190-94-420V-900Z" fill="${C.coral.light}"/></g>

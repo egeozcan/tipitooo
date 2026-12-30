@@ -14,7 +14,7 @@ export function makeTune(world) {
       sound.sing(who, { ms: who === 'P' ? 200 : 300, vol: level(), muffled: who !== 'T' });
       if (who === 'T') moves.trick(world.dolls.T, level() * 0.7);
       const g = world.dolls.G.base(), k = notes++ % 5;
-      street.note(g.x + [-150, 170, -60, 120, -190][k], g.y - 500 + [30, 0, -20, 40, 10][k], { T: C.lagoon.shade, B: C.leaf.base, P: C.berry.base }[who], { T: 1.6, B: 1.3, P: 1.05 }[who]);
+      street.note(g.x + [-150, 170, -60, 120, -190][k], g.y - 500 + [30, 0, -20, 40, 10][k], who === 'T' ? world.dolls.T.art.c.shade : who === 'B' ? C.leaf.base : C.berry.base, { T: 1.6, B: 1.3, P: 1.05 }[who]);
     });
   }
   kit.frame((dt, now) => {

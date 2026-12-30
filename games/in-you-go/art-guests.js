@@ -36,16 +36,15 @@ const teapot = (kit, id) => {
 
 const cactus = (kit, id) => {
   const { color: C, art } = kit;
-  const arm = (d, w) => line(d, C.leaf.shade, w) + line(d, C.leaf.base, w * 0.68);
+  const arm = (d, w) => line(d, C.lime.shade, w) + line(d, C.lime.base, w * 0.68);
   return {
-    c: C.leaf, size: 1, w: 246, h: 292, j: -78, jw: 119,
-    limbs: `${line('M-110-104L-128-150', C.leaf.shade, 46)}${line('M-110-106L-130-152', C.leaf.base, 32)}${line('M110-94L128-140', C.leaf.shade, 46)}`,
+    c: C.lime, size: 1, w: 246, h: 292, j: -78, jw: 119,
+    limbs: `${line('M-110-104L-128-150', C.lime.shade, 46)}${line('M-110-106L-130-152', C.lime.base, 32)}${line('M110-94L128-140', C.lime.shade, 46)}`,
     sprung: `${arm('M-104-60H-160V-150', 40)}${arm('M104-60H160V-150', 40)}`,
-    stick: `<g class="trick-l">${line('M-150-180H-206V-290', C.leaf.shade, 48)}${line('M-150-182H-208V-292', C.leaf.base, 34)}</g>
-      <g class="trick-r">${line('M150-180H206V-290', C.leaf.shade, 48)}${line('M150-182H204V-292', C.leaf.base, 34)}</g>`,
-    skin: `${shell(id, 'M-70 0C-112-6-123-50-123-110C-123-210-80-256 0-256C80-256 123-210 123-110C123-50 112-6 70 0Z', C.leaf,
-      `<path d="${[-78, -28, 28, 78].map(x => `M${x}-10V-250`).join('')}" stroke="${C.leaf.shade}" stroke-width="7"/><ellipse cy="-128" rx="86" ry="62" fill="${C.leaf.base}"/>`)}
-      ${line([-90, -40, 40, 90].map((x, i) => `M${x - 8}-${i % 2 ? 48 : 36}l8-12l8 12`).join(''), C.lime.light, 6)}
+    stick: `<g class="trick-l">${line('M-150-180H-206V-290', C.lime.shade, 48)}${line('M-150-182H-208V-292', C.lime.base, 34)}</g>
+      <g class="trick-r">${line('M150-180H206V-290', C.lime.shade, 48)}${line('M150-182H204V-292', C.lime.base, 34)}</g>`,
+    skin: `${shell(id, 'M-70 0C-112-6-123-50-123-110C-123-210-80-256 0-256C80-256 123-210 123-110C123-50 112-6 70 0Z', C.lime,
+      `<path d="${[-78, -28, 28, 78].map(x => `M${x}-10V-250`).join('')}" stroke="${C.lime.shade}" stroke-width="7"/><ellipse cy="-128" rx="86" ry="62" fill="${C.lime.base}"/>`)}
       <path transform="translate(0 -262)" d="${art.starPath(34)}" fill="${C.berry.base}"/><circle cy="-262" r="12" fill="${C.sun.base}"/>`,
     face: o => features(kit, 0, -150, 92, 14, o) + mouthOf(kit, 0, -104, 48, o),
   };
@@ -62,8 +61,9 @@ const elephant = (kit, id) => {
     skin: `${shell(id, 'M-66 0C-110-8-124-58-124-112C-124-212-82-256 0-256C82-256 124-212 124-112C124-58 110-8 66 0Z', C.stone)}
       ${line('M-10-256q-14-24-28-24M4-256q2-28 18-32', C.stone.shade, 9)}`,
     // His mouth is behind the trunk; it shows only when it is wide open.
-    face: o => features(kit, 0, -172, 112, 14, o) + (o.mouth === 'o' ? `<ellipse cx="-22" cy="-94" rx="17" ry="20" fill="${C.ink.shade}"/>` : o.mouth === 'open' ? kit.art.smile(-18, -112, 58, { open: true }) : '')
-      + line('M0-150C0-98 0-88 32-88Q54-90 52-110', C.stone.shade, 36) + line('M-3-152C-3-100 0-92 32-92Q50-94 49-110', C.stone.light, 24),
+    face: o => features(kit, 0, -172, 112, 14, o) + (o.mouth === 'shiver' ? line('M-62-92l10-9l10 9l10-9l10 9', C.ink.base, 7) : o.mouth === 'o' ? `<ellipse cx="-22" cy="-94" rx="17" ry="20" fill="${C.ink.shade}"/>` : o.mouth === 'open' ? kit.art.smile(-18, -112, 58, { open: true }) : '')
+      + line('M0-150C0-98 0-88 32-88Q54-90 52-110', C.stone.shade, 36) + line('M-3-152C-3-100 0-92 32-92Q50-94 49-110', C.stone.light, 24)
+      + (o.cold ? line('M46-97Q50-100 49-110', C.ocean.base, 26) : ''),
   };
 };
 

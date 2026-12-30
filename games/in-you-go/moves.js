@@ -30,6 +30,8 @@ export function makeMoves(world) {
     if (land) d.squashDown(0.14);
     return true;
   }
+  // Where he stands when nobody holds him: at her feet after a first jump, else at his own place.
+  const comeDown = d => fly(d, () => (world.feet?.who === d.who ? layout.feet(world.feet.from) : home(d.who)), 260, { height: 20 });
   const hopHome = (d, ms = 420) => fly(d, () => home(d.who), ms, { height: 50 }).then(ok => { if (ok) sound.crunch(); });
 
   // Everybody has his own way of flying.
@@ -64,7 +66,7 @@ export function makeMoves(world) {
     path.forEach((d, i) => sound.pop(PITCH[d.who], i ? 0.8 : 1, i * 90));
     sound.sing(host.who, { ms: 140, vol: 0.7 });
     if (host.who === 'G') kit.after(60, () => sound.sing('G', { ms: 160, vol: 0.5 }));
-    const rise = pose.open(path, out, { ms: 150, side, stagger: ready ? 0 : 90, notes: !ready });
+    const rise = pose.open(path, out, { ms: 150, side, stagger: ready ? 0 : 90, notes: !ready, perch: out?.perch || 0 });
     host.kick('top', 260, k => ({ lift: Math.sin(Math.PI * k) * 34 }));
     flakesOut(host);
     world.face(host, { mouth: 'open' }, 520);
@@ -246,8 +248,8 @@ export function makeMoves(world) {
       const foot = () => layout.feet(at.from);
       if (tries === 1) {
         kit.sfx('grab', { pitch: PITCH[d.who] });
-        await fly(d, foot, 300, { height: 40, face: { mouth: 'open' } });
-        if (world.held?.doll === d) return;
+        // Somebody picked him up on the way: then he is wherever the child wants him.
+        if (!await fly(d, foot, 300, { height: 40, face: { mouth: 'open' } })) return;
       }
       const path = res.path.map(doll);
       pose.open(path, res.out ? doll(res.out) : null, { stagger: 60 });
@@ -282,6 +284,7 @@ export function makeMoves(world) {
     }
     if (world.feet && (world.feet.who === res.out || b.who === world.feet.who)) goHomeFromFeet();
     world.inside = res.inside;
+    if (res.out) world.flew++;
     if (a.who === 'S') world.phase = 'scene';
     a.leaving = true;
     if (res.out) doll(res.out).leaving = true;
@@ -296,18 +299,27 @@ export function makeMoves(world) {
   }
 
   // While somebody is in the hand: everybody bigger lifts her top, and the one he touches opens all the way.
+  // Whoever stands in the seat leans out to the side he will fly to, or to the other one while the held one covers that.
+  function sideOf(a, h, out) {
+    if (!out || SIZE[a.who].half[0] <= SIZE[out.who].half[0]) return 0;
+    const at = h.base().x, dir = home(out.who).x < at ? -1 : 1, over = (a.mid().x - at) * dir;
+    return over > (out.perch === dir ? 70 : 40) ? -dir : dir;
+  }
   function preview(a, over) {
     if (world.busy || !world.dolls.G || world.phase !== 'play') return;
     for (const h of world.roots()) {
       if (h === a || h.leaving || h.flight) continue;
       const res = a && drop(world.inside, a.who, h.who);
       const want = !a ? '' : h === over ? 'full' : res ? 'peep' : '';
-      if ((h.isOpen || '') === want && h.openFor === (want && a.who)) continue;
+      const out = want === 'full' && res?.out ? doll(res.out) : null;
+      if ((h.isOpen || '') === want && h.openFor === (want && a.who)) {
+        if (out) pose.perchOn(h, out, sideOf(a, h, out));
+        continue;
+      }
       h.openFor = want && a.who;
       if (want === 'full') {
         sound.pop(PITCH[h.who], 0.5);
-        const out = res?.out ? doll(res.out) : null;
-        pose.open(res ? res.path.map(doll) : [h], out, { side: out && home(out.who).x < h.p.x ? 1 : -1 });
+        pose.open(res ? res.path.map(doll) : [h], out, { perch: out ? sideOf(a, h, out) : 0, side: out && home(out.who).x < h.p.x ? 1 : -1 });
         if (out) sound.cuckoo(out.who, { vol: 0.6, delay: 80 + 110 * (res.path.length - 1) });
       } else if (want === 'peep') pose.peep(h);
       else { pose.shut(h, { clack: 0.35 }); }
@@ -315,5 +327,5 @@ export function makeMoves(world) {
   }
   world.refresh = () => { if (world.held) preview(world.held.doll, world.held.over); else if (world.phase === 'play') preview(null); };
 
-  return { fly, hopHome, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut };
+  return { fly, hopHome, comeDown, flyHome, goIn, onTop, knock, trick, tryAlone, commit, preview, straighten, dust, flakesOut };
 }

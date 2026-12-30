@@ -62,6 +62,7 @@ export function makeFinale(world, flyer) {
     giant.liningEl.querySelector('.mark').setAttribute('transform', `translate(${side * 17} ${stage.portrait ? -46 : -44}) scale(${stage.portrait ? 0.17 : 0.15} ${stage.portrait ? 0.136 : 0.12})`);
     if (phase !== 'watch') top(lid);
     else if (giant.held) giant.set({ lift: at.held });
+    else if (giant.looksDown) top(0);
     drag = null;
     camera();
   }
@@ -260,6 +261,7 @@ export function makeFinale(world, flyer) {
   async function lookDown() {
     const { down, face: f } = spot();
     giant.held = false;
+    giant.looksDown = true;
     giant.setTopInFront(true);
     kit.instruction(LINES.notEmpty, { silent: true });
     kit.say(LINES.notEmpty);
@@ -273,7 +275,7 @@ export function makeFinale(world, flyer) {
     tiny.jump(90, 480);
     tiny.wobble(16, 700);
     sound.cuckoo('P', { octave: 1.19 });
-    await kit.wait(450);
+    await kit.wait(250);
   }
   const tricks = makeTricks(world, {
     spot, everybody, look: v => { look = v; }, face: v => { face = v; }, small: v => { small = v; },
@@ -334,7 +336,7 @@ export function makeFinale(world, flyer) {
     async play() {
       await pullBack();
       look = [0, -1];
-      await kit.wait(1000);
+      await world.pause(800, 450);
       await lookDown();
       await tricks[day.trick]();
       face = { mouth: 'smile' };

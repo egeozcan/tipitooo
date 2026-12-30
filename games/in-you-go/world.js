@@ -18,6 +18,8 @@ export function makeWorld(kit, plays) {
     phase: 'scene', // 'scene' | 'play' | 'knock' | 'light' | 'lid' | 'shut': what the child can do now
     warm: false, // the light has fallen on the street
     held: null,
+    lastTouch: 0,
+    flew: 0, // how many had to come out again in this round
     feet: null, // who stands at Auntie Pom's feet after a tap: { who, tries }
     ready: () => true, // may the hand point at something yet?
     hooks: {},
@@ -34,13 +36,18 @@ export function makeWorld(kit, plays) {
     return queue;
   };
   Object.defineProperty(world, 'busy', { get: () => waiting > 0 });
+  // A moment to look at something; a touch cuts it short.
+  world.pause = (ms, least = 350) => {
+    const start = kit.now(), gone = () => kit.now() - start;
+    return world.until(() => gone() >= ms || (gone() >= least && world.lastTouch > start));
+  };
   world.until = test => new Promise(done => { const stop = kit.frame(() => { if (test()) { stop(); done(); } }); });
 
   // --- who is where ---
   world.cast = () => Object.keys(world.dolls);
   world.add = (who, kind, at) => {
     const d = (world.dolls[who] = new Doll(world, who, kind));
-    d.set(at || world.layout.home(who));
+    d.set(at || world.layout.home(who)).step(kit.now());
     world.streetEl.append(d.el);
     return d;
   };
@@ -73,7 +80,7 @@ export function makeWorld(kit, plays) {
       else if (d.who !== 'G' && !d.host && Math.floor(now / 1500 + d.phase) % 4) look = lookAt(d, { x: layout.home('G').x, y: m.y - 40 });
       d.look = look;
       const eyes = { look };
-      d.shivers = world.isCold(d) && d !== held && !d.flight && !d.calm && !d.leaving;
+      d.shivers = world.isCold(d) && d !== held && !d.flight && !d.calm && !d.leaving && d.isOpen !== 'full' && d.isOpen !== 'hat';
       if (d.told && now < d.told.until) d.express(d.told.o.eyes ? d.told.o : { ...d.told.o, eyes });
       else if (world.phase === 'light' && d.who === 'G') d.express({ mouth: 'o', eyes });
       else if (world.phase === 'light' && !d.host && d !== held && !d.flight) d.express({ mouth: 'open', eyes: { look: [look[0], -1] } });

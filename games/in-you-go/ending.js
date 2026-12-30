@@ -2,7 +2,7 @@
 import { LINES } from './lines.js';
 import { drop } from './state.js';
 
-const HURRY = 1200, CREEP = 5000; // quickly round the corner, then slowly up to her
+const HURRY = 900, CREEP = 5000; // quickly round the corner, then slowly up to her
 
 export function makeEnding(world) {
   const { kit, layout, sound, street, moves, pose, input, day } = world, { dolls } = world;
@@ -74,7 +74,7 @@ export function makeEnding(world) {
     for (const d of [G, S, P]) d.told = null;
     const m = layout.mark();
     for (const d of [G, S, P]) world.face(d, { ...gape, eyes: { look: [Math.sign(m.x - d.mid().x) * 0.7, -0.8] } }, 1500);
-    await kit.wait(1000);
+    await world.pause(900);
     sound.skyTok(1.2);
     world.warm = true;
     street.open(560);
@@ -165,8 +165,8 @@ export function makeEnding(world) {
         const up = at.tries === 1 ? 105 : 190;
         world.enqueue(async () => {
           const foot = () => layout.feet(at.from);
-          if (at.tries === 1) await moves.fly(d, foot, 300, { height: 40, face: { mouth: 'open' } });
           if (world.held?.doll === d) return;
+          if (at.tries === 1 && !await moves.fly(d, foot, 300, { height: 40, face: { mouth: 'open' } })) return;
           sound.fweee(180, 0.9 + at.tries * 0.2, 0.7);
           if (await moves.fly(d, foot, 460, { height: up, face: { mouth: 'open', eyes: { look: [0, -1] } } })) sound.squeak(1.2);
           await kit.wait(100);

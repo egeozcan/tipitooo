@@ -18,6 +18,7 @@ const ROUNDS = [
   ['round 2', ['G', 'P', 'B'], { G: 'P' }, 2, 2],
   ['round 3, all out', ['G', 'P', 'B', 'T'], {}, 3, 6],
   ['round 3, Bo stayed in', ['G', 'P', 'B', 'T'], { G: 'B' }, 3, 6],
+  ['round 4, Pip in the big guest', ['G', 'P', 'B', 'T'], { T: 'P' }, 3, 6],
 ];
 for (const [name, cast, start, byHand, byTaps] of ROUNDS) {
   const states = reachable(cast, start);

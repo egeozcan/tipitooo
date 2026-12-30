@@ -98,6 +98,7 @@ export class Doll {
     const at = this.base();
     if (this.host?.guest === this) this.host.guest = null;
     this.host = null;
+    this.perch = 0;
     layer.append(this.el);
     this.set({ x: at.x, y: at.y, depth: 0 });
     return this;

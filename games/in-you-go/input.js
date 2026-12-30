@@ -40,7 +40,7 @@ export function makeInput(world) {
   allowSecond(false);
 
   function grab(d, p) {
-    return { doll: d, start: p, from: null, rest: d.base(), moved: 0, over: null, atRim: false };
+    return { doll: d, start: p, from: null, rest: d.base(), air: !!d.flight, moved: 0, over: null, atRim: false };
   }
   function carry(p) {
     const { held } = action, d = held.doll;
@@ -66,12 +66,14 @@ export function makeInput(world) {
     held.atRim = hits;
     if (action?.held !== held) return; // the rules took him
     const over = world.rules ? null : hostFor(d);
-    if (over !== held.over || !held.shown) { held.over = over; held.shown = true; moves.preview(d, over); }
+    held.over = over;
+    moves.preview(d, over);
   }
 
   kit.pointer({
     down(p) {
       world.touched?.();
+      world.lastTouch = kit.now();
       allowSecond(true);
       action = { start: p };
       if (world.custom) { action.custom = true; return world.custom.down(p); }
@@ -104,9 +106,15 @@ export function makeInput(world) {
       const d = held.doll;
       world.held = null;
       if (held.moved < MOVED) {
-        if (held.up) { d.set(held.rest); d.shaded = true; }
-        if (world.rules) world.rules.tap(d); else { moves.preview(null); moves.tryAlone(d); }
-        return;
+        // The finger slid a little, so he is in the hand already: he always comes down to the ground again.
+        if (world.rules) {
+          if (held.up && held.air) return world.rules.drop(d, null);
+          if (held.up) { d.set(held.rest); d.shaded = true; }
+          return world.rules.tap(d);
+        }
+        if (held.up) moves.comeDown(d);
+        moves.preview(null);
+        return moves.tryAlone(d);
       }
       if (world.feet?.who === d.who) world.feet = null;
       if (world.rules) return world.rules.drop(d, touching(d, [world.dolls.G]));

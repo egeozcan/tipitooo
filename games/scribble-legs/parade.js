@@ -5,14 +5,23 @@ import { SIZE } from './layout.js';
 
 const BEAT = 600; // ms; a hop per beat, three hops to the next one's place
 const HANG = 48;
-const WANTED = 5; // so many new ones of hers join the row
+const WANTED = 4; // so many new ones of hers join the row
+// Every new one brings its own voice to the march: when it sounds, in half beats of two bars.
+const BAND = [
+  [[1, 3, 5, 7], 'E5'],
+  [[0, 3, 6], 'C4'],
+  [[2, 5, 6], 'G4'],
+  [[0, 1, 2, 4, 5, 6], 'C5'],
+];
+const VOICE = { bird: 'pluck', sock: 'flute', flipper: 'bass', spring: 'marimba' };
 const PATIENCE = 16000; // when so long nobody new has come, that was all
 
 export async function parade(w, big) {
   const { kit, oskar, lines, sea } = w;
   const P = () => w.L().parade;
   const row = []; // { a, slot, at }: slot is the place in the row, at glides towards it
-  let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1;
+  let beat = 0, marching = false, last = -1, passes = 0, mine = 0, calm = 0, rested = 0, loud = 1, half = -1;
+  const band = []; // those who play along
   let closing = false, final = null, finish; // the last one of hers that joined ends it, once it has passed
   const over = new Promise(done => { finish = done; });
   const hops = () => { const b = Math.floor(beat), k = beat - b; return { k, pos: (b + (k < 0.2 ? 0 : 1 - (1 - (k - 0.2) / 0.8) ** 2)) / 3 }; };
@@ -65,6 +74,7 @@ export async function parade(w, big) {
       const slot = Math.floor(hops().pos - 2 + 0.75) + 1, r = { a: being, slot, at: slot };
       row.forEach(q => { if (q.slot >= slot) q.slot++; });
       row.push(r);
+      band.push(being);
       closing ||= mine >= WANTED;
       if (closing) final = r;
       kit.after(closing ? 260 : 520, () => {
@@ -101,7 +111,17 @@ export async function parade(w, big) {
   w.use({
     ...answer.ctx,
     top: () => P().free,
-    released() { if (marching) { kit.sfx('drum', { pitch: 0.55, vol: 0.9 }); kit.sfx('thud', { pitch: 0.8, vol: 0.6 }); big.squashV += 5; for (const r of row) r.a.bounce(-4); } },
+    released() {
+      if (!marching) return;
+      // The more there are, the bigger the BOMM.
+      kit.sfx('drum', { pitch: 0.6 - 0.05 * mine, vol: 0.9 });
+      kit.sfx('thud', { pitch: 0.85 - 0.08 * mine, vol: 0.5 + 0.12 * mine });
+      big.squashV += 5 + mine;
+      for (const { a } of row) {
+        a.bounce(-4);
+        if (mine && a.x > 0 && a.x < kit.stage.w) kit.puff(a.x, a.y, { color: kit.color.sand.light, n: 2 + mine });
+      }
+    },
     relay() { Object.assign(big, { x: P().x, y: P().y, scale: P().scale }); oskar.scale = riderSize = P().rider; answer.ctx.relay(); },
   });
   if (w.mine.strokes.some(s => !s.live)) answer.ctx.lifted();
@@ -118,8 +138,8 @@ export async function parade(w, big) {
   oskar.pose('bliss', 260);
   kit.frame(dt => {
     if (!w.drawing) { beat += dt / BEAT; calm += dt; }
-    if (!finish) loud = Math.max(0, loud - dt / 2400); // behind the card they march on tiptoe
-    const free = !oskar.ride && !oskar.busy && !w.drawing && !w.turn.running && !w.mine.strokes.length;
+    if (!finish) w.loud = loud = Math.max(0, loud - dt / 2400); // behind the card they march on tiptoe
+    const free = !oskar.ride && !oskar.busy && !w.drawing && !w.turn.running && (!finish || !w.mine.strokes.length);
     rested = free ? rested + dt : 0;
     if (rested > 750) home();
     const { k, pos } = hops(), b = Math.floor(beat);
@@ -128,7 +148,15 @@ export async function parade(w, big) {
       if (loud) kit.sfx('drum', b % 2 ? { pitch: 0.95, vol: 0.22 * loud } : { pitch: 0.6, vol: 0.55 * loud });
       big.squashV += 1.6;
     }
-    big.stamp = [0, 1].map(i => ((b + i) % 2 === 0 ? Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * 26 : 0));
+    if (Math.floor(beat * 2) !== half) {
+      half = Math.floor(beat * 2);
+      band.forEach((a, i) => {
+        if (!BAND[i]?.[0].includes(half % 8)) return;
+        if (loud) kit.note(BAND[i][1], { type: VOICE[a.data.feet], ms: 130, vol: 0.26 * loud });
+        a.bounce(1.6);
+      });
+    }
+    big.stamp = [0, 1].map(i => ((b + i) % 2 === 0 ? Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * (24 + 5 * mine) : 0));
     big.flap = Math.max(0, Math.sin(beat * Math.PI));
     big.stare = [0.1, 0.8];
     const { view } = kit.stage;
@@ -161,7 +189,15 @@ export async function parade(w, big) {
     if (calm > PATIENCE) closing = true;
     // What is still lying in the sand gets up and passes too.
     const busy = w.drawing || w.turn.running || w.mine.strokes.length;
-    if (finish && closing && (final ? final.passed && final.a.mode === 'march' : !busy)) { finish(); finish = null; }
+    if (finish && closing && (final ? final.passed && final.a.mode === 'march' : !busy)) {
+      finish();
+      finish = null;
+      // What is still being drawn stays a line in the sand.
+      w.turn.stop();
+      answer.forget();
+      w.ctx.lifted = () => w.mine.stir();
+    }
   });
   await over;
+  w.over = true;
 }

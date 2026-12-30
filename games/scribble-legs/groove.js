@@ -1,6 +1,7 @@
 // Lines in wet sand: a light rim, a dark wet floor, and a shiny line of water that runs after the finger.
 import { clamp, dist, lerp, path, r1 } from './geometry.js';
 
+const MOST = 320; // points in one line
 const STILL = 22; // a finger that moved less than this has made a ball
 const LAYERS = ['rim', 'floor', 'inner', 'shine'];
 
@@ -65,9 +66,14 @@ export function makeSand(kit, host, { his = false } = {}) {
         s.ball = false;
         s.wet = 0;
       }
-      if (d < 7) return 0;
+      if (d < (s.step ||= 7)) return 0;
       s.p.push([x, y]);
-      if (s.p.length > 900) s.p = s.p.filter((p, i) => i > 500 || i % 2 === 0);
+      // A very long line keeps every second point from then on.
+      if (s.p.length > MOST) {
+        s.p = s.p.filter((p, i) => i % 2 === 0);
+        s.trail?.forEach(q => { q[1] = Math.ceil(q[1] / 2); });
+        s.step *= 2;
+      }
       return d;
     },
     lift(s) {
@@ -125,7 +131,8 @@ export function makeSand(kit, host, { his = false } = {}) {
           (s.trail ||= []).push([s.rest += dt, s.p.length]);
           while (s.trail.length > 1 && s.trail[1][0] < s.rest - 120) s.trail.shift();
           s.wet = Math.max(0, s.p.length - s.trail[0][1]);
-          show(s);
+          const grown = `${s.p.length} ${s.wet} ${s.step}`;
+          if (grown !== s.grown) { s.grown = grown; show(s); }
         }
       }
       if (!stirring) return;

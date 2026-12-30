@@ -14,7 +14,7 @@ export function makeOskar(w) {
   const now = { ...POSES.sneak };
   let goal = { ...POSES.sneak }, tau = 60;
   let leap = null, walk = null, fall = null, shake = 0, squash = 0, squashV = 0, blink = null, tired = 0;
-  let look = [0, 0], gaze = null;
+  let look = [0, 0], gaze = null, riding = false;
 
   // Whatever he was on his way to: whoever waits for that must not wait for ever.
   function halt() {
@@ -105,10 +105,12 @@ export function makeOskar(w) {
       squashV = -3;
       const most = () => { for (const k of KEYS) if (k !== 'rot') now[k] = lerp(now[k], goal[k], 0.55); };
       if (oskar.ride) { oskar.pose('rideStatue', 45); return most(); }
-      if (n >= 3 && fall === null && oskar.poseName === 'felled') {
-        now.rot = 270;
-        oskar.leap(place || oskar, { ms: 260, h: 60, flip: oskar.flip });
-        kit.sfx('boing', { pitch: 0.7, vol: 0.5 });
+      if (n >= 3) { // stiff as a plank, he only bounces from now on
+        oskar.pose('felled', 45);
+        Object.assign(now, POSES.felled);
+        fall = { down: true };
+        oskar.leap(place || { x: oskar.x, y: oskar.y }, { ms: 260, h: 70, flip: flip ?? oskar.flip }).then(() => { if (fall) { squashV = 6; kit.sfx('thud', { pitch: 1.1, vol: 0.5 }); } });
+        kit.sfx('boing', { pitch: 0.7, vol: 0.6 });
         return;
       }
       if (place) oskar.leap(place, { flip: flip ?? oskar.flip });
@@ -184,6 +186,10 @@ export function makeOskar(w) {
         }
       }
       if (oskar.ride) Object.assign(oskar, oskar.ride());
+      if (riding !== !!oskar.ride) { // a tail hangs down behind him while he sits, clear of the big bird's face
+        riding = !!oskar.ride;
+        rig.slots.tail.setAttribute('transform', riding ? 'rotate(-80 -66 -112) translate(-66 -112) scale(.8) translate(66 112)' : '');
+      }
       const c = 1 - Math.exp(-dt / tau);
       for (const k of KEYS) now[k] += (goal[k] - now[k]) * c;
       for (let left = dt; left > 0; left -= 8) {

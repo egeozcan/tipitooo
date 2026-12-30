@@ -5,7 +5,8 @@ import { layout } from './layout.js';
 let count = 0;
 
 export class Actor {
-  // spec: { w, h, water }: how wide and tall it is, and how far above the feet the water reaches when it swims.
+  // spec: { w, h, water, long }: how wide and tall it is, how far above the feet the water reaches when it swims,
+  // and how long it is there, if that is less than its width.
   constructor(w, host = w.slots.actors) {
     this.w = w;
     this.kit = w.kit;
@@ -43,7 +44,7 @@ export class Actor {
   fit(size) { return Math.min((size * 1.2) / this.spec.w, size / this.spec.h); }
   swimSize() {
     const above = this.spec.h - this.spec.water;
-    return Math.min((this.seat().size * 1.2) / this.spec.w, (this.seat().size * 0.95) / above);
+    return Math.min((this.seat().size * 1.2) / (this.spec.long || this.spec.w), (this.seat().size * 0.95) / above);
   }
 
   // --- journeys --- They go on while a finger is on the glass.
@@ -144,6 +145,7 @@ export class Actor {
       this.squeeze += this.squeezeV * h;
     }
     this.phase += (this.pace * dt) / 1000;
+    this.afloat = clamp((this.afloat || 0) + (this.mode === 'swim' ? dt : -dt) / 260, 0, 1);
     let dy = -this.lift, rot = 0;
     if (this.mode === 'swim') {
       if (this.waterline !== this.seat().y) this.under(true); // the screen was turned
@@ -159,7 +161,7 @@ export class Actor {
       }
       this.y = this.floor();
       this.rim.setAttribute('transform', `translate(${r1(this.x)} ${this.seat().y})`);
-      const rx = this.spec.w * this.scale * 0.46 + 8;
+      const rx = (this.spec.long || this.spec.w) * this.scale * 0.46 + 8;
       if (this.rx !== rx) {
         this.rx = rx;
         this.rim.children[0].setAttribute('rx', r1(rx));

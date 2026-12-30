@@ -1,20 +1,24 @@
 // The big Oskar that everybody draws together: noodles in everybody's colours, lines that overshoot and leave gaps.
 import { TAU, clamp, path, plot, r1, resample, smooth, through } from './geometry.js';
-import { noodleSvg } from './noodle.js';
+import { line, noodleSvg } from './noodle.js';
 import { makeFace } from './face.js';
 import { Leg } from './legs.js';
 
-const ring = (cx, cy, rx, ry, a = 0, k = 0.98) => plot(60, t => [cx + (rx + 5 * Math.sin(t * 17 + a)) * Math.cos(a + t * TAU * k), cy + (ry + 5 * Math.cos(t * 13 + a)) * Math.sin(a + t * TAU * k)]);
+const ring = (cx, cy, rx, ry, a = 0, k = 1, wob = 3) => plot(60, t => [cx + (rx + wob * Math.sin(t * 17 + a)) * Math.cos(a + t * TAU * k), cy + (ry + wob * Math.cos(t * 13 + a)) * Math.sin(a + t * TAU * k)]);
+// The same bird as Oskar: an egg with its tail end up, a round head, one long sickle beak, a paintbrush for a crest.
+const EGG = [-12, -117, 74, 42], HEAD = [62, -190, 36];
 const LINES = {
-  body: plot(80, t => [(60 + 7 * Math.sin(t * 19)) * Math.cos(-1 + t * TAU * 1.13) * (1 + 0.1 * t), -122 + (43 + 5 * Math.cos(t * 23)) * Math.sin(-1 + t * TAU * 1.13) * (1 + 0.12 * t)]),
-  head: plot(60, t => [44 + (31 + 9 * t) * Math.cos(2.4 + t * TAU * 1.16), -188 + (29 + 9 * t) * Math.sin(2.4 + t * TAU * 1.16)]),
-  neck: through([[10, -148], [20, -160], [16, -172], [24, -182]]),
-  throat: through([[52, -130], [44, -142], [54, -152], [50, -164]]),
-  beak: through([[70, -206], [98, -208], [130, -188], [150, -160], [158, -124], [148, -120], [142, -146], [122, -168], [96, -172], [66, -178]]),
-  wing: through([[26, -132], [2, -146], [-30, -146], [-66, -132], [-88, -108], [-58, -112], [-66, -94], [-36, -102], [-30, -88], [2, -100], [26, -118]]),
-  tail: through([[-44, -112], [-72, -110], [-108, -116], [-92, -130], [-66, -134], [-62, -118], [-80, -100]]),
-  crest: [[[30, -216], [20, -234], [2, -240], [-4, -254]], [[42, -220], [36, -238], [46, -250], [38, -272]], [[54, -216], [62, -232], [78, -234], [86, -250]]].map(p => through(p)),
+  body: ring(EGG[0], EGG[1], EGG[2], EGG[3], -0.35, 1.1),
+  neck: through([[34, -128], [44, -146], [54, -164], [60, -184]]),
+  head: ring(HEAD[0], HEAD[1], HEAD[2], HEAD[2], 2.6, 1.12, 2),
+  wing: through([[22, -134], [-8, -143], [-44, -138], [-78, -120], [-104, -92], [-74, -98], [-82, -84], [-50, -90], [-44, -80], [-8, -88], [22, -110]]),
+  tail: through([[-70, -124], [-96, -136], [-128, -140], [-108, -124], [-124, -116], [-96, -110], [-74, -108]]),
+  crest: [[[50, -222], [44, -234], [40, -248]], [[62, -224], [62, -238], [62, -252]], [[74, -222], [80, -234], [84, -248]]],
 };
+const BEAK = 'M88-212C130-218 168-196 190-140C191-133 184-131 180-137C160-168 130-184 88-180Z';
+const BEAK_LIT = 'M88-212C128-218 162-198 183-152C158-184 124-196 88-192Z';
+const BRUSH = 'M30-238C28-256 32-264 40-279C46-272 50-270 55-284C62-291 66-288 71-277C80-284 88-280 92-272C98-258 96-248 94-238C76-230 48-230 30-238Z';
+const BRUSH_LIT = 'M36-243C35-256 38-262 43-270';
 export const PARTS = ['body', 'tail', 'wing', 'head', 'beak', 'crest'];
 const UNDER = 73; // the underside of the belly in the numbers above
 
@@ -28,24 +32,26 @@ export class BigBird {
     this.big = true;
     this.scale = w.L().big.scale; // everything inside is drawn at 1
     const q = ps => ps.map(p => [p[0], p[1] + UNDER]);
-    const wide = 25;
+    const wide = 18;
     const draw = (ps, name, ww = wide) => noodleSvg(smooth(resample(q(ps), 5.5), 1), C[name], ww);
     const fill = (ps, c) => `<path d="${path(q(ps))}Z" fill="${c}"/>`;
+    const flat = (d, c, more = '') => `<path transform="translate(0 ${UNDER})" d="${d}" fill="${c}"${more}/>`;
+    const egg = ring(...EGG, 0, 1), round = ring(...HEAD, HEAD[2], 0, 1, 2);
     const part = {
-      tail: draw(LINES.tail, colours.tail),
-      crest: LINES.crest.map(c => draw(c, 'tangerine', wide * 1.05)).join(''),
-      body: fill(ring(-2, -122, 58, 42, -1, 1), '#fff') + draw(LINES.neck, colours.body) + draw(LINES.throat, colours.body) + draw(LINES.body, colours.body),
-      beak: fill(LINES.beak, C.tangerine.base) + draw(LINES.beak, 'tangerine'),
-      head: fill(ring(44, -188, 32, 30, 0, 1), '#fff') + draw(LINES.head, colours.head),
-      wing: fill(LINES.wing, C[colours.wing].light) + draw(LINES.wing, colours.wing, wide * 0.88),
+      tail: fill(LINES.tail, C[colours.tail].light) + draw(LINES.tail, colours.tail),
+      crest: flat(BRUSH, C.tangerine.shade) + `<g transform="translate(-3 -3)">${flat(BRUSH, C.tangerine.base)}</g>` + line(BRUSH_LIT, C.tangerine.light, 6, ` transform="translate(0 ${UNDER})"`) + LINES.crest.map(c => draw(c, colours.tail, 22)).join(''),
+      body: draw(LINES.neck, colours.body, 58) + fill(egg, '#fff') + draw(LINES.body, colours.body) + line(path(q(LINES.neck)), '#ffffff', 34),
+      beak: flat(BEAK, C.tangerine.shade) + flat(BEAK_LIT, C.tangerine.base) + line('M100-204Q136-202 160-176', C.tangerine.light, 6, ` transform="translate(0 ${UNDER})" opacity=".8"`),
+      head: fill(round, '#fff') + draw(LINES.head, colours.head, 14) + `<ellipse cx="${HEAD[0] - 12}" cy="${HEAD[1] + UNDER + 18}" rx="11" ry="7" fill="${C.coral.base}" opacity=".45"/>`,
+      wing: fill(LINES.wing, C[colours.wing].light) + draw(LINES.wing, colours.wing),
     };
     w.slots.actors.insertAdjacentHTML('beforeend', `<g><ellipse class="shade" ry="16" fill="${C.ink.base}" opacity=".15"/><g class="legs"></g><g class="top">${['tail', 'crest', 'body', 'beak', 'head', 'wing'].map(p => `<g class="p-${p}" transform="scale(0)">${part[p]}</g>`).join('')}</g></g>`);
     this.el = w.slots.actors.lastElementChild;
     this.shade = this.el.firstElementChild;
     this.legHost = this.el.querySelector('.legs');
     this.top = this.el.querySelector('.top');
-    this.face = makeFace(kit, this.el.querySelector('.p-head'), { r: 15.5, mouth: 'none' });
-    this.face.el.setAttribute('transform', `translate(47 ${UNDER - 190})`);
+    this.face = makeFace(kit, this.el.querySelector('.p-head'), { kind: 'one', r: 15, mouth: 'none' });
+    this.face.el.setAttribute('transform', `translate(${HEAD[0] + 5} ${UNDER + HEAD[1] - 3})`);
     this.wingEl = this.el.querySelector('.p-wing');
     Object.assign(this, { x: 0, y: 0, legs: [], tilt: 0, squash: 0, squashV: 0, stamp: [0, 0], stare: [-0.5, 0.5], complete: false, flap: 0 });
     w.things.add(this);
@@ -59,7 +65,7 @@ export class BigBird {
 
   async show(name) {
     const g = this.el.querySelector(`.p-${name}`);
-    const at = { body: [0, -122], tail: [-70, -115], wing: [-30, -120], head: [44, -188], beak: [70, -190], crest: [42, -220] }[name].map((v, i) => v + (i ? UNDER : 0));
+    const at = { body: [0, -122], tail: [-80, -116], wing: [-30, -120], head: [62, -190], beak: [90, -196], crest: [62, -222] }[name].map((v, i) => v + (i ? UNDER : 0));
     await this.kit.tween(300, k => g.setAttribute('transform', `translate(${r1(at[0])} ${r1(at[1])}) scale(${k.toFixed(3)}) translate(${r1(-at[0])} ${r1(-at[1])})`), 'back');
   }
 

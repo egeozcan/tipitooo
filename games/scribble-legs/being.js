@@ -1,6 +1,6 @@
 // One scribble that got up: the child's own line as a fat noodle, with the eyes and feet Oskar gave it.
 import { Actor } from './actor.js';
-import { clamp, r1 } from './geometry.js';
+import { TAU, clamp, lerp, r1 } from './geometry.js';
 import { makeNoodle } from './noodle.js';
 import { makeFace } from './face.js';
 import { footSvg, shank } from './feet.js';
@@ -41,7 +41,11 @@ export class Being extends Actor {
       return { x, y, out, i, line: el.firstElementChild, foot: el.lastElementChild };
     });
     this.rise = 1; // 0: flat on the sand, 1: standing on its legs
-    this.spec = { w: data.box.w + 40, h: data.box.h + data.legs + 10, water: data.legs + data.box.h * 0.13 };
+    // A flat one swims like a sea serpent: pushed together, in humps, with its head on the highest.
+    const flat = (this.flat = clamp((data.box.w / data.box.h - 2.2) / 1.2, 0, 1)), up = this.humps = 74 * flat;
+    const eyes = data.dots.length ? Math.min(...data.dots.map(d => -d[1] - d[2])) : -this.faceAt[1] - r * 1.45;
+    const long = data.box.w * (1 - 0.42 * flat) + 40, h = data.box.h + data.legs + 10 + up;
+    this.spec = { w: data.box.w + 40, h: h - up, long, water: Math.min(data.legs + data.box.h * lerp(0.13, 0.3, flat), eyes + up - 32) };
     this.beat = 0;
     this.lag = 0;
     this.lagV = 0;
@@ -50,7 +54,7 @@ export class Being extends Actor {
   gait() { return { ms: 2300, bow: 60, ...STEP[this.data.feet] }; }
 
   sound(i) {
-    const { kit } = this, f = this.data.feet, vol = this.mode === 'march' ? 0.35 : 0.5;
+    const { kit } = this, f = this.data.feet, vol = (this.mode === 'march' ? 0.35 : 0.5) * (this.w.loud ?? 1);
     if (f === 'bird') kit.sfx('click', { pitch: 0.5 + (i % 3) * 0.12, vol: vol * 1.1 });
     else if (f === 'sock') kit.note(i % 2 ? 233 : 311, { type: 'flute', ms: 230, vol: vol * 0.7 });
     else if (f === 'flipper') { kit.sfx('thud', { pitch: 1.7, vol: vol * 0.7 }); kit.sfx('splash', { pitch: 2, vol: vol * 0.25 }); }
@@ -77,9 +81,12 @@ export class Being extends Actor {
     this.lag += this.lagV * Math.min(dt, 40) / 1000;
     const wave = f === 'bird' ? 13 * amount : 0, H = data.box.h || 1;
     const breath = walking ? 0 : Math.sin(idle * 2.6 + this.x) * 0.012;
-    const bent = wave > 0 || Math.abs(this.lag) > 1.2;
-    const bend = p => [p[0] + this.lag * (Math.max(0, -p[1] - data.legs) / H) ** 2, p[1] + (wave ? wave * Math.sin(turn * 2 - p[0] / 60) : 0)];
-    if (bent || this.wasBent) {
+    const sea = this.flat * this.afloat, swell = sea * this.humps * 0.5, top = data.head[0];
+    const bent = wave > 0 || sea > 0 || Math.abs(this.lag) > 1.2;
+    const bend = p => [p[0] * (1 - 0.42 * sea) + this.lag * (Math.max(0, -p[1] - data.legs) / H) ** 2, p[1] + (wave ? wave * Math.sin(turn * 2 - p[0] / 60) : 0) - (swell ? swell * (1 + Math.cos(((p[0] - top) * TAU) / 230)) : 0)];
+    const still = this.afloat === 1 && this.wasAfloat;
+    this.wasAfloat = this.afloat === 1;
+    if ((bent || this.wasBent) && !still) {
       this.noodles.forEach(n => n.n.bend(n.p.map(bend)));
       this.wasBent = bent;
     }
@@ -97,7 +104,7 @@ export class Being extends Actor {
       if (f === 'spring') up = hop;
       if (air) { dx = l.i % 2 ? 18 : -14; up = l.i % 2 ? 26 : 0; }
       const p = bend([l.x, l.y]), hx = p[0] - (p[1] - mid) * sway, hy = p[1] + dy - hop + (p[0]) * sway;
-      const fx = l.x + l.out * 26 * this.rise + dx, fy = -up + (1 - this.rise) * 6;
+      const fx = l.x * (1 - 0.42 * sea) + l.out * 26 * this.rise + dx, fy = -up + (1 - this.rise) * 6;
       const far = Math.min(fy, hy + data.legs * 1.6 + (data.kind === 'long' ? 400 : 200));
       l.line.setAttribute('d', shank(f, hx, hy, fx, far));
       l.foot.setAttribute('transform', `translate(${r1(fx)} ${r1(far)}) rotate(${f === 'flipper' && up > 4 ? -18 * this.dir : 0}) scale(${this.dir * clamp(this.rise * 1.2, 0.2, 1)} ${clamp(this.rise * 1.2, 0.2, 1)})`);

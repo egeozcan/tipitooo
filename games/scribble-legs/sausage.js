@@ -1,6 +1,6 @@
 // The sausage that Oskar drew with its legs on top. It cannot walk until a child gives it legs underneath.
 import { Actor } from './actor.js';
-import { clamp, plot, r1 } from './geometry.js';
+import { clamp, lerp, plot, r1 } from './geometry.js';
 import { line, makeNoodle } from './noodle.js';
 import { makeFace } from './face.js';
 import { Leg, freeHip, stance } from './legs.js';
@@ -41,7 +41,7 @@ export class Sausage extends Actor {
   }
   measure() {
     const high = Math.max(0, ...this.legs.map(l => l.len));
-    this.spec = { w: this.len + (this.ends ? 150 : 30), h: high + FAT + (this.ends ? 60 : 130), water: high + 22 };
+    this.spec = { w: this.len + (this.ends ? 150 : 30), h: high + FAT + (this.ends ? 60 : 130), water: high + 12, long: this.len + 40 };
   }
   spine() {
     const { len, a, b } = this;
@@ -78,14 +78,15 @@ export class Sausage extends Actor {
     this.glad = Math.max(0, (this.glad || 0) - dt);
     // Alone on its belly it pushes: up goes the front end, and flump.
     const push = (t * 0.55) % 1;
-    const want = this.pushes ? (push < 0.55 ? Math.sin((push / 0.55) * Math.PI / 2) ** 0.7 : Math.max(0, 1 - (push - 0.55) * 14)) : 0.12;
+    const want = this.mode === 'swim' ? 0.95 : this.pushes ? (push < 0.55 ? Math.sin((push / 0.55) * Math.PI / 2) ** 0.7 : Math.max(0, 1 - (push - 0.55) * 14)) : 0.12;
     this.front += (want - this.front) * (1 - Math.exp(-dt / (this.pushes ? 40 : 90)));
     if (this.pushes && !this.w.drawing && push > 0.62 && this.pushed < 0.62) this.kit.sfx('thud', { pitch: 1.5, vol: 0.35 });
     this.pushed = push;
     this.legs.forEach(l => l.tick(dt));
     const s = stance(this.legs), sway = this.legs.length === 1 && !going ? Math.sin(t * 2.4) * 0.09 : 0;
     this.a = s.a + (going ? Math.abs(Math.sin(this.phase * Math.PI * 2)) * 8 : 0);
-    this.b = s.b + sway;
+    this.b = (s.b + sway) * (1 - this.afloat); // level in the water, with its head up
+    this.a = lerp(this.a, Math.max(0, ...this.legs.map(l => l.now)), this.afloat);
     const mood = this.legs.length ? (this.glad > 0 || going ? 'open' : 'smile') : 'sad';
     this.face.set({ mouth: this.mode === 'swim' ? 'smile' : mood });
     const ps = this.spine();
@@ -116,7 +117,7 @@ export class Sausage extends Actor {
     }
     if (going) {
       const beat = Math.floor(this.phase * 2);
-      if (beat !== this.beat) { this.beat = beat; if (this.mode === 'walk') this.kit.note(beat % 2 ? 196 : 262, { type: 'marimba', ms: 90, vol: 0.4 }); }
+      if (beat !== this.beat) { this.beat = beat; if (this.mode === 'walk' && !this.w.over) this.kit.note(beat % 2 ? 196 : 262, { type: 'marimba', ms: 90, vol: 0.4 }); }
     }
     this.shade.setAttribute('cy', r1(4 + this.lift / this.scale));
     this.shade.setAttribute('rx', r1(this.len * 0.54 * clamp(1 - (this.a + this.lift) / 700, 0.6, 1)));

@@ -26,7 +26,7 @@ A wading bird who takes art terribly seriously, and cannot wait.
 | **statue** | finger on | shoots up tall on one leg, both wings flung wide, crest in three spikes, a huge eye on your finger (still 2) |
 | **beak down** | his go | bent double, *tiktiktik* |
 | **"may I?"** | the look in his go | beak still down, head tilted up to you, one slow blink, trembling |
-| **ta-daa** | "done!" | one wing swept out behind him, beak towards the new creature, looking at you (still 4). He stands so far off that the beak touches nobody; where there is no room he throws his head back |
+| **ta-daa** | "done!" | one wing swept out behind him, beak towards the new creature, looking at you (still 4). He stands so far off that the beak touches nobody and the wing stays on the screen. On a narrow beach he lands behind the creature, above its head, beak up; where there is no room at all he throws his head back |
 | **on his seat** | finger on, while he rides the big bird | both legs shoot straight out, wings wide, crest in spikes (still 10) |
 
 Low and long against tall and wide: the two main shapes differ in solid black, from the corner of an eye, with the sound off.
@@ -34,11 +34,13 @@ Low and long against tall and wide: the two main shapes differ in solid black, f
 **The more often you catch him, the sillier the statue.** Every catch in the same drawing gives the next one:
 1. **tall** on one leg, wings wide (still 2)
 2. **on his head,** legs in the air (still 3)
-3. **felled like a tree:** he tips over, slowly, stiff as a board, *eeeeee... PLUMP*, and lies there with his legs straight out, one huge eye on your finger (still 3b). Caught again, he bounces like a plank, *boing*, and stays lying.
+3. **felled like a tree:** he tips over, slowly, stiff as a board, *eeeeee... PLUMP*, and lies there with his legs straight out, one huge eye on your finger (still 3b). From the fourth catch on he lies there at once, stiff as a plank, and bounces, *boing*.
 
 With the next drawing it begins at the top again. So stopping and starting is a game of its own, and the children who never stop scribbling get the best of it.
 
 **He hates wet feet.** Between rounds a thin ripple licks up the sand (1.6 s). He pulls up one foot, then the other, then tries both at once, *plump*. The finale answers this.
+
+**As a tail, the stolen hair hangs down behind him while he rides,** so that it never covers the big bird's face.
 
 ## 3. The toy
 ### The groove (build this first; it must be fun with nothing else)
@@ -63,7 +65,7 @@ With the next drawing it begins at the top again. So stopping and starting is a 
 | 3300 | ***plop***: it comes up as a fat shiny noodle, overshoots by 12 %, sand rains off. It sneezes one puff of sand. Ta-daa! |
 | from 3600 | it walks, in its own way, in a small curve past the child and into the sea, splash, to its place. The sand is free again from the plop on |
 
-- **Everything drawn before the *plop* is one creature.** A touch at any moment before it makes him a statue, and the clock starts again at 0. Eyes and feet he has already put on hop to where they now fit best. So a child who looks up for three seconds between two lines keeps her drawing, and one who cannot wait sees it open its eyes after a second and a half.
+- **Everything drawn before the *plop* is one creature.** A touch at any moment before it makes him a statue, and the clock starts again at 0. Eyes and feet he has already put on hop to where they now fit best, pieces that have slid together stay together, and until pieces slide, eyes and feet sit on the piece that carries them, wherever it lies. So a child who looks up for three seconds between two lines keeps her drawing, and one who cannot wait sees it open its eyes after a second and a half.
 - **A touch that draws nothing** (sea, sky) makes him a statue too, but his clock goes on from where it was.
 - **A drawing is full with nine lines** (a whole person has nine). Then there is nothing left to ask: he goes straight to work, eyes, feet, *plop*, 1100 ms, and gets on with it in every gap you leave him, without starting over. So scribblers and mashers get their creature too.
 
@@ -106,7 +108,7 @@ Wet golden sand. Oskar crouches in the middle. **He draws a short, wavy orange l
 ### Rounds 2 and 3: Oskar begins, you finish (order shuffled)
 Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsense. **Every line is on the guest the moment you lift your finger, *plop*.** The guest never moves away: draw on his head, on his belly or right across his face, he holds still and giggles. He tries the new thing out at once and is delighted. Meanwhile Oskar comes sneaking, on the same clock, and you can freeze him as always.
 
-**The sausage** (about 30 s). Oskar draws a fat red sausage with eyes, thinks hard, and **draws the legs on top.** *Plop.* It lies flat on its belly. Two legs in big yellow wellies, soles to the sky, run like mad on its back, *tapatapatapa*, and it does not move one bit. It pushes its front end up, *flump*. **Oskar's try:** he scratches one orange leg with a foot into the sand, right under the belly, *krrk* (still 5). The sausage looks down at it, hopeful. The wet sand closes over it. **"Silly legs! Draw him new ones!"**
+**The sausage** (about 30 s). Oskar draws a fat red sausage with eyes, thinks hard, and **draws the legs on top.** *Plop.* It lies flat on its belly. Two legs in big yellow wellies, soles to the sky, run like mad on its back, *tapatapatapa*, and it does not move one bit. It pushes its front end up, *flump*. **Oskar's try:** he scratches one orange leg with a foot into the sand, under the tail end of the belly, *krrk*, always from the tail side, so that the face stays free (still 5). The sausage looks down at it, hopeful. The wet sand closes over it. **"Silly legs! Draw him new ones!"**
 - **Every line is a leg,** and it stands under the belly where she drew it. The line springs straight like a rubber band, *boing*, with its waves still in it, and lifts him: **the longer the line, the longer the leg.** A ball is a fat stump. Two of different length: he stands crooked and is proud of it. One: he sways on it like a pogo stick.
 - **Oskar's go:** his beak touches, he and the sausage look at the legs and then at you: "may I?" Then every leg gets an orange foot, *tik tik*, ta-daa, and off the sausage goes into the sea. **His walk is your legs':** one hops, stumps waddle, wavy ones wobble like jelly, straight ones strut. Nobody says how many are right. The wellies go on running, all the way out to sea.
 
@@ -117,16 +119,16 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
 - **Oskar wears your drawing until the end of the game,** with his orange crest sticking out of it. No hairdo is wider than 190 or higher than 150 in his own measure.
 
 ## 5. Finale (about 50 s): dry feet, then the parade
-1. **One bird from everybody (2 s).** All swimmers dash out of the sea into one spot, a cloud of flying sand, and in it line after line appears, each in the colour of one of them: a lopsided body, a wing with a wobbly edge, a round head, a sickle beak. "Look! They're all drawing!" ***Plop:* it is a big Oskar,** nearly twice his size, without legs. The others run back into the sea to watch.
+1. **One bird from everybody (2 s).** All swimmers dash out of the sea into one spot, a cloud of flying sand, and in it line after line appears, each in the colour of one of them: a lopsided egg, a wing with a wobbly edge, a round white head with one big eye, one long sickle beak, a paintbrush crest. "Look! They're all drawing!" ***Plop:* it is a big Oskar,** nearly twice his size, without legs. The others run back into the sea to watch.
 2. **The wave.** Oskar hops onto its back like a hen on her egg and lets his long legs dangle. A wave rolls in from the right, low and round, *shhhhlup*, over his feet. *Pip!* One foot up, the other, both at once, *plump* (still 8). **"Wet feet! Draw the big bird some legs!"** This is the asking here, and the wave comes again every 5 s.
 3. **Your go: how long?** Lines are legs exactly as on the sausage, *boing*, and the big one rises with Oskar on his back. The wave comes at once to try them out, always the same wave, always the same height:
    - **Legs too short:** his toes are still in the water. *Pip!*, he looks at his feet, at the wave, at you. "Still wet! Make them longer!"
    - **Legs long enough:** the wave rolls through underneath (still 9). Oskar stretches one toe towards it: he cannot reach it. He settles down, fluffs himself up and is the happiest hen in the world. "Oskar's feet are dry!"
    - The big one has two legs, like Oskar. The first two lines are those. Every further one clicks in visibly **under the shorter leg**, *klick*. He stands on the longer one. So one line as long as a hand does it alone, and three little balls do it too.
 4. **The parade: the core game with everybody in it.** The big one stamps on the spot at the water's edge on **the legs you gave him**, *bomm, bomm*, and that is the beat. In front of him the others hop past in a row from left to right, and whoever is just passing him makes his own sound, *flap flap!* "Everybody march! Draw some more!"
-5. **And now draw: the whole beach is a statue!** (still 10) Finger on the sand, and everybody **hangs in the air**, stretched long and thin, eyes huge and all of them on your finger, their shadows far below. Oskar's legs shoot straight out, his hair stands off his head. *Eeeeee.* Lift, and they all come down, *BOMM*. Oskar flutters down to the sand and sneaks up on what you drew, on the same clock as always; it gets up, runs into the row and is the next to pass, every time. He flutters back to his dry seat.
+5. **And now draw: the whole beach is a statue!** (still 10) Finger on the sand, and everybody **hangs in the air**, stretched long and thin, eyes huge and all of them on your finger, their shadows far below. Oskar's legs shoot straight out, his hair stands off his head. *Eeeeee.* Lift, and they all come down, *BOMM*. Oskar flutters down to the sand and sneaks up on what you drew, on the same clock as always; it gets up, runs into the row and is the next to pass, every time. **Every new one brings its own voice to the march** (birds pluck, socks flute, flippers bass, springs marimba, each its own pattern of two bars, and it bounces when it plays), the big feet stamp higher and the BOMM grows, with more sand flying: the parade the child hears is the one she has drawn. He flutters back to his dry seat.
 
-**The end is sure to come:** when **five of yours** have joined and the fifth has passed the big one, or when nobody new has come for 16 s (time with a finger on the glass does not count); a drawing that is in the sand just then still gets up and passes too. Then `kit.win()`. Until then the row goes round and round. Behind the card the march goes on, and its drum fades out.
+**The end is sure to come:** when **four of yours** have joined and the fourth has passed the big one, or when nobody new has come for 16 s (time with a finger on the glass does not count); a drawing that is in the sand just then still gets up and passes too. Then `kit.win()`. Until then the row goes round and round. Behind the card the march goes on and fades out; a line begun too late stays a line in the sand.
 
 ## 6. Layout (stage units)
 
@@ -136,23 +138,23 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
 | where he crouches on the empty sand, feet (crouching he is 200 tall) | (600, 600) | (400, 800) |
 | his squiggle: x from, to; centre y | 560, 750; 674 | 360, 550; 874 |
 | field where creatures stand up, eyes to feet | x 60 to 1140, y 330 to 770 | x 40 to 760, y 760 to 1165 |
-| sausage: length with its round ends; thickness; x; belly on the ground at | 492; 92; 430; 560 | 382; 92; 262; 930 |
-| the leg Oskar scratches: x; from, to; its foot points left | 500; 594, 735 | 300; 964, 1095 |
-| Oskar beside the sausage, feet: first place; second place | (744, 739); (1000, 739) | (544, 1099); (640, 800) |
-| Oskar showing off the sausage (ta-daa), and out of the hint hand's way | (912, 735) | (672, 1099) |
+| sausage: length with its round ends; thickness; x; belly on the ground at | 492; 92; 500; 560 | 382; 92; 470; 930 |
+| the leg Oskar scratches: x; from, to; its foot points right | 400; 594, 735 | 380; 964, 1095 |
+| Oskar beside the sausage, feet: first place; second place | (190, 745); (1000, 739) | (180, 1120); (640, 800) |
+| Oskar showing off the sausage (ta-daa), and out of the hint hand's way | (990, 739) | (160, 1150) |
 | Baldy: centre, 270 wide with ears; crown; ground | (700, 570); 405; 745 | (500, 900); 735; 1080 |
 | Oskar planting a hair on the crown, feet | (504, 508) | (304, 838) |
 | Oskar beside Baldy, feet: first place, also with your hair; second place | (350, 715); (1010, 715) | (170, 1050); (170, 700) |
 | the fallen hairs | (872, 747) (1000, 749) (1100, 740) | (672, 1082) (672, 1130) (560, 1140) |
-| the big Oskar: scale; x; ground; underside | 1.5; 630; 590; 590 less legs | 1.8; 470; 960; 960 less legs |
-| small Oskar's seat on its tail end, above the underside; x | 105; 516 | 126; 333 |
+| the big Oskar: scale; x; ground; underside | 1.5; 630; 590; 590 less legs | 1.7; 440; 960; 960 less legs |
+| small Oskar's seat on its tail end, above the underside; x | 105; 484 | 126; 282 |
 | the wave: length; highest crest above the ground | 750; 118 | 750; 138 |
-| parade: big Oskar's x; feet; his legs, bent to at most; scale | 600; 420; 100; 1.25 | 400; 470; 160; 1.8 |
-| small Oskar's size there, on his seat and on the sand | 0.9 | 1.25 |
+| parade: big Oskar's x; feet; his legs, bent to at most; scale | 600; 420; 100; 1.25 | 400; 490; 130; 1.5 |
+| small Oskar's size there, on his seat and on the sand | 0.9 | 1 |
 | marchers: feet y; distance; size; frozen, above the ground | 505; 235; 165; 48 | 610; 262; 190; 48 |
 | free sand in the parade, y | 530 to 770 | 640 to 1165 |
 
-**In the sea:** six places, filled in the order of arrival; a swimmer is cut off at the water line, with a white rim and a pale ring.
+**In the sea:** six places, filled in the order of arrival; a swimmer is cut off at the water line, with a white rim and a pale ring. The water always stays below the eyes. **Flat ones swim like sea serpents:** pushed together, in humps, the head on the highest. The sausage swims level with its head up.
 
 | | x | water line | size |
 |---|---|---|---|
@@ -174,9 +176,9 @@ Now it is Oskar who draws, *plop*, and he is very proud of it, and it is nonsens
 | state | returns |
 |---|---|
 | round 1, empty sand and nobody getting up | `{ path }`: wave, then loops, 380 wide, round (600, 690) / (400, 960) |
-| sausage, asking, no line of yours yet | `{ path }`: slightly wavy, down from under the belly: (500, 565) to (510, 700) / (300, 935) to (310, 1070) |
+| sausage, asking, no line of yours yet | `{ path }`: slightly wavy, down from under the belly: (560, 565) to (570, 700) / (500, 935) to (510, 1070) |
 | Baldy, asking (before the first hair, and again when Oskar has taken it) | `{ path }`: 200 wide, loopy, centred 55 above the crown: (700, 350) / (500, 680) |
-| big Oskar, feet still wet, no wave testing new legs | `{ path }`: straight down from under his belly: (640, 595) to (640, 770) / (470, 965) to (470, 1140) |
+| big Oskar, feet still wet, no wave testing new legs | `{ path }`: straight down from under his belly: (640, 595) to (640, 770) / (450, 965) to (450, 1140) |
 | parade, while more may join | `{ path }`: a wave 260 wide round (560, 680) / (400, 950) |
 | Oskar sneaking or at work, getting up, trying out, the wave testing new legs, ripple, guests arriving, the cloud of sand, the end of the row | `null`; something always moves, and drawing works |
 
@@ -213,14 +215,14 @@ All paths lie in the safe box less 20. **No touch:** the hint hand after about 7
 - Which guest comes first; who gives which part of the big Oskar, and so his colours; eyes and colours of the creatures.
 
 ## 10. Look and sound
-- **Quiet beach, loud creatures.** Pale sky, `lagoon.light` sea mixed with white, a dry strip, wet sand from `sand.base` towards `sand.shade`. No shells, stones or crabs, nothing that could be taken for a drawing. No arrows, stars or other signs: wishes are acted.
+- **Quiet beach, loud creatures.** Pale sky, on the horizon a pale island with two palms and a small sail, `lagoon.light` sea mixed with white, a dry strip, wet sand from `sand.base` towards `sand.shade`. No shells, stones or crabs, nothing that could be taken for a drawing. No arrows, stars or other signs: wishes are acted.
 - **Colours:** the child's are berry, grape, lagoon, leaf, one per drawing from a shuffled bag. Oskar's lines in the sand are tangerine mixed with 30 % `sand.shade`; what he drew comes up in its own colour: the sausage coral, Baldy lime with cocoa hairs 13 thick. Legs Oskar puts on are orange, flippers lime, socks white and coral, wellies sun. White eyes, so every creature looks back at you from arm's length.
 - **Oskar's wings are wings in every pose,** three rounded feather tips, never hands.
-- **The big Oskar:** noodles 45 thick, no two neighbouring parts the same colour, lines that overshoot and leave gaps, white in body and head, one wing filled with its light tone. He looks to the right, small Oskar on his tail end to the left, so both faces are free. His legs have a colour that nothing else on him has.
+- **The big Oskar:** noodles 27 thick, no two neighbouring parts the same colour, lines that overshoot and leave gaps, white in body and head, one wing filled with its light tone. He has Oskar's own shape, only drawn by many: egg, tapering beak, brush. He looks to the right, small Oskar on his tail end to the left, so both faces are free. His legs have a colour that nothing else on him has.
 - **The wave** is a see-through sheet (`lagoon`, 78 %) with a fat white rim, in front of the big one's legs but **behind small Oskar's**, with a white ring and drops where his foot is in the water. The ripple is a flat `lagoon.light` sheet with a white rim.
 - One soft shadow per creature on its ground line; who is off the ground has air above it.
-- **Sounds:** groove squeak (`kit.steady` sine + `wind`), *tiktik* (`click`, 8 a second), tiptoe (`pluck`, C5 D5 E5 G5), frozen (`kit.steady` triangle G5, vol .1, wobbling 6 times a second, stops when the finger lifts), stirring `bubble` pitch .6, eyes `bubble`, feet marimba, *plop* (sine 140 to 420 Hz in 90 ms + `pop`), felled (`slide` down, then `thud`), a hair falling (`bell` G6, short), the theft (`whoosh` + `pop`), the wave (`wind` swelling), voices one `squeak` each, pitch 1.8 down to .5 by size, the big Oskar .35. The march: the big feet on 1 and 3 (`drum`), the walks' own sounds on top. It is the only music in the game.
-- **Icon** (`stills/0-icon.png`): **Oskar caught:** one leg in the air, wings flung wide, crest in spikes, a huge eye, and the fat wet groove at the lower right.
+- **Sounds:** groove squeak (`kit.steady` sine + `wind`), *tiktik* (`click`, 8 a second), tiptoe (`pluck`, C5 D5 E5 G5), frozen (`kit.steady` triangle G5, vol .1, wobbling 6 times a second, stops when the finger lifts), stirring `bubble` pitch .6, eyes `bubble`, feet marimba, *plop* (sine 140 to 420 Hz in 90 ms + `pop`), felled (`slide` down, then `thud`), a hair falling (`bell` G6, short), the theft (`whoosh` + `pop`), the wave (`wind` swelling), voices one `squeak` each, pitch 1.8 down to .5 by size, the big Oskar .35. The march, under the voices of the new ones: the big feet on 1 and 3 (`drum`), the walks' own sounds on top. It is the only music in the game.
+- **Icon** (`stills/0-icon.png`): **Oskar caught:** one leg in the air, wings flung wide, crest in spikes, a huge eye, and at the lower right a scribble with eyes and legs, looking up at him.
 
 ## 11. Building it
 - **The core that must be perfect: the groove, the statue with its three poses, the *plop* with the four walks, faces that stay faces, the hair theft, the wave under Oskar's feet.** Polish goes into Oskar's reactions before anything else. The saved scribble comes last.

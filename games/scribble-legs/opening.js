@@ -90,7 +90,7 @@ export async function opening(w, { friend }) {
 
   w.move = () => (ended || up >= 2 || w.mine.strokes.length || w.drawing || w.turn.running ? null : { path: w.guide() });
 
-  kit.after(400, () => kit.instruction(line));
+  kit.after(400, () => kit.instruction(line, { queue: kit.talking }));
   const s = squiggle(w), o = w.L().oskar;
   oskar.set({ ...o, flip: 1 });
   // Somebody from last time: hello again.

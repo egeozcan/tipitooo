@@ -14,7 +14,6 @@ export function makeSea(w) {
     },
     arrived(actor) {
       w.slots.sea.append(actor.el);
-      actor.el.removeAttribute('data-z');
     },
     // Straight in the water, for somebody who was there before.
     settle(actor) {

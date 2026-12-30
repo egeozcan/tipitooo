@@ -14,17 +14,24 @@ export function makeBeach(w) {
     grad('wet', mix(C.sand.base, C.sun.base, 0.12), mix(C.sand.base, C.sand.shade, 0.45)));
 
   const foam = w.slots.foam, sheet = w.slots.ripple;
-  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/>`;
+  foam.innerHTML = `${line('', '#ffffff', 5, ' opacity=".5"')}${line('', '#ffffff', 5, ' opacity=".35"')}<path fill="#fff"/><path fill="${mix(C.sand.base, C.sand.light, 0.6)}"/><path fill="url(#scribble-legs-wet)"/><path fill="${C.sand.shade}" opacity=".16"/>`;
   sheet.innerHTML = `<g display="none"><path fill="#fff"/><path fill="${mix(C.lagoon.light, '#ffffff', 0.56)}"/></g>`;
-  const [far, near, edge, dry, wet] = foam.children, [rim, water] = sheet.firstElementChild.children;
+  const [far, near, edge, dry, wet, low] = foam.children, [rim, water] = sheet.firstElementChild.children;
   let L, ripple = null;
+
+  // Far away and pale: an island with two palms, and a sail.
+  const haze = (c, k) => mix(c, mix(C.lagoon.light, '#ffffff', 0.45), k);
+  const palm = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M0 0Q3-22 12-40" fill="none" stroke="${haze(C.cocoa.light, 0.55)}" stroke-width="6" stroke-linecap="round"/><path d="M12-42Q-6-56-20-38Q-4-46 12-38Q30-48 42-32Q34-56 14-44Q20-62 0-66Q6-56 10-42Z" fill="${haze(C.leaf.base, 0.55)}"/></g>`;
+  const island = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${palm(-34, -36, 0.9)}${palm(6, -44, -0.7)}<path d="M-150 0Q-120-22-84-30Q-30-58 24-40Q60-26 92-22Q126-16 150 0Z" fill="${haze(C.leaf.light, 0.6)}"/><path d="M-20 0Q40-30 92-22Q126-16 150 0Z" fill="${haze(C.leaf.base, 0.66)}"/><path d="M-170 0Q0-14 170 0Q0 10-170 0Z" fill="${haze(C.sand.light, 0.3)}"/></g>`;
+  const sail = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M2-10V-66L40-14Z" fill="#fff"/><path d="M-4-12V-54L-26-14Z" fill="${haze(C.coral.light, 0.4)}"/><path d="M-32-8H44Q36 8 22 8H-16Q-28 6-32-8Z" fill="${haze(C.cocoa.light, 0.4)}"/></g>`;
 
   function lay() {
     L = layout(kit);
     const [cx, cy, cs] = L.cloud;
     stage.background(`<rect x="${X}" y="-1500" width="${W}" height="${1500 + L.horizon}" fill="url(#scribble-legs-sky)"/>
       <g transform="translate(${cx} ${cy}) scale(${cs})" opacity=".8">${art.cloud(190)}</g><g transform="translate(${cx - 640} ${cy - 60}) scale(${cs * 0.7})" opacity=".55">${art.cloud(190)}</g>
-      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>`);
+      <rect x="${X}" y="${L.horizon}" width="${W}" height="${L.shore - L.horizon + 80}" fill="url(#scribble-legs-sea)"/>${island(...L.island)}${sail(...L.sail)}`);
+    low.setAttribute('d', `${wavy(L.low, 26, 1300)}V2800H${X}Z`);
     dry.setAttribute('d', `${wavy(L.shore + 8, 14, 460)}V2800H${X}Z`);
     wet.setAttribute('d', `${wavy(L.sand, 12, 700)}V2800H${X}Z`);
   }

@@ -33,6 +33,7 @@ export class Baldy extends Actor {
     host.insertAdjacentHTML('beforeend', `<g transform="translate(0 ${CY + 16})">${kit.art.cheeks(0, 0, 146, 15)}</g>`);
     this.gleam = this.g.querySelector('.gleam');
     this.hairs = [];
+    this.grown = 0; // how many lines he was given
     this.toss = 0;
     this.lean = 0;
     this.mood = 'smile';
@@ -43,6 +44,7 @@ export class Baldy extends Actor {
   grow(stroke, colour) {
     const h = { ...seatHair(stroke, (x, y) => this.at(x, y)), colour };
     this.hairs.push(h);
+    this.grown++;
     if (this.hairs.length > 8) this.hairs.shift().el.remove();
     this.hairHost.insertAdjacentHTML('beforeend', `<g>${hairSvg(this.kit, h)}</g>`);
     h.el = this.hairHost.lastElementChild;
@@ -62,6 +64,7 @@ export class Baldy extends Actor {
   // Everything he had goes to Oskar.
   loseHair() {
     const all = this.hairs;
+    this.grown = 0;
     this.hairs = [];
     this.hairHost.innerHTML = '';
     this.measure();

@@ -16,8 +16,13 @@ export default async function start(kit) {
     const [x, y] = w.L().paths.free;
     return plot(44, t => ({ x: x - 150 + 300 * t - 52 * Math.sin(t * 3 * TAU), y: y - 58 * Math.cos(t * 3 * TAU) }));
   };
-  let last = null;
-  kit.nextMove(() => (w.stroke && last ? last : (last = w.move?.() ?? null))); // whoever is drawing is busy
+  let last = { path: w.guide() };
+  kit.nextMove(() => {
+    if (w.stroke) return last; // whoever is drawing is busy
+    const move = w.move?.() ?? null;
+    if (move) last = move;
+    return move;
+  });
 
   kit.progress(0, ROUNDS);
   const friend = bringBack(w);

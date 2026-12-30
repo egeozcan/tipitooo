@@ -36,7 +36,7 @@ export async function parade(w, big) {
   });
   kit.instruction(lines.march, { queue: true });
   const steps = { n: -1 };
-  await w.gap.tween(1100, k => {
+  await w.gap.tween(1000, k => {
     const e = k * k * (3 - 2 * k);
     big.x = lerp(from.x, P().x, e);
     big.y = lerp(from.y, P().y, e) - Math.abs(Math.sin(k * Math.PI * 4)) * 14;
@@ -58,13 +58,13 @@ export async function parade(w, big) {
       const next = Math.floor(hops().pos - 2 + 0.75) + 1, tail = Math.max(...row.map(r => r.slot)) + 1;
       // The first one, and the very last one, run in just before the big bird; others join at the end.
       const slot = mine === 1 || closing ? next : Math.max(next, tail);
-      const r = { a: being, slot, at: slot, mine: true, final: closing };
+      const r = { a: being, slot, at: slot, mine: true };
       if (mine === 1 || closing) row.forEach(q => { if (q.slot >= slot) q.slot++; });
       row.push(r);
       if (closing) closed = true;
-      kit.after(520, () => {
+      kit.after(closing ? 260 : 520, () => {
         being.mode = 'walk';
-        being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; });
+        being.travel(() => ({ x: xOf(r), y: P().feet }), { ms: closing ? 600 : 900, scale: size(being), ...being.gait(), stops: 0, bow: 0, pace: 3 }).then(() => { being.mode = 'march'; });
       });
       kit.after(1000, home);
     },
@@ -108,6 +108,7 @@ export async function parade(w, big) {
   if (w.mine.strokes.some(s => !s.live)) answer.ctx.lifted();
 
   w.move = () => {
+    if (!finish) return w.mine.strokes.length ? null : { path: w.guide() }; // the march goes on, and still freezes
     if (w.mine.strokes.length || w.drawing || w.turn.running || closing) return null;
     const [x, y] = w.L().paths.march;
     return { path: plot(18, t => ({ x: x - 130 + 260 * t, y: y - 34 * Math.sin(t * 2 * TAU) })) };
@@ -130,7 +131,6 @@ export async function parade(w, big) {
     big.stare = [0.1, 0.8];
     const right = kit.stage.view.x + kit.stage.view.w + 220;
     for (const r of row) {
-      const before = r.at;
       if (!w.drawing) r.at += clamp(r.slot - r.at, -dt / 700, dt / 700);
       const { a } = r;
       if (a.mode === 'march') {
@@ -147,18 +147,16 @@ export async function parade(w, big) {
         a.voice(0.8);
         a.sound?.(b);
         kit.note(['C5', 'E5', 'G5', 'A5', 'C6'][row.filter(q => q.passed).length % 5], { type: 'marimba', ms: 160, vol: 0.4 });
-        if (r.final) r.done = true;
       }
       // Round again from the left, for as long as the card is up.
       if (closing && r.passed && a.mode === 'march' && a.x > right) { r.slot += row.length; r.at = r.slot; }
-      if (before !== r.at && passed) continue;
     }
     if (!closing && row.filter(r => !r.mine).every(r => r.passed)) closing = true;
     if (closing && finish) {
-      const waiting = w.drawing || w.turn.running || (w.mine.strokes.length && !closed);
-      const late = row.some(r => r.final && !r.passed) || row.some(r => r.mine && r.a.mode === 'walk');
-      if (!waiting && !late && !(closed && !row.some(r => r.final))) { const f = finish; finish = null; closed = true; f(); }
-      else if (closed && !late) { const f = finish; finish = null; f(); }
+      const busy = w.turn.running || w.mine.strokes.length;
+      // The very last one passes while the card comes up.
+      const late = row.some(r => r.mine && r.a.mode !== 'march');
+      if (!w.drawing && !late && (closed || !busy)) { closed = true; finish(); finish = null; }
     }
   });
   await over;

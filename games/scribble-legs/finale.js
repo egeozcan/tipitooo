@@ -151,7 +151,8 @@ export async function finale(w) {
   big.stare = [-0.2, 0.6];
   await w.gap.wait(300);
   joy = false;
-  await w.gap.wait(1050);
+  await w.gap.wait(450);
+  if (!w.mine.strokes.length) await w.gap.wait(600);
   wave.remove();
   await parade(w, big);
 }

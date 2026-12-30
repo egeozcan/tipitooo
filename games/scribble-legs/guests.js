@@ -290,7 +290,7 @@ export async function baldyRound(w, { how }) {
     oskar.leap(B().first, { ms: 260, h: 70, flip: 1 });
     const vain = how === 'beard' ? { wing: 0 } : {}; // no wing in front of it
     oskar.pose('proud', 180, vain);
-    await w.gap.wait(420);
+    await w.gap.wait(360);
     if (guest.hairs.length) return;
     oskar.set({ flip: -1 });
     oskar.bounce(3);
@@ -301,7 +301,7 @@ export async function baldyRound(w, { how }) {
     guest.mood = 'open';
     guest.bounce(4);
     kit.sfx('giggle', { pitch: 0.7 });
-    await w.gap.wait(650);
+    await w.gap.wait(560);
     if (guest.hairs.length) return;
     oskar.pose('proud', 200, vain);
     guest.gaze = null;
@@ -367,7 +367,7 @@ export async function baldyRound(w, { how }) {
     w.noises.plop();
     kit.sfx('giggle', { pitch: 0.75, vol: 0.6 });
     fallen.forEach(f => f.stay?.());
-    turn.start(phase === 1 ? thief : caught, guest.hairs.length);
+    turn.start(phase === 1 ? thief : caught, guest.grown);
   };
   w.use({
     spots: () => ({ first: B().first, second: B().second }),

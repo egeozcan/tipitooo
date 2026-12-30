@@ -2,7 +2,7 @@
 // Others set what it feels and does; every frame it moves a little closer to that.
 import { bloom, bud, lily, mitt, mudEye, puddle } from './art-mud.js';
 import { frog } from './art-guests.js';
-import { clamp, lerp } from './layout.js';
+import { clamp, lerp, steps } from './layout.js';
 import { MUD, at, f1, line, move, put, ribbon, show } from './shapes.js';
 
 const PAIRS = 8;
@@ -111,11 +111,13 @@ export function createMud(world) {
     now.width = ease(now.width, mud.width, dt, 90);
     now.bud = ease(now.bud, mud.growing, dt, 80);
     // the lip is a spring
-    now.kissV += ((mud.kiss - now.kiss) * 420 - now.kissV * 13) * dt;
-    now.kiss += now.kissV * dt;
-    if (now.kiss < 0) { now.kiss = -now.kiss * 0.75; now.kissV = -now.kissV * 0.8; }
-    now.jigV += (-now.jig * 900 - now.jigV * 9) * dt;
-    now.jig += now.jigV * dt;
+    steps(dt, h => {
+      now.kissV += ((mud.kiss - now.kiss) * 420 - now.kissV * 13) * h;
+      now.kiss += now.kissV * h;
+      if (now.kiss < 0) { now.kiss = -now.kiss * 0.75; now.kissV = -now.kissV * 0.8; }
+      now.jigV += (-now.jig * 900 - now.jigV * 9) * h;
+      now.jig += now.jigV * h;
+    });
     now.lilyV += 2400 * dt;
     now.lilyUp = Math.min(0, now.lilyUp + now.lilyV * dt);
     if (now.lilyUp === 0) now.lilyV = 0;
@@ -264,8 +266,7 @@ export function createMud(world) {
       const open = f.pair < mud.open;
       const next = f.pair === mud.open;
       if (open) {
-        f.v += ((1 - f.size) * 260 - f.v * 11) * dt;
-        f.size += f.v * dt;
+        steps(dt, h => { f.v += ((1 - f.size) * 260 - f.v * 11) * h; f.size += f.v * h; });
         f.spin = Math.max(0, f.spin - dt * 1.4);
         f.turn += f.spin * 620 * dt;
       } else f.size = 0;

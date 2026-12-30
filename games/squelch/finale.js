@@ -152,11 +152,13 @@ export async function playFinale(world, cast, guests) {
     await kit.tween(420, k => { mud.gather = k; }, 'inOut');
   }
 
+  // How far the giant is down when its eyes are where the puddle's eyes were.
+  function depth() { const { L } = world; return L.S - L.eyeUp - (L.giant.G - L.giant.h + EYES_BELOW_TOP); }
+
   // --- 3. the same puller, but now it holds nothing back ---
   function lily() {
     return new Promise(resolve => {
       const giant = (world.giant = new Giant(world, kind));
-      const depth = () => { const { L } = world; return L.S - L.eyeUp - (L.giant.G - L.giant.h + EYES_BELOW_TOP); };
       giant.sunk = depth();
       giant.waterline = world.L.S + 34;
       giant.frogOn(mud.frogHome);
@@ -204,6 +206,7 @@ export async function playFinale(world, cast, guests) {
   async function party() {
     const { giant } = world;
     const traces = createTraces(world, kind.kind);
+    let turned = world.L.p;
     const song = SONGS[kind.kind].split(' ');
     let note = 0, touchedAt = kit.now(), own = 0, over = false, mark = null, robotSide = 0;
     let done;
@@ -234,6 +237,7 @@ export async function playFinale(world, cast, guests) {
       up() { giant.lookAt = null; },
       next: () => (over ? null : { tap: { x: world.L.cx + (robotSide ? 210 : -210), y: world.L.giant.G + 30 } }),
       tick(dt, now) {
+        if (world.L.p !== turned) { turned = world.L.p; traces.clear(); }
         if (over || !giant.standing || now - touchedAt < OWN_STAMP) return;
         touchedAt = now;
         if (own++ >= OWN_STAMPS) { over = true; done(); return; }
@@ -245,18 +249,18 @@ export async function playFinale(world, cast, guests) {
     sounds.shloop(2);
     drops.burst(world.L.cx, world.L.S - 40, { n: 24, speed: 820, spread: 1.4 });
     world.scenery.leap(1);
-    const s0 = giant.sunk, w0 = giant.waterline;
+    const down = giant.sunk / depth();
     const dance = { bear: world.resting.get(guests.bear), ped: world.resting.get(guests.ped) };
-    const from = { bear: dance.bear.place(world.L), ped: dance.ped.place(world.L) };
+    const from = { bear: dance.bear.place, ped: dance.ped.place };
     talk.now(LINES.up);
     await kit.tween(1400, k => {
       const { L } = world, q = smooth(clamp(k * 1.15));
-      giant.sunk = s0 * (1 - backOut(q));
-      giant.waterline = lerp(w0, L.giant.G + 60, smooth(clamp(k * 1.4 - 0.4)));
+      giant.sunk = down * depth() * (1 - backOut(q));
+      giant.waterline = lerp(L.S + 34, L.giant.G + 60, smooth(clamp(k * 1.4 - 0.4)));
       mud.shown = 1 - smooth(clamp((k - 0.3) / 0.5));
       giant.arms = smooth(clamp((k - 0.35) / 0.55));
       world.scenery.zoom = lerp(1, 0.55, smooth(k));
-      for (const who of ['bear', 'ped']) dance[who].place = P => mixPlace(from[who], P.dance[who], smooth(k));
+      for (const who of ['bear', 'ped']) dance[who].place = P => mixPlace(from[who](P), P.dance[who], smooth(k));
     }, 'linear');
     giant.sunk = 0;
     giant.standing = true;
@@ -314,8 +318,8 @@ export async function playFinale(world, cast, guests) {
     riding?.();
     for (const who of ['stork', 'hare']) backToGrass(guests[who]);
     for (const who of ['bear', 'ped']) {
-      const r = world.resting.get(guests[who]), from = r.place(world.L);
-      kit.tween(1500, k => { r.place = P => mixPlace(from, P.gift[who], smooth(k)); }, 'linear').then(() => { r.place = P => P.gift[who]; });
+      const r = world.resting.get(guests[who]), from = r.place;
+      kit.tween(1500, k => { r.place = P => mixPlace(from(P), P.gift[who], smooth(k)); }, 'linear').then(() => { r.place = P => P.gift[who]; });
     }
     await kit.tween(520, k => { giant.crouch = 0.16 * Math.sin(k * Math.PI * 0.5); giant.arms = 1 - 0.7 * k; }, 'linear');
     kit.sfx('boing', { pitch: 0.7 });
@@ -367,7 +371,7 @@ export async function playFinale(world, cast, guests) {
     kit.sfx('snore', { vol: 0.8 });
     talk.now(LINES.night);
     kit.progress(5, 5);
-    await kit.wait(1900);
+    await kit.wait(1600);
   }
 
   async function backToGrass(g) {

@@ -1,5 +1,5 @@
 // The mode in which somebody is stuck: the hand feeds the puller, and everything on the stage shows what it does.
-import { clamp, lerp, smooth } from './layout.js';
+import { clamp, lerp, smooth, steps } from './layout.js';
 import { Puller } from './pull.js';
 
 export const PACE = { tall: 0.5, huge: 0.35 };
@@ -135,8 +135,7 @@ export function pullOut(world, guest, { pace, free = 0, hugs = [], first = false
 
     function draw(L, dt, now) {
       lean = lerp(leanTo, lean, Math.exp(-dt * 12));
-      bobV += (-bob * 500 - bobV * 9) * dt;
-      bob += bobV * dt;
+      steps(dt, h => { bobV += (-bob * 500 - bobV * 9) * h; bob += bobV * h; });
       squash *= Math.exp(-dt * 7);
       const { k, so, y } = pose(L);
       const up = clamp(p.r / p.way), last = smooth((up - 0.62) / 0.28);

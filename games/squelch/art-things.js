@@ -14,4 +14,4 @@ export const ON_FOOT = {
   umbrella: { x: 4, y: -214, rot: 9, k: 0.95 },
   bell: { x: 26, y: -126, rot: 0, k: 0.8 },
 };
-export const ON_HEAD = { cup: -26, bucket: -22, umbrella: -66, bell: -26 };
+export const ON_HEAD = { cup: -26, bucket: -36, umbrella: -66, bell: -26 };

@@ -115,8 +115,8 @@ export function createWorld(kit) {
       if (r.hop > 0) r.hop = Math.max(0, r.hop - dt * 2.4);
       const up = Math.abs(Math.sin(r.hop * Math.PI * 2)) * 46 * (r.hop > 0.5 ? 1 : 0.4);
       guest.stand(p, up + (r.up || 0));
-      guest.ears = lerp(guest.ears, 0.95, 0.15);
-      guest.wave = lerp(guest.wave, r.hop > 0 || world.cheering ? 1 : -0.2, 0.2);
+      guest.ears = lerp(0.95, guest.ears, Math.exp(-dt * 5));
+      guest.wave = lerp(r.hop > 0 || world.cheering ? 1 : -0.2, guest.wave, Math.exp(-dt * 7));
     }
     for (const g of world.guests) g.draw(t);
     world.mud.tick(dt);

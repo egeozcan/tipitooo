@@ -90,6 +90,7 @@ export class Giant {
       this.y = Math.max(0, this.y + this.vy * dt);
       if (!this.y) this.vy = 0;
     }
+    this.tx = clamp(this.tx, -L.giant.reach, L.giant.reach);     // the screen may have turned
     this.x = lerp(this.tx, this.x, Math.exp(-dt * 9));
     this.squash *= Math.exp(-dt * 8);
     this.sing = Math.max(0, this.sing - dt * 2.6);

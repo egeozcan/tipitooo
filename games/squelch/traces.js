@@ -33,7 +33,8 @@ export function createTraces(world, kind) {
         kit.sparkle(foot.x, foot.y - 20, { color: C.sun.base, n: 8 });
       } else if (kind === 'frog') {
         const s = kit.stage.add(frog(), { parent: world.layers.fore, x: foot.x, y: foot.y, scale: 0.2 });
-        const x = L.cx + kit.rand(-1, 1) * (L.p ? 330 : 480), y = L.giant.G + kit.rand(20, L.p ? 70 : 50);
+        // in front, between the two dancers
+        const x = L.cx + kit.rand(-1, 1) * (L.p ? 150 : 330), y = L.giant.G + (L.p ? kit.rand(70, 200) : kit.rand(28, 58));
         s.to({ scale: 0.85 }, 200, 'back');
         s.hop(x, y, 420, 170);
         sounds.quaak(kit.rand(0.8, 1.3));

@@ -1,5 +1,5 @@
 // SHLOOOP is over and somebody hangs on a string of mud. The string wears thin; until it snaps, this is a toy.
-import { clamp, lerp } from './layout.js';
+import { clamp, lerp, steps } from './layout.js';
 
 const LIFE = 2.5;                 // seconds the string lasts if nobody plays
 const PLAYING = 0.3;              // while a hand plays with it, it wears at this speed
@@ -115,10 +115,12 @@ export function swingOn(world, guest, { scripted = false, onSplat } = {}) {
       const from = { x: L.cx, y: L.S + 20 }, to = { x: guest.feet.x, y: guest.feet.y - 6 };
       const span = Math.hypot(to.x - from.x, to.y - from.y);
       const goal = { x: (from.x + to.x) / 2 - vx * 0.05, y: (from.y + to.y) / 2 + 70 + Math.max(0, 120 - span * 0.3) };
-      mid.vx += ((goal.x - mid.x) * 180 - mid.vx * 9) * dt;
-      mid.vy += ((goal.y - mid.y) * 180 - mid.vy * 9) * dt;
-      mid.x += mid.vx * dt;
-      mid.y += mid.vy * dt;
+      steps(dt, h => {
+        mid.vx += ((goal.x - mid.x) * 180 - mid.vx * 9) * h;
+        mid.vy += ((goal.y - mid.y) * 180 - mid.vy * 9) * h;
+        mid.x += mid.vx * h;
+        mid.y += mid.vy * h;
+      });
       const left = clamp(life / LIFE);
       if (inMud && from.y - to.y < 30) mud.noPillar();
       else mud.string(from, mid, to, left, Math.min(34, guest.boots.w * k * 0.5));

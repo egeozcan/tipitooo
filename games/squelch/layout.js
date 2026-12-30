@@ -1,6 +1,11 @@
 // Where everything is, in stage units: one table for each way of holding the screen.
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
+// Springs go in small steps, so a slow machine can't blow them up.
+export function steps(dt, step) {
+  const n = Math.max(1, Math.ceil(dt * 60));
+  for (let i = 0; i < n; i++) step(dt / n);
+}
 export const smooth = k => { const q = clamp(k); return q * q * (3 - 2 * q); };
 
 // Guests: size on the way out, distance from the soles to the middle of the body, and the same when standing at ease.
@@ -10,7 +15,7 @@ export function layoutFor(stage) {
   const p = stage.portrait;
   const { view } = stage;
   const bottom = view.y + view.h;
-  const f = clamp(bottom - 60, 1190, 1340);
+  const f = clamp(bottom - 60, 1178, 1340);
   const q = clamp((f - 1020) / 320, 0.6, 1);      // the guests in front shrink on a stubby tablet
   const L = p
     ? { p, cx: 400, S: 920, rx: 372, ry: 84, bank: 860, front: 1004, D: 370, s0: 955, eye: 225, eyeR: 72, eyeUp: 46,
@@ -24,7 +29,7 @@ export function layoutFor(stage) {
   // feet and size on the grass
   const at = (x, y, k) => ({ x, y, k });
   L.grass = p
-    ? { stork: at(130, f, 0.72 * q), hare: at(660, f, 0.6 * q), ped: at(395, f, 0.54 * q), bear: at(150, f, 0.52 * q) }
+    ? { stork: at(150, f, 0.66 * q), hare: at(655, f, 0.6 * q), ped: at(395, f, 0.54 * q), bear: at(150, f, 0.52 * q) }
     : { stork: at(92, 612, 0.5), hare: at(1112, 612, 0.42), ped: at(222, 594, 0.4), bear: at(104, 648, 0.5) };
   L.gift = p
     ? { stork: at(370, f, 0.5 * q), hare: at(530, f, 0.42 * q), ped: at(700, f, 0.42 * q), bear: at(150, f, 0.52 * q) }
@@ -37,7 +42,7 @@ export function layoutFor(stage) {
   // the puddle on its feet
   L.giant = p ? { G: 1110, h: 870, w: 235, k: 1.1, reach: 62, mitt: 1.02 } : { G: 720, h: 640, w: 225, k: 0.95, reach: 160, mitt: 1.25 };
   L.dance = p
-    ? { bear: at(660, Math.min(f + 40, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, 1370), 0.55 * q) }
+    ? { bear: at(660, Math.min(f + 40, bottom - 22, 1330), 0.55 * q), ped: at(120, Math.min(f + 30, bottom - 22, 1370), 0.55 * q) }
     : { bear: at(1090, 742, 0.46), ped: at(120, 770, 0.45) };
   return L;
 }

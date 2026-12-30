@@ -314,7 +314,8 @@ export function createRounds(world, cast) {
     world.cheering = true;
     mud.mood = 'shut';
     kit.after(1500, () => { world.cheering = false; });
-    await talk.praise(PRAISE[n]);
+    // the praise goes on while the next thing already happens
+    await Promise.race([talk.praise(PRAISE[n]), kit.wait(800)]);
     mud.mood = 'up';
   }
 
